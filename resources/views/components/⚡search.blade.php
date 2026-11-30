@@ -44,6 +44,7 @@ new class extends Component
         },
         posts: [],
         selectedIndex: -1,
+        listMaxHeight: null,
         openSearchBox() {
             this.searchBox.isOpen = true;
             this.selectedIndex = -1;
@@ -51,10 +52,46 @@ new class extends Component
                 this.$refs.searchBox.focus();
                 this.$refs.searchBox.select();
             });
+            this.updateListMaxHeight();
         },
         closeSearchBox() {
             this.searchBox.isOpen = false;
             this.selectedIndex = -1;
+        },
+        updateListMaxHeight() {
+            const measure = () => {
+                if (!this.searchBox.isOpen) {
+                    return true;
+                }
+
+                const items = this.$refs.resultList?.querySelectorAll('li');
+
+                if (!items || items.length <= 5) {
+                    this.listMaxHeight = null;
+
+                    return true;
+                }
+
+                const first = items[0];
+                const fifth = items[4];
+                const height = fifth.offsetTop + fifth.offsetHeight - first.offsetTop;
+
+                if (height > 0) {
+                    this.listMaxHeight = height;
+
+                    return true;
+                }
+
+                return false;
+            };
+
+            queueMicrotask(() => {
+                requestAnimationFrame(() => {
+                    if (!measure()) {
+                        this.$nextTick(() => requestAnimationFrame(measure));
+                    }
+                });
+            });
         },
         onSearchBoxInput() {
             const query = this.searchBox.query.trim();
@@ -63,6 +100,7 @@ new class extends Component
                 this.posts = [];
                 this.searchBox.isLoading = false;
                 this.selectedIndex = -1;
+                this.listMaxHeight = null;
 
                 return;
             }
@@ -72,9 +110,10 @@ new class extends Component
                     this.posts = data;
                     this.searchBox.isLoading = false;
                     this.selectedIndex = -1;
+                    this.updateListMaxHeight();
                     this.$nextTick(() => {
-                        if (this.$refs.resultsContainer) {
-                            this.$refs.resultsContainer.scrollTop = 0;
+                        if (this.$refs.resultList) {
+                            this.$refs.resultList.scrollTop = 0;
                         }
                     });
                 }
@@ -137,13 +176,14 @@ new class extends Component
                     this.posts = [];
                     this.searchBox.isLoading = false;
                     this.selectedIndex = -1;
+                    this.listMaxHeight = null;
                 }
             });
         },
     }));
 </script>
 
-<search x-data="globalSearch">
+<search x-data="globalSearch" x-on:resize.window.debounce.150ms="updateListMaxHeight">
     {{-- 搜尋按鈕 --}}
     <button
         id="search-button"
@@ -237,19 +277,22 @@ new class extends Component
                         {{-- 搜尋結果列表 --}}
                         <div
                             id="search-result"
-                            x-ref="resultsContainer"
                             x-cloak
                             x-show="searchBox.query.trim().length >= 2 && searchBox.isLoading === false"
-                            class="mt-4 max-h-[calc(100vh-14rem)] w-full scroll-py-2 overflow-y-auto scroll-smooth rounded-xl bg-zinc-50 p-2 sm:max-h-120 dark:bg-zinc-800 dark:text-zinc-50"
+                            class="mt-4 w-full rounded-xl bg-zinc-50 p-2 dark:bg-zinc-800 dark:text-zinc-50"
                         >
                             <div x-cloak x-show="posts.length > 0">
                                 <div class="flex items-center justify-center font-medium">搜尋結果</div>
 
                                 <hr class="mx-4 my-2 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
 
-                                <ul x-ref="resultList">
+                                <ul
+                                    x-ref="resultList"
+                                    class="relative flex max-h-[calc(100vh-18rem)] flex-col gap-2 overflow-y-auto scroll-smooth"
+                                    :style="listMaxHeight ? { 'max-height': `min(${listMaxHeight}px, calc(100vh - 18rem))` } : {}"
+                                >
                                     <template x-for="(post, index) in posts" x-bind:key="post.id">
-                                        <li class="scroll-my-1">
+                                        <li class="shrink-0">
                                             <a
                                                 class="flex items-start rounded-md p-2 text-left transition duration-150"
                                                 :class="selectedIndex === index

@@ -55,3 +55,46 @@ test('user cannot search private posts', function () {
         ->assertSeeIn('#search-result', '" 的相關文章');
 });
 
+test('search results show at most 5 items in height with spacing and remain scrollable', function () {
+    foreach (range(1, 7) as $index) {
+        Post::factory()->create([
+            'title'   => "Scrollable search post {$index}",
+            'excerpt' => "Scrollable search excerpt {$index}",
+        ]);
+    }
+
+    $page = $this->visit(route('posts.index'));
+
+    $page->click('#search-button')
+        ->type('#search-box', 'Scrollable')
+        ->assertSeeIn('#search-result', 'Scrollable search post 1')
+        ->assertNoJavaScriptErrors();
+
+    $metrics = $page->script(<<<'JS'
+        () => {
+            const ul = document.querySelector('#search-result ul');
+            const items = ul ? Array.from(ul.querySelectorAll('li')) : [];
+
+            if (!ul || items.length < 5) {
+                return null;
+            }
+
+            const expectedFiveHeight = items[4].offsetTop + items[4].offsetHeight - items[0].offsetTop;
+
+            return {
+                itemCount: items.length,
+                clientHeight: ul.clientHeight,
+                scrollHeight: ul.scrollHeight,
+                expectedFiveHeight,
+                rowGap: parseFloat(getComputedStyle(ul).rowGap),
+            };
+        }
+    JS);
+
+    expect($metrics)->not->toBeNull();
+    expect($metrics['itemCount'])->toBe(7);
+    expect($metrics['scrollHeight'])->toBeGreaterThan($metrics['clientHeight']);
+    expect(abs($metrics['clientHeight'] - $metrics['expectedFiveHeight']))->toBeLessThanOrEqual(2);
+    expect($metrics['rowGap'])->toBeGreaterThan(0);
+});
+
