@@ -16,13 +16,9 @@ new class extends Component
 
     public PostForm $form;
 
-    public string $autoSaveKey;
-
     public Collection $categories;
 
     public Post $post;
-
-    public bool $hasAutoSave = false;
 
     public function mount(int $id): void
     {
@@ -30,28 +26,11 @@ new class extends Component
 
         $this->authorize('update', $this->post);
 
-        $this->autoSaveKey = 'auto_save_user_'.auth()->id().'_edit_post_'.$this->post->id;
-
         $this->categories = Category::all(['id', 'name']);
 
         $this->form->user_id = auth()->id();
 
         $this->form->setPost($this->post);
-
-        $this->hasAutoSave = $this->form->setDataFromAutoSave($this->autoSaveKey);
-    }
-
-    // when data update, auto save it to redis
-    public function updated(): void
-    {
-        $this->form->autoSave($this->autoSaveKey);
-    }
-
-    public function restoreFromDatabase(): void
-    {
-        $this->form->clearAutoSave($this->autoSaveKey);
-
-        $this->redirect(route('posts.edit', ['id' => $this->post->id]), navigate: true);
     }
 
     public function save(Post $post, UpdatePostAction $updatePost): void
@@ -61,8 +40,6 @@ new class extends Component
         $this->form->validatePost();
 
         $post = $updatePost->handle($post, $this->form->toUpdateData());
-
-        $this->form->clearAutoSave($this->autoSaveKey);
 
         $this->dispatch('toast', status: 'success', message: '成功更新文章！');
 
@@ -101,25 +78,6 @@ new class extends Component
                         <span class="ml-4">編輯文章</span>
                     </div>
 
-                    {{-- auto save restore notice --}}
-                    @if ($hasAutoSave)
-                        <div class="flex w-full items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
-                            <span>已載入上次未儲存的編輯內容</span>
-
-                            <button
-                                class="ml-4 cursor-pointer font-medium underline transition hover:text-amber-600 dark:hover:text-amber-100"
-                                type="button"
-                                wire:click="restoreFromDatabase"
-                                wire:loading.attr="disabled"
-                            >
-                                <span class="inline-flex items-center gap-1">
-                                    <x-icons.arrow-counterclockwise class="size-4" />
-                                    還原為已儲存版本
-                                </span>
-                            </button>
-                        </div>
-                    @endif
-
                     {{-- editor --}}
                     <x-card class="w-full">
                         {{-- validation error message --}}
@@ -135,7 +93,7 @@ new class extends Component
                                     <x-select
                                         id="category_id"
                                         name="category_id"
-                                        wire:model.change="form.category_id"
+                                        wire:model="form.category_id"
                                         required
                                     >
                                         @slot('label')
@@ -150,7 +108,7 @@ new class extends Component
 
                                 {{-- post private setting --}}
                                 <div class="col-span-2 flex items-center md:col-span-1">
-                                    <x-checkbox id="is-private" name="is-private" wire:model.change="form.is_private">
+                                    <x-checkbox id="is-private" name="is-private" wire:model="form.is_private">
                                         文章不公開
                                     </x-checkbox>
                                 </div>
@@ -161,7 +119,7 @@ new class extends Component
                                         id="title"
                                         name="title"
                                         type="text"
-                                        wire:model.live.debounce.500ms="form.title"
+                                        wire:model="form.title"
                                         placeholder="文章標題"
                                         required
                                         autofocus
