@@ -7,12 +7,9 @@ use App\Livewire\Forms\PostForm;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
 new class extends Component
 {
-    use WithFileUploads;
-
     public PostForm $form;
 
     public string $autoSaveKey;
@@ -137,7 +134,7 @@ new class extends Component
 
                                 {{-- post body --}}
                                 <div class="col-span-2 max-w-none">
-                                    <livewire:posts.ckeditor wire:model.live="form.body" />
+                                    <livewire:posts.ckeditor wire:model.live.debounce.1000ms="form.body" />
                                 </div>
                             </div>
 

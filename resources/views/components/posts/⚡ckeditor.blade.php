@@ -35,13 +35,9 @@ new class extends Component
                 csrfToken,
             );
 
-            const updateContent = window.debounce(() => {
-                this.$wire.content = ckeditor.getData();
-            }, 1000);
-
             // binding the value of the ckeditor to the livewire property
             ckeditor.model.document.on('change:data', () => {
-                updateContent();
+                this.$wire.content = ckeditor.getData();
             });
 
             // override editable block style

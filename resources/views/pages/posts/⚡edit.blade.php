@@ -8,12 +8,9 @@ use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
 new class extends Component
 {
-    use WithFileUploads;
-
     public PostForm $form;
 
     public Collection $categories;
@@ -84,7 +81,7 @@ new class extends Component
                         <form id="edit-post" wire:submit="save({{ $post->id }})">
                             <div class="grid grid-cols-2 gap-5">
                                 {{-- post cover image --}}
-                                <livewire:posts.upload-cover-image wire:model.live="form.cover_image_url" />
+                                <livewire:posts.upload-cover-image wire:model="form.cover_image_url" />
 
                                 {{-- post classfication --}}
                                 <div class="col-span-2 md:col-span-1">
@@ -126,12 +123,12 @@ new class extends Component
 
                                 {{-- post tags --}}
                                 <div class="col-span-2">
-                                    <livewire:posts.tagify wire:model.live="form.tags" />
+                                    <livewire:posts.tagify wire:model="form.tags" />
                                 </div>
 
                                 {{-- post body --}}
                                 <div class="col-span-2 max-w-none">
-                                    <livewire:posts.ckeditor wire:model.live="form.body" />
+                                    <livewire:posts.ckeditor wire:model="form.body" />
                                 </div>
                             </div>
 
