@@ -10,10 +10,7 @@ use Livewire\Form;
 
 class CommentForm extends Form
 {
-    #[Validate(rule: ['required', 'numeric'], onUpdate: false)]
-    public int $post_id;
-
-    #[Validate(rule: ['nullable', 'numeric'], onUpdate: false)]
+    // set by the server in save(), never taken from the browser
     public ?int $user_id = null;
 
     #[Validate(rule: ['nullable', 'numeric'], onUpdate: false)]
@@ -44,12 +41,9 @@ class CommentForm extends Form
 
     public function update(Comment $comment): void
     {
-        $this->post_id = $comment->post_id;
-        $this->user_id = $comment->user_id;
-        $this->parent_id = $comment->parent_id;
-
         $this->validate();
 
-        $comment->update($this->all());
+        // only the body is editable; the caller authorizes the update first
+        $comment->update(['body' => $this->body]);
     }
 }

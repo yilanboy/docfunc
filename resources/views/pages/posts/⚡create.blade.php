@@ -23,8 +23,6 @@ new class extends Component
     {
         $this->autoSaveKey = 'auto_save_user_'.auth()->id().'_create_post';
 
-        $this->form->user_id = auth()->id();
-
         $this->categories = Category::all(['id', 'name']);
 
         $this->form->setDataFromAutoSave($this->autoSaveKey);
@@ -38,6 +36,9 @@ new class extends Component
 
     public function save(CreatePostAction $createPost): void
     {
+        // form.user_id is writable from the browser, never trust it
+        $this->form->user_id = auth()->id();
+
         $this->form->validatePost();
 
         $post = $createPost->handle($this->form->toCreateData());

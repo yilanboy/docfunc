@@ -24,7 +24,7 @@ final readonly class ClearUnusedImagesAction
     {
         $imagesInPosts = [];
 
-        Post::select(['id', 'body', 'cover_image_url'])
+        Post::withTrashed()->select(['id', 'body', 'cover_image_url'])
             ->chunkById(200, function (Collection $posts) use (&$imagesInPosts): void {
                 foreach ($posts as $post) {
                     array_push($imagesInPosts, ...$this->contentService->getImagesInContent($post->body));
@@ -40,8 +40,14 @@ final readonly class ClearUnusedImagesAction
             array_unique($imagesInPosts),
         );
 
+        // file names start with the upload date (Y_m_d); keep last month's uploads, an auto-saved draft may still use them
+        $cutoff = now()->subMonth()->format('Y_m_d');
+
         /** @var list<string> $unusedImages */
-        $unusedImages = array_values(array_diff(Storage::disk()->files('images'), $usedImages));
+        $unusedImages = array_values(array_filter(
+            array_diff(Storage::disk()->files('images'), $usedImages),
+            static fn (string $file): bool => strcmp(substr(basename($file), 0, 10), $cutoff) < 0,
+        ));
 
         if ($unusedImages === []) {
             return ['unused' => [], 'deleted' => []];

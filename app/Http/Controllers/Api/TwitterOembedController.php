@@ -17,11 +17,11 @@ class TwitterOembedController extends Controller
      */
     public function __invoke(Request $request): Response|JsonResponse
     {
-        $apiUrl = 'https://publish.twitter.com/oembed?url='.$request->url;
-        $apiUrl .= '&theme='.$request->theme;
-        $apiUrl .= '&omit_script=true';
-
-        $response = Http::get($apiUrl);
+        $response = Http::get('https://publish.twitter.com/oembed', [
+            'url'         => $request->input('url'),
+            'theme'       => $request->input('theme'),
+            'omit_script' => 'true',
+        ]);
 
         return $response->successful()
             ? $response

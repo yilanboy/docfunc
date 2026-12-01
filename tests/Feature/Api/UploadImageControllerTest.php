@@ -58,3 +58,9 @@ it('validates the upload dimensions', function () {
             'error' => ['message' => 'The image dimensions must not exceed 1200x1200 pixels.'],
         ]);
 });
+
+test('unverified users cannot upload images', function () {
+    \Pest\Laravel\actingAs(\App\Models\User::factory()->unverified()->create())
+        ->postJson(route('images.store'), [])
+        ->assertForbidden();
+});

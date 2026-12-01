@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Tag;
 use App\Services\FormatTransferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,12 +17,15 @@ it('will return empty array, if not pass the tag json string', function () {
         ->toBeEmpty();
 });
 
-it('can transform tag json to tag ids array', function () {
+it('can transform tag json to tag ids array, dropping ids that do not exist', function () {
+    $tags = Tag::factory()->count(2)->create();
+
     $tagsJson = json_encode([
-        ['id' => 1, 'name' => 'PHP'],
-        ['id' => 2, 'name' => 'Laravel'],
+        ['id' => $tags[0]->id, 'name' => $tags[0]->name],
+        ['id' => $tags[1]->id, 'name' => $tags[1]->name],
+        ['id' => 99999, 'name' => 'ghost'],
     ]);
 
     expect($this->formatTransferService->tagsJsonToTagIdsArray($tagsJson))
-        ->toBe([1, 2]);
+        ->toEqualCanonicalizing([$tags[0]->id, $tags[1]->id]);
 });

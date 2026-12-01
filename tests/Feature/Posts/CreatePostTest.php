@@ -225,3 +225,18 @@ describe('create post', function () {
             ->assertSet('form.body', $body);
     });
 });
+
+test('users cannot create a post on behalf of another user', function () {
+    $user = loginAsUser();
+    $anotherUser = User::factory()->create();
+
+    Livewire::test('pages::posts.create')
+        ->set('form.user_id', $anotherUser->id)
+        ->set('form.title', 'impersonation')
+        ->set('form.category_id', 1)
+        ->set('form.body', str()->random(500))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Post::latest('id')->first()->user_id)->toBe($user->id);
+});

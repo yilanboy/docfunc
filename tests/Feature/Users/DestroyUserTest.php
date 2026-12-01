@@ -65,10 +65,17 @@ describe('destroy user', function () {
         $destroyUserLink = URL::temporarySignedRoute(
             $this->routeName,
             now()->addMinutes(5),
-            ['user' => $user->id]
+            ['id' => $user->id]
         );
 
-        get($destroyUserLink)->assertStatus(302);
+        // opening the link (what mail scanners do) must not delete the account
+        get($destroyUserLink)->assertSuccessful();
+
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+
+        Livewire::test('pages::users.destroy', ['id' => $user->id])
+            ->call('destroy')
+            ->assertRedirect(route('posts.index'));
 
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
     });
@@ -83,13 +90,13 @@ describe('destroy user', function () {
         $destroyUserLink = URL::temporarySignedRoute(
             $this->routeName,
             now()->addMinutes(5),
-            ['user' => $user->id]
+            ['id' => $user->id]
         );
 
         // 讓時間經過 6 分鐘，使連結失效
         $this->travel(6)->minutes();
 
-        get($destroyUserLink)->assertStatus(401);
+        get($destroyUserLink)->assertForbidden();
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);
     });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Tag;
+
 class FormatTransferService
 {
     /**
@@ -26,9 +28,10 @@ class FormatTransferService
             return [];
         }
 
-        // 生成由 tag ID 組成的 Array
-        return collect($tags)
-            ->map(fn (object $tag): int|string => $tag->id)
+        // 生成由 tag ID 組成的 Array，ID 來自瀏覽器，只保留真的存在的 tag
+        return Tag::query()
+            ->whereIn('id', collect($tags)->pluck('id'))
+            ->pluck('id')
             ->all();
     }
 }

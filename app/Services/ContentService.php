@@ -7,6 +7,7 @@ namespace App\Services;
 use Dom\HTMLDocument;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\AttributeSanitizerInterface;
 
 class ContentService
 {
@@ -41,6 +42,28 @@ class ContentService
                 ->allowAttribute('data-language', 'pre')
                 ->allowAttribute('class', ['span', 'code', 'figure'])
                 ->allowAttribute('style', ['p', 'figure'])
+                // the sanitizer does not check CSS, so keep only what CKEditor emits (alignment, image width)
+                ->withAttributeSanitizer(new class implements AttributeSanitizerInterface
+                {
+                    public function getSupportedElements(): array
+                    {
+                        return ['p', 'figure'];
+                    }
+
+                    public function getSupportedAttributes(): array
+                    {
+                        return ['style'];
+                    }
+
+                    public function sanitizeAttribute(string $element, string $attribute, string $value, HtmlSanitizerConfig $config): ?string
+                    {
+                        preg_match_all('/(?:^|;)\s*(text-align|width)\s*:\s*([\w.%-]+)\s*(?=;|$)/i', $value, $matches, PREG_SET_ORDER);
+
+                        $style = implode(';', array_map(fn (array $m): string => strtolower($m[1]).':'.$m[2], $matches));
+
+                        return $style === '' ? null : $style.';';
+                    }
+                })
                 ->forceAttribute('a', 'rel', 'noopener noreferrer')
                 ->forceAttribute('a', 'target', '_blank')
                 ->allowElement('oembed', ['url', 'class'])

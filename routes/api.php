@@ -3,7 +3,6 @@
 use App\Http\Controllers\Api\GeneratePasskeyAuthenticationOptionsController;
 use App\Http\Controllers\Api\GeneratePasskeyRegisterOptionsController;
 use App\Http\Controllers\Api\ShowAllTagsController;
-use App\Http\Controllers\Api\ShowLatestPostController;
 use App\Http\Controllers\Api\TwitterOembedController;
 use App\Http\Controllers\Api\UploadImageController;
 use App\Models\User;
@@ -33,12 +32,10 @@ Route::get('/passkeys/authentication-options', GeneratePasskeyAuthenticationOpti
     ->name('passkeys.authentication-options');
 
 // Upload the image to S3
-Route::middleware('auth:sanctum')
+Route::middleware(['auth:sanctum', 'verified', 'throttle:30,1'])
     ->post('images/upload', UploadImageController::class)
     ->name('images.store');
 
-Route::get('posts', ShowLatestPostController::class)->name('api.posts');
-
 Route::get('tags', ShowAllTagsController::class)->name('api.tags');
 
-Route::post('oembed/twitter', TwitterOembedController::class);
+Route::post('oembed/twitter', TwitterOembedController::class)->middleware('throttle:30,1');

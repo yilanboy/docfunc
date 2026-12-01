@@ -24,7 +24,7 @@ new class extends Component
         $this->authorize('update', $user);
 
         // 生成一次性連結，並設定 5 分鐘後失效
-        $destroyUserLink = URL::temporarySignedRoute('users.destroy', now()->addMinutes(5), ['user' => $user->id]);
+        $destroyUserLink = URL::temporarySignedRoute('users.destroy', now()->addMinutes(5), ['id' => $user->id]);
 
         Mail::to($user)->queue(new DestroyUserMail($destroyUserLink));
 

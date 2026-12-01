@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\User\DestroyUserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Head\Enums\OgType;
 
@@ -26,9 +25,12 @@ Route::middleware('auth')->prefix('/users')->group(function () {
         ->name('users.show')
         ->withoutMiddleware('auth');
 
-    Route::get('/{user}/destroy', DestroyUserController::class)
+    // signed link from the email: opening it only shows a confirm button, so mail link scanners cannot delete the account
+    Route::livewire('/{id}/destroy', 'pages::users.destroy')
+        ->middleware('signed')
+        ->withoutMiddleware('auth')
         ->name('users.destroy')
-        ->withoutMiddleware('auth');
+        ->withHead(title: '刪除帳號');
 });
 
 Route::middleware('auth')->prefix('/settings/users')->group(function () {

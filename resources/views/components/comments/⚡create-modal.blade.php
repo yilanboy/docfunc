@@ -26,13 +26,6 @@ new class extends Component
 
     public bool $previewIsEnable = false;
 
-    public function mount(#[CurrentUser] ?User $user): void
-    {
-        $this->currentUser = $user;
-        $this->form->post_id = $this->postId;
-        $this->form->user_id = $user?->id;
-    }
-
     public function save(CreateCommentAction $createComment, #[CurrentUser] ?User $user): void
     {
         $this->validate(
@@ -65,6 +58,9 @@ new class extends Component
                 return;
             }
         }
+
+        // form.user_id is writable from the browser, never trust it
+        $this->form->user_id = $user?->id;
 
         $this->form->validate();
 

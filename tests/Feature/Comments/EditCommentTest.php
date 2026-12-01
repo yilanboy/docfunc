@@ -100,6 +100,24 @@ test('users can\'t update others\' comments', function () {
         ->body->not->toBe($body);
 });
 
+test('logged-in users can\'t update anonymous comments', function () {
+    $comment = Comment::factory()->create(['user_id' => null]);
+
+    loginAsUser();
+
+    $body = 'new comment';
+
+    Livewire::test('comments.edit-modal')
+        ->set('comment.id', $comment->id)
+        ->set('comment.list_name', 'root-list')
+        ->set('form.body', $body)
+        ->call('save')
+        ->assertForbidden();
+
+    expect(Comment::find($comment->id, ['body']))
+        ->body->not->toBe($body);
+});
+
 it('can see the comment preview', function () {
     $comment = Comment::factory()->create();
 

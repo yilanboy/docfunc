@@ -174,3 +174,17 @@ it('will show alert, when user want to reply to deleted comment', function () {
         ->call('save', parentId: $commentId)
         ->assertDispatched(event: 'toast', status: 'danger', message: '無法回覆！留言已被刪除！');
 });
+
+test('users cannot leave a comment on behalf of another user', function () {
+    $post = Post::factory()->create();
+    $victim = User::factory()->create();
+    $body = fake()->words(5, true);
+
+    Livewire::test('comments.create-modal', ['postId' => $post->id])
+        ->set('form.user_id', $victim->id)
+        ->set('form.body', $body)
+        ->set('captchaToken', 'fake-captcha-response')
+        ->call('save');
+
+    $this->assertDatabaseHas('comments', ['body' => $body, 'user_id' => null]);
+});

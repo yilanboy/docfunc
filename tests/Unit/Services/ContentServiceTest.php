@@ -210,3 +210,11 @@ it('handles real blog content with code examples', function () {
     expect($readTime)->toBeGreaterThan(0)
         ->and($readTime)->toBeLessThan(10); // Should be reasonable for this content
 });
+
+it('only keeps text-align and width in style attributes', function () {
+    $body = '<p style="position:fixed;inset:0;z-index:9999;text-align:center;">x</p><figure style="width:calc(100vw);">y</figure>';
+
+    expect($this->contentService->getPurifiedBody($body))
+        ->toContain('<p style="text-align:center;">x</p>')
+        ->toContain('<figure>y</figure>');
+});

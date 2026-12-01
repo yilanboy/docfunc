@@ -31,21 +31,17 @@ class PostForm extends Form
     {
         Validator::make(
             [
-                'user_id'     => $this->user_id,
                 'title'       => $this->title,
                 'category_id' => $this->category_id,
                 // validate body text character count
                 'body'        => preg_replace('/[\r\n]/u', '', strip_tags($this->body)),
             ],
             [
-                'user_id'     => ['required', 'numeric'],
                 'title'       => ['required', 'min:4', 'max:50'],
                 'category_id' => ['required', 'numeric', 'exists:categories,id'],
                 'body'        => ['required', 'min:500', 'max:'.self::BODY_MAX_CHARACTER],
             ],
             [
-                'user_id.required'     => '請登入後再發布文章',
-                'user_id.numeric'      => '使用者資料錯誤',
                 'title.required'       => '請填寫標題',
                 'title.min'            => '標題至少 4 個字元',
                 'title.max'            => '標題至多 50 個字元',

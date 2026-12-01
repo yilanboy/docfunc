@@ -120,3 +120,24 @@ it('returns empty arrays and skips callback when there are no unused images', fu
         ->assertExists('images/'.$this->imageName2)
         ->assertExists('images/'.$this->imageName3);
 });
+
+it('keeps images of soft-deleted posts and images uploaded within the last month', function () {
+    $recentImage = now()->format('Y_m_d_H_i_s').'_63b0ed6d06d52.webp';
+    Storage::disk()->put('images/'.$recentImage, 'fake');
+
+    Post::factory()->create([
+        'body' => '<div><img src="https://fake-url.com/images/'.$this->imageName1.'" alt="used"></div>',
+        'cover_image_url' => null,
+    ])->delete();
+
+    $result = app(ClearUnusedImagesAction::class)->handle();
+
+    expect($result['deleted'])->toEqualCanonicalizing([
+        'images/'.$this->imageName2,
+        'images/'.$this->imageName3,
+    ]);
+
+    Storage::disk()
+        ->assertExists('images/'.$this->imageName1)
+        ->assertExists('images/'.$recentImage);
+});
