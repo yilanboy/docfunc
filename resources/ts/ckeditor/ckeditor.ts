@@ -45,6 +45,7 @@ import 'ckeditor5/ckeditor5-editor.css';
 // Override the default styles.
 // import './custom.css';
 import { languageSettings } from '../config.js';
+import { attachChangeGutter } from './change-gutter.js';
 
 class ClassicEditor extends ClassicEditorBase {
 }
@@ -193,7 +194,8 @@ declare global {
             initialData: string,
             maxCharacters: number,
             imageUploadUrl: string,
-            csrfToken: string
+            csrfToken: string,
+            originalData?: string | null
         ) => Promise<ClassicEditor>;
     }
 }
@@ -203,9 +205,10 @@ window.createClassicEditor = async function(
     initialData: string,
     maxCharacters: number,
     imageUploadUrl: string,
-    csrfToken: string
+    csrfToken: string,
+    originalData?: string | null
 ) {
-    return ClassicEditor.create({
+    const editor = await ClassicEditor.create({
         attachTo: element,
         licenseKey: 'GPL',
         root: {
@@ -249,4 +252,10 @@ window.createClassicEditor = async function(
             }
         }
     });
+
+    if (typeof originalData === 'string') {
+        attachChangeGutter(editor, originalData);
+    }
+
+    return editor;
 };

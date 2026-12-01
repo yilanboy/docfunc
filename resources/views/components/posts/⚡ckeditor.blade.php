@@ -11,6 +11,8 @@ new class extends Component
     #[Modelable]
     public string $content = '';
 
+    public ?string $originalContent = null;
+
     public int $maxCharacters = PostForm::BODY_MAX_CHARACTER;
 
     public array $className = ['rich-text'];
@@ -33,6 +35,7 @@ new class extends Component
                 this.$wire.maxCharacters,
                 imageUploadUrl,
                 csrfToken,
+                this.$wire.originalContent,
             );
 
             const updateContent = window.debounce(() => {

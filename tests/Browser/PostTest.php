@@ -158,6 +158,60 @@ test('ckeditor and tagify are visible on edit page after the spinner clears', fu
     expect($hasTagify)->toBeTrue();
 });
 
+test('ckeditor highlights modified paragraphs in the left gutter without polluting output data', function () {
+    $user = loginAsUser();
+    $post = Post::factory()->create([
+        'user_id' => $user->id,
+        'body'    => '<p>First original paragraph.</p><p>Second original paragraph.</p>',
+    ]);
+
+    $page = visit(route('posts.edit', ['id' => $post->id]));
+
+    $page->assertNoJavascriptErrors()
+        ->assertSee('文章不公開')
+        ->assertPresent('.ck-editor__editable.ck-has-change-gutter')
+        ->assertNotPresent('.ck-block-modified');
+
+    // Modify the first paragraph through CKEditor's editable element
+    $page->click('.ck-editor__editable p:first-of-type')
+        ->type('.ck-editor__editable', 'Edited ');
+
+    // Wait for 250ms debounce + view update
+    $hasModifiedGutter = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const deadline = Date.now() + 3000;
+            const check = () => {
+                if (document.querySelector('.ck-block-modified')) {
+                    return resolve(true);
+                }
+                if (Date.now() > deadline) {
+                    return resolve(false);
+                }
+                requestAnimationFrame(check);
+            };
+            check();
+        })
+    JS);
+
+    expect($hasModifiedGutter)->toBeTrue();
+
+    // Wait for Livewire 1s debounce sync and ensure ck-block-modified did not leak into data
+    $page->wait(1.3);
+
+    $syncedBody = $page->script(<<<'JS'
+        (() => {
+            if (!window.Livewire) return '';
+            return window.Livewire.all()
+                .map((component) => component.$wire?.get?.('form.body') ?? '')
+                .join('');
+        })()
+    JS);
+
+    $page->assertNoJavascriptErrors();
+    expect($syncedBody)->toContain('Edited')
+        ->and($syncedBody)->not->toContain('ck-block-modified');
+});
+
 test('reading progress bar starts at 0 and advances as user scrolls', function () {
     // long body so the post is taller than the viewport
     $body = str_repeat('<p>'.fake()->paragraph(20).'</p>', 30);

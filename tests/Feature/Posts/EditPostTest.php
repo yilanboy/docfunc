@@ -296,4 +296,183 @@ describe('edit post', function () {
 
         expect($oldUpdatedAt)->toEqual($newUpdatedAt);
     })->with([true, false]);
+
+    it('tracks dirty fields and clears them when reverted back to original values', function () {
+        $tags = Tag::factory()->count(2)->create();
+        $post = Post::factory()
+            ->hasAttached($tags)
+            ->create();
+
+        loginAsUser($post->user);
+
+        $reversedTagsJson = $tags->reverse()
+            ->map(fn (Tag $tag): array => ['id' => $tag->id, 'value' => $tag->name])
+            ->values()
+            ->toJson(JSON_UNESCAPED_UNICODE);
+
+        $component = Livewire::test('pages::posts.edit', ['id' => $post->id])
+            ->assertSet('hasChanges', false)
+            ->assertSet('dirtyFields', [
+                'cover_image_url' => false,
+                'category_id'     => false,
+                'is_private'      => false,
+                'title'           => false,
+                'tags'            => false,
+                'body'            => false,
+            ])
+            ->set('form.tags', $reversedTagsJson)
+            ->assertSet('dirtyFields.tags', false)
+            ->set('form.title', 'Changed Title For Test')
+            ->assertSet('dirtyFields.title', true)
+            ->assertSet('hasChanges', true);
+
+        $component
+            ->set('form.title', $post->title)
+            ->assertSet('dirtyFields.title', false);
+    });
+
+    it('detects post update conflict early during auto save without overwriting cache', function () {
+        $post = Post::factory()->create();
+
+        loginAsUser($post->user);
+
+        $autoSaveKey = 'auto_save_user_'.$post->user_id.'_edit_post_'.$post->id;
+        Cache::forget($autoSaveKey);
+        Cache::forget($autoSaveKey.'_meta');
+
+        $component = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+
+        // Another tab saved the post in DB
+        $post->forceFill([
+            'title'      => 'Saved Elsewhere',
+            'updated_at' => now()->addMinute(),
+        ])->saveQuietly();
+
+        $component
+            ->set('form.title', 'Stale Tab Edit')
+            ->assertSet('conflictReason', 'post_updated');
+
+        expect(Cache::has($autoSaveKey))->toBeFalse();
+    });
+
+    it('detects draft conflict early when another edit session updates the draft first', function () {
+        $post = Post::factory()->create();
+
+        loginAsUser($post->user);
+
+        $autoSaveKey = 'auto_save_user_'.$post->user_id.'_edit_post_'.$post->id;
+        Cache::forget($autoSaveKey);
+        Cache::forget($autoSaveKey.'_meta');
+
+        $tabA = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+        $tabB = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+
+        // Tab A edits first and writes draft + meta
+        $tabA
+            ->set('form.title', 'Draft From Tab A')
+            ->assertSet('conflictReason', null);
+
+        // Same tab sequential edit must NOT trigger false conflict
+        $tabA
+            ->set('form.title', 'Draft From Tab A v2')
+            ->assertSet('conflictReason', null);
+
+        // Tab B edits afterwards -> detects draft conflict & preserves Tab A's draft
+        $tabB
+            ->set('form.title', 'Draft From Tab B')
+            ->assertSet('conflictReason', 'draft_updated');
+
+        expect(json_decode(Cache::get($autoSaveKey), true)['title'])->toBe('Draft From Tab A v2');
+    });
+
+    it('blocks saving when post was updated elsewhere after loading', function () {
+        $post = Post::factory()->create([
+            'title' => 'Original Title',
+        ]);
+
+        loginAsUser($post->user);
+
+        $component = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+
+        $post->forceFill([
+            'title'      => 'Newer Saved Title',
+            'updated_at' => now()->addMinute(),
+        ])->saveQuietly();
+
+        $component
+            ->set('form.title', 'Stale Save Attempt')
+            ->set('form.body', str()->random(500))
+            ->call('save', post: $post)
+            ->assertSet('conflictReason', 'post_updated')
+            ->assertDispatched('toast', status: 'danger');
+
+        expect($post->fresh()->title)->toBe('Newer Saved Title');
+    });
+
+    it('handles reloadLatest differently for post_updated vs draft_updated conflicts', function () {
+        $post = Post::factory()->create();
+
+        loginAsUser($post->user);
+
+        $autoSaveKey = 'auto_save_user_'.$post->user_id.'_edit_post_'.$post->id;
+
+        $draftPayload = fn (string $title): string => json_encode([
+            'category_id'     => $post->category_id,
+            'is_private'      => $post->is_private,
+            'cover_image_url' => $post->cover_image_url,
+            'title'           => $title,
+            'tags'            => '',
+            'body'            => $post->body,
+        ], JSON_UNESCAPED_UNICODE);
+
+        // Case 1: post_updated clears auto-save cache
+        Cache::put($autoSaveKey, $draftPayload('Stale'), now()->addMonth());
+        $postUpdatedComponent = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+        $post->forceFill(['updated_at' => now()->addMinute()])->saveQuietly();
+        $postUpdatedComponent
+            ->set('form.title', 'Local Stale Edit')
+            ->assertSet('conflictReason', 'post_updated')
+            ->call('reloadLatest')
+            ->assertRedirect(route('posts.edit', ['id' => $post->id]));
+        expect(Cache::has($autoSaveKey))->toBeFalse();
+
+        // Case 2: draft_updated preserves the other tab's auto-save cache
+        Cache::put($autoSaveKey, $draftPayload('Newer Draft'), now()->addMonth());
+        $tabA = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+        $tabB = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+        $tabA->set('form.title', 'Tab A Newer Draft');
+        $tabB
+            ->set('form.title', 'Tab B Stale Edit')
+            ->assertSet('conflictReason', 'draft_updated')
+            ->call('reloadLatest')
+            ->assertRedirect(route('posts.edit', ['id' => $post->id]));
+        expect(Cache::has($autoSaveKey))->toBeTrue();
+    });
+
+    it('allows keeping local changes to override conflict and save', function () {
+        $post = Post::factory()->create();
+
+        loginAsUser($post->user);
+
+        $component = Livewire::test('pages::posts.edit', ['id' => $post->id]);
+
+        $post->forceFill([
+            'title'      => 'Saved Elsewhere',
+            'updated_at' => now()->addMinute(),
+        ])->saveQuietly();
+
+        $overrideTitle = 'Override Title';
+        $overrideBody = str()->random(500);
+
+        $component
+            ->set('form.title', $overrideTitle)
+            ->set('form.body', $overrideBody)
+            ->assertSet('conflictReason', 'post_updated')
+            ->call('keepLocalChanges')
+            ->assertSet('conflictReason', null)
+            ->call('save', post: $post)
+            ->assertHasNoErrors();
+
+        expect($post->fresh()->title)->toBe($overrideTitle);
+    });
 });

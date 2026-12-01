@@ -2,6 +2,18 @@
     min-height: 500px;
 }
 
+.ck.ck-editor__editable.ck-has-change-gutter {
+    padding-left: 1.5rem;
+}
+
+.ck.ck-editor__editable .ck-block-modified {
+    box-shadow: -8px 0 0 -5px #f59e0b;
+}
+
+.ck.ck-editor__editable .ck-block-added {
+    box-shadow: -8px 0 0 -5px #10b981;
+}
+
 :root {
     /* Overrides the border radius setting in the theme. */
     --ck-border-radius: 6px;
@@ -19,6 +31,14 @@
     & .ck.ck-editor__editable .ck-code_selected {
         /* lividus 600 */
         background-color: #366ba1;
+    }
+
+    & .ck.ck-editor__editable .ck-block-modified {
+        box-shadow: -8px 0 0 -5px #fbbf24;
+    }
+
+    & .ck.ck-editor__editable .ck-block-added {
+        box-shadow: -8px 0 0 -5px #34d399;
     }
 
     --ck-color-base-background: theme('colors.zinc.700');

@@ -98,6 +98,7 @@ class PostForm extends Form
     public function clearAutoSave(string $key): void
     {
         Cache::forget($key);
+        Cache::forget($key.'_meta');
     }
 
     public function setPost(Post $post): void

@@ -28,5 +28,7 @@
                 <x-icons.animate-spin />
             </span>
         </button>
+
+        {{ $slot }}
     </div>
 </div>
