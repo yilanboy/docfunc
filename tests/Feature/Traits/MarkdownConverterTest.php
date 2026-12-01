@@ -1,9 +1,6 @@
 <?php
 
 use App\Traits\MarkdownConverter;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('can block the header tags', function () {
     $trait = new class

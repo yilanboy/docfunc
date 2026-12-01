@@ -99,3 +99,9 @@ describe('image upload api', function () {
         Storage::disk()->assertDirectoryEmpty('images');
     });
 });
+
+test('unverified users cannot upload images', function () {
+    \Pest\Laravel\actingAs(\App\Models\User::factory()->unverified()->create())
+        ->postJson(route('images.store'), [])
+        ->assertForbidden();
+});

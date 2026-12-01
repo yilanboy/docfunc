@@ -2,11 +2,6 @@
 
 use App\Models\Tag;
 use App\Services\FormatTransferService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-uses(TestCase::class);
-uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->formatTransferService = $this->app->make(FormatTransferService::class);

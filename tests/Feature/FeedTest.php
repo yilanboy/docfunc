@@ -24,3 +24,11 @@ test('we can only see latest 10 posts in the feed xml', function () {
         ->assertSuccessful()
         ->assertDontSee(Post::oldest()->first()->title);
 });
+
+test('private posts are not in the feed xml', function () {
+    $post = Post::factory()->create(['is_private' => true]);
+
+    get('/post/feed')
+        ->assertSuccessful()
+        ->assertDontSee($post->title);
+});

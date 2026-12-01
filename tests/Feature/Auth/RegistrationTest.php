@@ -8,12 +8,6 @@ use Illuminate\Support\Facades\Http;
 use function Pest\Laravel\get;
 
 beforeEach(function () {
-    Http::fake([
-        'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
-            'success' => true,
-        ]),
-    ]);
-
     Setting::query()
         ->where('key', 'allow_register')
         ->firstOrFail()

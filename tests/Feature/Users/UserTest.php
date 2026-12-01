@@ -100,3 +100,10 @@ describe('user', function () {
             ]);
     });
 });
+
+test('others cannot see private posts in posts tab', function () {
+    $post = Post::factory()->create(['is_private' => true]);
+
+    Livewire::test('users.posts', ['userId' => $post->user_id])
+        ->assertDontSee($post->title);
+});

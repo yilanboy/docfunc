@@ -1,15 +1,9 @@
 <?php
 
-use App\Models\Post;
 use App\Services\ContentService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-uses(TestCase::class);
-uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->contentService = $this->app->make(ContentService::class);
+    $this->contentService = new ContentService;
 });
 
 it('can filter the dangerous HTML element', function () {
@@ -78,9 +72,7 @@ it('can find all images in the post body', function () {
         </div>
     HTML;
 
-    $post = Post::factory()->create(['body' => $body]);
-
-    expect($this->contentService->getImagesInContent($post->body))
+    expect($this->contentService->getImagesInContent($body))
         ->toBeArray()
         ->not->toBeEmpty()
         ->toBe($fakeImageNames);
@@ -93,9 +85,7 @@ it('will return empty array if no images in the post body', function () {
         </div>
     HTML;
 
-    $post = Post::factory()->create(['body' => $body]);
-
-    expect($this->contentService->getImagesInContent($post->body))
+    expect($this->contentService->getImagesInContent($body))
         ->toBeArray()
         ->toBeEmpty();
 });
@@ -113,52 +103,23 @@ it('calculates read time for English only content', function () {
 });
 
 it('calculates read time for Chinese only content', function () {
-    $chineseContent = str_repeat('中', 250); // 300 Chinese characters
+    $chineseContent = str_repeat('中', 250); // 250 Chinese characters
 
-    expect(ContentService::getReadTime($chineseContent))->toBe(1); // 300 chars / 300 CPM = 1 minute
+    expect(ContentService::getReadTime($chineseContent))->toBe(1); // 250 chars / 250 CPM = 1 minute
 });
 
 it('calculates read time for mixed English and Chinese content', function () {
-    $mixedContent = str_repeat('word ', 100).str_repeat('中', 125); // 100 English words + 150 Chinese chars
+    $mixedContent = str_repeat('word ', 100).str_repeat('中', 125); // 100 English words + 125 Chinese chars
 
-    // 100/200 + 150/300 = 0.5 + 0.5 = 1 minute
+    // 100/200 + 125/250 = 0.5 + 0.5 = 1 minute
     expect(ContentService::getReadTime($mixedContent))->toBe(1);
 });
 
-it('calculates read time for programming content with technical terms', function () {
-    $programmingContent = <<<'CONTENT'
-        function getUserData() {
-            const user_name = "john_doe";
-            const userId = get-user-id();
-            return fetch('/api/users/' + userId);
-        }
+it('does not count html tags and attributes as words', function () {
+    // 1000 words inside an attribute would be 5 minutes if tags were not stripped
+    $html = '<p class="'.str_repeat('attr ', 1000).'">word</p>';
 
-        CSS classes like .btn-primary and #nav-bar are common.
-        Variables like $variable_name and function_name() should be counted.
-    CONTENT;
-
-    // Should count programming terms correctly
-    expect(ContentService::getReadTime($programmingContent))->toBeGreaterThan(0);
-});
-
-it('handles HTML content by stripping tags', function () {
-    $htmlContent = <<<'HTML'
-        <div>
-            <h1>Title with HTML</h1>
-            <p>This is a <strong>paragraph</strong> with <em>formatting</em>.</p>
-            <code>const variable = "value";</code>
-        </div>
-    HTML;
-
-    // Should strip HTML and count only the text content
-    expect(ContentService::getReadTime($htmlContent))->toBeGreaterThan(0);
-});
-
-it('handles HTML entities correctly', function () {
-    $contentWithEntities = 'This &amp; that &lt;tag&gt; &quot;quotes&quot; &#39;apostrophe&#39;';
-
-    // Should decode entities before counting
-    expect(ContentService::getReadTime($contentWithEntities))->toBeGreaterThan(0);
+    expect(ContentService::getReadTime($html))->toBe(1);
 });
 
 it('rounds up partial minutes', function () {
