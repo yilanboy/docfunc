@@ -5,9 +5,7 @@
     <div class="flex min-h-screen flex-col">
         <livewire:layouts.header />
 
-        <main wire:transition.navigate class="flex grow flex-col">
-            {{ $slot }}
-        </main>
+        <main class="flex grow flex-col">{{ $slot }}</main>
     </div>
 
     <x-layouts.footer />

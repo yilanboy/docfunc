@@ -120,7 +120,7 @@ new class extends Component
     @forelse ($posts as $post)
         <x-card class="group relative isolate grid cursor-pointer grid-cols-1 gap-4 overflow-hidden">
             {{-- Category icon in background --}}
-            <div class="absolute -right-4 -bottom-16 z-0 size-56 rotate-12 text-zinc-200/60 transition-all duration-300 group-hover:-right-0 group-hover:-bottom-4 dark:text-zinc-700/60">
+            <div class="absolute -right-4 -bottom-16 z-0 size-56 rotate-12 text-zinc-200/60 transition-all duration-300 group-hover:right-0 group-hover:-bottom-4 dark:text-zinc-700/60">
                 {!! $post->category->icon !!}
             </div>
 
