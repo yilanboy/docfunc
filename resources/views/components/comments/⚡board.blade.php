@@ -65,7 +65,7 @@ new class extends Component
                         class="inline-flex w-full cursor-pointer items-center justify-center gap-2 text-zinc-900 dark:text-zinc-50"
                         data-test-id="comments.order.toggle"
                         type="button"
-                        x-on:click="orderDropdownIsOpen = true"
+                        x-on:click="orderDropdownIsOpen = !orderDropdownIsOpen"
                     >
                         <x-icons.animate-spin class="size-5" wire:loading wire:target="changeOrder" />
                         <x-icons.filter-left class="size-5" wire:loading.remove wire:target="changeOrder" />
@@ -118,11 +118,7 @@ new class extends Component
                 <div class="relative z-0 flex items-center text-lg text-zinc-200 transition duration-500 ease-in-out">
                     <x-icons.chat-dots class="w-5" />
 
-                    @if (auth()->check())
-                        <span class="ml-2">新增留言</span>
-                    @else
-                        <span class="ml-2">訪客留言</span>
-                    @endif
+                    <span class="ml-2">{{ auth()->check() ? '新增留言' : '訪客留言' }}</span>
                 </div>
             </button>
         </div>

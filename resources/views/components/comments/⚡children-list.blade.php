@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\Comment;
 use App\Traits\MarkdownConverter;
 use Livewire\Attributes\Locked;
@@ -10,7 +12,7 @@ new class extends Component
 {
     use MarkdownConverter;
 
-    public const int PER_PAGE = 10;
+    private const int PER_PAGE = 10;
 
     #[Locked]
     public int $parentId;
@@ -34,65 +36,74 @@ new class extends Component
      *     'user_gravatar_url': string|null,
      * }>
      */
+    #[Locked]
     public array $comments = [];
 
-    public array $loadMoreButton = [
-        'is_active' => false,
-        'label'     => '',
-    ];
+    #[Locked]
+    public bool $hasMore = false;
+
+    #[Locked]
+    public string $loadMoreLabel = '';
 
     public function mount(): void
     {
         if ($this->childrenCount > 0) {
-            $this->loadMoreButton['is_active'] = true;
-            $this->loadMoreButton['label'] = $this->childrenCount.' 則回覆';
+            $this->hasMore = true;
+            $this->loadMoreLabel = $this->childrenCount.' 則回覆';
         }
     }
 
-    private function getComments(): array
+    /**
+     * @return array<int, array{
+     *     'id': int,
+     *     'user_id': int|null,
+     *     'body': string,
+     *     'created_at': string,
+     *     'updated_at': string,
+     *     'user_name': string|null,
+     *     'user_gravatar_url': string|null,
+     * }>
+     */
+    private function fetchNextPage(): array
     {
-        $comments = Comment::query()
+        return Comment::query()
             ->select([
                 'comments.id', 'comments.user_id', 'comments.body', 'comments.created_at', 'comments.updated_at',
                 'users.name as user_name', 'users.email as user_email',
             ])
-            // this line must be after the select method
-            ->join('users', 'comments.user_id', '=', 'users.id', 'left')
-            // Don't show new comments, avoid showing duplicate comments;
-            // New comments have already showed in a new comment group.
+            ->leftJoin('users', 'comments.user_id', '=', 'users.id')
             ->whereNotIn('comments.id', array_keys($this->comments))
             ->where('comments.parent_id', $this->parentId)
-            // Plus-one is needed here because we need to determine whether there is a next page.
+            // Fetch one extra row to determine whether another page exists.
             ->limit(self::PER_PAGE + 1)
             ->orderBy('comments.created_at')
+            ->orderBy('comments.id')
             ->get()
-            ->keyBy('id')
-            ->toArray();
-
-        // Livewire will save data in the frontend, so we need to remove sensitive data
-        $callback = function (array $comment): array {
-            $comment['user_gravatar_url'] = is_null($comment['user_email']) ? null : get_gravatar($comment['user_email']);
-            unset($comment['user_email']);
-
-            return $comment;
-        };
-
-        return array_map($callback, $comments);
+            ->mapWithKeys(fn (Comment $comment): array => [
+                $comment->id => [
+                    'id'                => $comment->id,
+                    'user_id'           => $comment->user_id,
+                    'body'              => $comment->body,
+                    'created_at'        => $comment->created_at->toISOString(),
+                    'updated_at'        => $comment->updated_at->toISOString(),
+                    'user_name'         => $comment->user_name,
+                    'user_gravatar_url' => $comment->user_email !== null ? get_gravatar($comment->user_email) : null,
+                ],
+            ])
+            ->all();
     }
 
     public function loadMoreChildren(): void
     {
-        $comments = $this->getComments();
+        $comments = $this->fetchNextPage();
 
         if (count($comments) <= self::PER_PAGE) {
-            $this->loadMoreButton['is_active'] = false;
+            $this->hasMore = false;
         }
 
-        $this->loadMoreButton['label'] = '顯示更多回覆';
+        $this->loadMoreLabel = '顯示更多回覆';
 
-        $comments = array_slice($comments, 0, self::PER_PAGE, true);
-
-        $this->comments += $comments;
+        $this->comments += array_slice($comments, 0, self::PER_PAGE, true);
     }
 
     #[On('create-comment-in-comment-{parentId}-children-list')]
@@ -104,6 +115,10 @@ new class extends Component
     #[On('update-comment-in-comment-{parentId}-children-list')]
     public function updateComment(int $id, string $body, string $updatedAt): void
     {
+        if (! isset($this->comments[$id])) {
+            return;
+        }
+
         $this->comments[$id]['body'] = $body;
         $this->comments[$id]['updated_at'] = $updatedAt;
     }
@@ -135,80 +150,23 @@ new class extends Component
     data-test-id="comments.children-list"
 >
     @foreach ($comments as $comment)
-        <x-dashed-card class="comment-card mt-6" wire:key="comment-card-{{ $comment['id'] }}-{{ $comment['updated_at'] }}">
-            <div class="flex flex-col">
-                <div class="flex items-center space-x-4 text-base">
-                    @if ($comment['user_id'] !== null)
-                        <a href="{{ route('users.show', ['id' => $comment['user_id']]) }}" wire:navigate>
-                            <img
-                                class="size-10 rounded-full hover:ring-2 hover:ring-blue-400"
-                                src="{{ $comment['user_gravatar_url'] }}"
-                                alt="{{ $comment['user_name'] }}"
-                            />
-                        </a>
-
-                        <span class="dark:text-zinc-50">{{ $comment['user_name'] }}</span>
-                    @else
-                        <x-icons.question-circle-fill class="size-10 text-zinc-300 dark:text-zinc-500" />
-
-                        <span class="dark:text-zinc-50">訪客</span>
-                    @endif
-
-                    <time
-                        class="hidden text-zinc-400 md:block"
-                        datetime="{{ date('d-m-Y', strtotime($comment['created_at'])) }}"
-                    >{{ date('Y 年 m 月 d 日', strtotime($comment['created_at'])) }}</time>
-
-                    @if ($comment['created_at'] !== $comment['updated_at'])
-                        <span class="text-zinc-400">(已編輯)</span>
-                    @endif
-                </div>
-
-                <div class="rich-text">{!! $this->convertToHtml($comment['body']) !!}</div>
-
-                <div class="flex items-center justify-end gap-6 text-base text-zinc-400">
-                    @auth
-                        @if (auth()->id() === $comment['user_id'])
-                            <button
-                                class="flex cursor-pointer items-center hover:text-zinc-500 dark:hover:text-zinc-300"
-                                data-test-id="comments.card.edit"
-                                type="button"
-                                x-on:click="$dispatch('open-edit-comment-modal', {
-                                    listName: @js('comment-'.$parentId.'-children-list'),
-                                    id: @js($comment['id']),
-                                    body: @js($comment['body'])
-                                })"
-                            >
-                                <x-icons.pencil class="w-4" />
-                                <span class="ml-2">編輯</span>
-                            </button>
-                        @endif
-
-                        @if (in_array(auth()->id(), [$comment['user_id'], $postUserId]))
-                            <button
-                                class="flex cursor-pointer items-center hover:text-zinc-500 dark:hover:text-zinc-300"
-                                data-test-id="comments.card.delete"
-                                type="button"
-                                wire:click="destroyComment({{ $comment['id'] }})"
-                                wire:confirm="你確定要刪除該留言？"
-                            >
-                                <x-icons.trash class="w-4" />
-                                <span class="ml-2">刪除</span>
-                            </button>
-                        @endif
-                    @endauth
-                </div>
-            </div>
-        </x-dashed-card>
+        <x-comments.card
+            :comment="$comment"
+            :post-user-id="$postUserId"
+            :list-name="'comment-'.$parentId.'-children-list'"
+            :rendered-body="$this->convertToHtml($comment['body'])"
+            wire:key="comment-card-{{ $comment['id'] }}-{{ $comment['updated_at'] }}"
+        />
     @endforeach
 
     <button
-        class="dark:hover:bg-zinc mt-6 flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-base hover:bg-zinc-300/80 dark:text-zinc-50 dark:hover:bg-zinc-800"
+        class="mt-6 flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-base hover:bg-zinc-300/80 dark:text-zinc-50 dark:hover:bg-zinc-800"
         data-test-id="comments.children.load-more"
-        wire:show="loadMoreButton['is_active']"
+        type="button"
+        wire:show="hasMore"
         wire:click="loadMoreChildren"
     >
-        <span wire:text="loadMoreButton['label']"></span>
+        <span wire:text="loadMoreLabel"></span>
 
         <x-icons.caret-down-fill class="size-4 in-data-loading:hidden" />
         <x-icons.animate-spin class="hidden size-5 in-data-loading:inline-block" />

@@ -148,3 +148,70 @@ it('can see the comment preview', function () {
             '</ul>',
         ]);
 });
+
+test('the updated message cannot be empty', function () {
+    $comment = Comment::factory()->create(['body' => 'old comment']);
+
+    loginAsUser($comment->user_id);
+
+    Livewire::test('comments.edit-modal')
+        ->set('comment.id', $comment->id)
+        ->set('comment.list_name', 'root-list')
+        ->set('form.body', '')
+        ->call('save')
+        ->assertHasErrors(['form.body' => 'required'])
+        ->assertSeeText('請填寫留言內容');
+
+    expect($comment->fresh()->body)->toBe('old comment');
+});
+
+test('post author cannot update another users comment', function () {
+    $comment = Comment::factory()->create(['body' => 'original comment']);
+
+    loginAsUser($comment->post->user_id);
+
+    Livewire::test('comments.edit-modal')
+        ->set('comment.id', $comment->id)
+        ->set('comment.list_name', 'root-list')
+        ->set('form.body', 'tampered comment')
+        ->call('save')
+        ->assertForbidden();
+
+    expect($comment->fresh()->body)->toBe('original comment');
+});
+
+test('editing a deleted comment dispatches a danger toast without updating', function () {
+    $comment = Comment::factory()->create();
+    $commentId = $comment->id;
+
+    loginAsUser($comment->user_id);
+    $comment->delete();
+
+    Livewire::test('comments.edit-modal')
+        ->set('comment.id', $commentId)
+        ->set('comment.list_name', 'root-list')
+        ->set('form.body', 'updated body')
+        ->call('save')
+        ->assertDispatched('toast', status: 'danger', message: '該留言已被刪除！')
+        ->assertNotDispatched('update-comment-in-root-list');
+});
+
+test('successful update resets preview state and dispatches ISO timestamp', function () {
+    $comment = Comment::factory()->create(['body' => 'old comment']);
+
+    loginAsUser($comment->user_id);
+
+    Livewire::test('comments.edit-modal')
+        ->set('comment.id', $comment->id)
+        ->set('comment.list_name', 'root-list')
+        ->set('form.body', 'updated comment')
+        ->set('isPreviewEnabled', true)
+        ->call('save')
+        ->assertSet('isPreviewEnabled', false)
+        ->assertDispatched(
+            'update-comment-in-root-list',
+            id: $comment->id,
+            body: 'updated comment',
+            updatedAt: $comment->fresh()->updated_at->toISOString(),
+        );
+});

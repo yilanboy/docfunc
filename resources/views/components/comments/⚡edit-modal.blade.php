@@ -20,7 +20,7 @@ new class extends Component
         'list_name' => '',
     ];
 
-    public bool $previewIsEnable = false;
+    public bool $isPreviewEnabled = false;
 
     public function mount(
         #[CurrentUser]
@@ -33,19 +33,25 @@ new class extends Component
 
     public function save(): void
     {
-        $comment = Comment::findOrFail($this->comment['id']);
+        $comment = Comment::find($this->comment['id']);
+
+        if ($comment === null) {
+            $this->dispatch(event: 'toast', status: 'danger', message: '該留言已被刪除！');
+
+            return;
+        }
 
         $this->authorize('update', $comment);
 
         $this->form->update($comment);
 
-        $this->reset('previewIsEnable');
+        $this->reset('isPreviewEnabled');
 
         $this->dispatch(
             event: 'update-comment-in-'.$this->comment['list_name'],
             id: $comment->id,
             body: $comment->body,
-            updatedAt: $comment->updated_at
+            updatedAt: $comment->updated_at->toISOString()
         );
     }
 };
@@ -61,9 +67,10 @@ new class extends Component
             isOpen: false,
         },
         openModal(event) {
-            this.$wire.$set('comment.list_name', event.detail.listName);
-            this.$wire.$set('comment.id', event.detail.id);
-            this.$wire.$set('form.body', event.detail.body);
+            this.$wire.$set('comment.list_name', event.detail.listName, false);
+            this.$wire.$set('comment.id', event.detail.id, false);
+            this.$wire.$set('form.body', event.detail.body, false);
+            this.$wire.$set('isPreviewEnabled', false, false);
 
             this.modal.isOpen = true;
 
@@ -119,7 +126,7 @@ new class extends Component
             <form class="space-y-6" x-on:submit.prevent="submit">
                 <x-auth-validation-errors :errors="$errors" />
 
-                <div class="relative space-y-2" wire:show="previewIsEnable">
+                <div class="relative space-y-2" wire:show="isPreviewEnabled">
                     <div class="space-x-4">
                         <span class="font-semibold dark:text-zinc-50"> {{ auth()->user()->name }}</span>
                         <span class="text-zinc-400">{{ now()->format('Y 年 m 月 d 日') }}</span>
@@ -130,11 +137,11 @@ new class extends Component
                     <x-icons.animate-spin
                         class="absolute top-1/2 left-1/2 w-10 -translate-x-1/2 -translate-y-1/2 dark:text-zinc-50"
                         wire:loading.delay
-                        wire:target="form.body"
+                        wire:target="isPreviewEnabled"
                     />
                 </div>
 
-                <div wire:show="!previewIsEnable">
+                <div wire:show="!isPreviewEnabled">
                     <x-floating-label-textarea
                         class="font-jetbrains-mono"
                         id="edit-comment-body"
@@ -150,7 +157,7 @@ new class extends Component
                 <div class="flex items-center justify-between space-x-3">
                     <x-toggle-switch
                         id="edit-comment-modal-preview"
-                        wire:model.live="previewIsEnable"
+                        wire:model.live="isPreviewEnabled"
                         x-bind:disabled="$wire.form.body === ''"
                     >
                         預覽

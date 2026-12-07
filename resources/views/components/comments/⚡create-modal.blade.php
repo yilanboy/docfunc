@@ -10,12 +10,18 @@ use App\Models\User;
 use App\Rules\Captcha;
 use App\Traits\MarkdownConverter;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component
 {
     use MarkdownConverter;
+
+    private const int RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+    private const int RATE_LIMIT_DECAY_SECONDS = 60;
 
     public CommentForm $form;
 
@@ -24,10 +30,18 @@ new class extends Component
 
     public string $captchaToken = '';
 
-    public bool $previewIsEnable = false;
+    public bool $isPreviewEnabled = false;
 
     public function save(CreateCommentAction $createComment, #[CurrentUser] ?User $user): void
     {
+        $this->ensureIsNotRateLimited($user);
+
+        // form.user_id is writable from the browser, never trust it
+        $this->form->user_id = $user?->id;
+
+        // Validate comment fields before consuming the single-use Turnstile token.
+        $this->form->validate();
+
         $this->validate(
             rules: [
                 'captchaToken' => ['required', new Captcha],
@@ -48,23 +62,24 @@ new class extends Component
             return;
         }
 
-        // If the parent comment has already been deleted.
-        if ($this->form->parent_id) {
-            $parentIsExists = Comment::query()->whereId($this->form->parent_id)->wherePostId($post->id)->exists();
+        // Reject missing, cross-post, or nested child comments (only root comments accept replies).
+        if ($this->form->parent_id !== null) {
+            $parentExists = Comment::query()
+                ->where('id', $this->form->parent_id)
+                ->where('post_id', $post->id)
+                ->whereNull('parent_id')
+                ->exists();
 
-            if (! $parentIsExists) {
+            if (! $parentExists) {
                 $this->dispatch(event: 'toast', status: 'danger', message: '無法回覆！留言已被刪除！');
 
                 return;
             }
         }
 
-        // form.user_id is writable from the browser, never trust it
-        $this->form->user_id = $user?->id;
-
-        $this->form->validate();
-
         $comment = $createComment->handle($post, $this->form->toCreateData());
+
+        RateLimiter::hit($this->throttleKey($user), self::RATE_LIMIT_DECAY_SECONDS);
 
         $this->form->reset('body', 'parent_id');
 
@@ -76,17 +91,39 @@ new class extends Component
                 'id'                => $comment->id,
                 'user_id'           => $comment->user_id,
                 'body'              => $comment->body,
-                'created_at'        => $comment->created_at->toDateTimeString(),
-                'updated_at'        => $comment->updated_at->toDateTimeString(),
+                'created_at'        => $comment->created_at->toISOString(),
+                'updated_at'        => $comment->updated_at->toISOString(),
                 'user_name'         => $user?->name,
                 'user_gravatar_url' => $user !== null ? get_gravatar($user->email) : null,
                 'children_count'    => 0,
             ],
         );
 
-        $this->reset('previewIsEnable');
+        $this->reset('captchaToken', 'isPreviewEnabled');
 
         $this->dispatch(event: 'toast', status: 'success', message: '成功新增留言！');
+    }
+
+    private function ensureIsNotRateLimited(?User $user): void
+    {
+        $key = $this->throttleKey($user);
+
+        if (! RateLimiter::tooManyAttempts($key, self::RATE_LIMIT_MAX_ATTEMPTS)) {
+            return;
+        }
+
+        $seconds = RateLimiter::availableIn($key);
+
+        throw ValidationException::withMessages([
+            'form.body' => "留言過於頻繁，請於 {$seconds} 秒後再試。",
+        ]);
+    }
+
+    private function throttleKey(?User $user): string
+    {
+        return $user !== null
+            ? 'create-comment:user:'.$user->id
+            : 'create-comment:ip:'.request()->ip();
     }
 };
 ?>
@@ -97,13 +134,15 @@ new class extends Component
 
 <script>
     Alpine.data('commentsCreateModalPart', () => ({
+        widgetId: null,
         modal: {
             isOpen: false,
             isSubmitEnabled: false,
             replyTo: '',
         },
         openModal(event) {
-            this.$wire.$set('form.parent_id', event.detail.parentId);
+            this.$wire.$set('form.parent_id', event.detail.parentId, false);
+            this.$wire.$set('isPreviewEnabled', false, false);
 
             this.modal.replyTo = event.detail.replyTo;
             this.modal.isOpen = true;
@@ -116,23 +155,47 @@ new class extends Component
         replyToLabel() {
             return `回覆 ${this.modal.replyTo} 的留言`;
         },
+        resetCaptcha() {
+            this.modal.isSubmitEnabled = false;
+            this.$wire.captchaToken = '';
+
+            if (this.widgetId !== null && typeof turnstile !== 'undefined') {
+                turnstile.reset(this.widgetId);
+            }
+        },
         submit() {
             this.$wire.save().then(() => {
                 if (this.$wire.$errors.isEmpty()) {
                     this.modal.isOpen = false;
+                    this.resetCaptcha();
+                } else if (this.$wire.$errors.has('captchaToken')) {
+                    this.resetCaptcha();
                 }
             });
         },
         init() {
             turnstile.ready(() => {
-                turnstile.render(this.$refs.turnstileBlock, {
+                this.widgetId = turnstile.render(this.$refs.turnstileBlock, {
                     sitekey: this.$refs.turnstileBlock.dataset.siteKey,
                     callback: (token) => {
                         this.$wire.captchaToken = token;
                         this.modal.isSubmitEnabled = true;
                     },
+                    'expired-callback': () => {
+                        this.resetCaptcha();
+                    },
+                    'error-callback': () => {
+                        this.modal.isSubmitEnabled = false;
+                        this.$wire.captchaToken = '';
+                    },
                 });
             });
+        },
+        destroy() {
+            if (this.widgetId !== null && typeof turnstile !== 'undefined') {
+                turnstile.remove(this.widgetId);
+                this.widgetId = null;
+            }
         },
     }));
 </script>
@@ -181,10 +244,10 @@ new class extends Component
             <form class="space-y-6" x-on:submit.prevent="submit">
                 <x-auth-validation-errors :errors="$errors" />
 
-                <div class="space-y-2" wire:show="previewIsEnable">
-                    <div class="relative space-x-4">
+                <div class="relative space-y-2" wire:show="isPreviewEnabled">
+                    <div class="space-x-4">
                         <span class="font-semibold dark:text-zinc-50">
-                            {{ auth()->check() ? auth()->user()->name : '訪客' }}
+                            {{ auth()->user()?->name ?? '訪客' }}
                         </span>
                         <span class="text-zinc-400">{{ now()->format('Y 年 m 月 d 日') }}</span>
                     </div>
@@ -194,11 +257,11 @@ new class extends Component
                     <x-icons.animate-spin
                         class="absolute top-1/2 left-1/2 w-10 -translate-x-1/2 -translate-y-1/2 dark:text-zinc-50"
                         wire:loading.delay
-                        wire:target="form.body"
+                        wire:target="isPreviewEnabled"
                     />
                 </div>
 
-                <div wire:show="!previewIsEnable">
+                <div wire:show="!isPreviewEnabled">
                     <x-floating-label-textarea
                         class="font-jetbrains-mono"
                         id="create-comment-body"
@@ -222,18 +285,18 @@ new class extends Component
                 <div class="flex items-center justify-between space-x-3">
                     <x-toggle-switch
                         id="create-comment-modal-preview"
-                        wire:model.live="previewIsEnable"
+                        wire:model.live="isPreviewEnabled"
                         x-bind:disabled="$wire.form.body === ''"
                     >
                         預覽
                     </x-toggle-switch>
 
-                    <x-button id="create-comment-submit-button" x-bind:disabled="modal.isSubmitEnabled === false">
+                    <x-button id="create-comment-submit-button" x-bind:disabled="!modal.isSubmitEnabled">
                         <x-icons.reply-fill class="mr-2 w-5" x-cloak x-show="modal.isSubmitEnabled" />
                         <x-icons.animate-spin
                             class="mr-2 h-5 w-5 text-zinc-50"
                             x-cloak
-                            x-show="modal.isSubmitEnabled === false"
+                            x-show="!modal.isSubmitEnabled"
                         />
                         <span x-text="modal.isSubmitEnabled ? '回覆' : '驗證中'"></span>
                     </x-button>

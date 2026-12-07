@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Models\Comment;
 use App\Traits\MarkdownConverter;
+use Illuminate\View\View;
 use Laravel\Head\Facades\Head;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -14,17 +16,26 @@ new class extends Component
 
     public Comment $comment;
 
+    #[Locked]
+    public int $childrenCount = 0;
+
     public function mount(int $id): void
     {
         $this->comment = Comment::query()
-            ->with(['user', 'post', 'children'])
+            ->with(['user', 'post'])
+            ->withCount('children')
             ->findOr($id, fn () => abort(404));
+
+        $this->childrenCount = $this->comment->children_count;
     }
 
     #[On('update-comment-in-comments-show-page')]
     public function updateComment(int $id, string $body, string $updatedAt): void
     {
-        $this->comment->id = $id;
+        if ($id !== $this->comment->id) {
+            return;
+        }
+
         $this->comment->body = $body;
         $this->comment->updated_at = $updatedAt;
     }
@@ -34,7 +45,7 @@ new class extends Component
         $comment = Comment::find(id: $id, columns: ['id', 'user_id', 'post_id']);
 
         // Check a comment is not deleted
-        if (is_null($comment)) {
+        if ($comment === null) {
             $this->dispatch(event: 'toast', status: 'danger', message: '該留言已被刪除！');
 
             $this->redirect(url: route('root'), navigate: true);
@@ -51,11 +62,35 @@ new class extends Component
         $this->redirect(url: route('root'), navigate: true);
     }
 
-    public function render()
+    /**
+     * @return array{
+     *     id: int,
+     *     user_id: int|null,
+     *     body: string,
+     *     created_at: string,
+     *     updated_at: string,
+     *     user_name: string|null,
+     *     user_gravatar_url: string|null,
+     * }
+     */
+    private function commentCardData(): array
     {
-        $user = $this->comment->user_id ? $this->comment->user->name : '訪客';
+        return [
+            'id'                => $this->comment->id,
+            'user_id'           => $this->comment->user_id,
+            'body'              => $this->comment->body,
+            'created_at'        => $this->comment->created_at->toISOString(),
+            'updated_at'        => $this->comment->updated_at->toISOString(),
+            'user_name'         => $this->comment->user?->name,
+            'user_gravatar_url' => $this->comment->user?->gravatar_url,
+        ];
+    }
 
-        Head::title($user.'的留言');
+    public function render(): View
+    {
+        $authorName = $this->comment->user?->name ?? '訪客';
+
+        Head::title($authorName.'的留言');
 
         return $this->view();
     }
@@ -69,21 +104,6 @@ new class extends Component
 <script>
     Alpine.data('commentsShowPage', () => ({
         observers: [],
-        openEditCommentModal() {
-            this.$dispatch('open-edit-comment-modal', {
-                comment: {
-                    groupName: this.$el.dataset.commentGroupName,
-                    id: this.$el.dataset.commentId,
-                    body: this.$el.dataset.commentBody,
-                },
-            });
-        },
-        openCreateCommentModal() {
-            this.$dispatch('open-create-comment-modal', {
-                parentId: this.$el.dataset.commentId,
-                replyTo: this.$el.dataset.commentUserName,
-            });
-        },
         async init() {
             await highlightAllInElement(this.$root);
 
@@ -98,7 +118,6 @@ new class extends Component
     }));
 </script>
 
-{{-- 文章列表 --}}
 <x-layouts.main>
     <div class="container mx-auto grow" x-data="commentsShowPage">
         <div class="flex items-stretch justify-center">
@@ -106,96 +125,27 @@ new class extends Component
                 <div class="flex w-full items-center justify-end text-zinc-500 md:justify-between dark:text-zinc-400">
                     <span class="hidden md:inline">「{{ $comment->post->title }}」的留言</span>
 
-                    <div class="flex gap-2 hover:text-zinc-600 hover:dark:text-zinc-300">
+                    <div class="flex gap-2 hover:text-zinc-600 dark:hover:text-zinc-300">
                         <x-icons.file-earmark-richtext class="w-4" />
                         <a href="{{ route('posts.show', ['id' => $comment->post->id, 'slug' => $comment->post->slug]) }}">返回文章</a>
                     </div>
                 </div>
 
-                <x-dashed-card class="comment-card mt-6 w-full">
-                    <div class="flex flex-col">
-                        <div class="flex items-center space-x-4 text-base">
-                            @if ($comment->user_id !== null)
-                                <a href="{{ route('users.show', ['id' => $comment->user_id]) }}" wire:navigate>
-                                    <img
-                                        class="size-10 rounded-full hover:ring-2 hover:ring-blue-400"
-                                        src="{{ $comment->user->gravatar_url }}"
-                                        alt="{{ $comment->user->name }}"
-                                    />
-                                </a>
-
-                                <span class="dark:text-zinc-50">{{ $comment->user->name }}</span>
-                            @else
-                                <x-icons.question-circle-fill class="size-10 text-zinc-300 dark:text-zinc-500" />
-
-                                <span class="dark:text-zinc-50">訪客</span>
-                            @endif
-
-                            <time
-                                class="hidden text-zinc-400 md:block"
-                                datetime="{{ date('d-m-Y', strtotime($comment->created_at)) }}"
-                            >{{ date('Y 年 m 月 d 日', strtotime($comment->created_at)) }}</time>
-
-                            @if ($comment->created_at->toString() !== $comment->updated_at->toString())
-                                <span class="text-zinc-400">(已編輯)</span>
-                            @endif
-                        </div>
-
-                        <div class="rich-text">{!! $this->convertToHtml($comment->body) !!}</div>
-
-                        <div class="flex items-center justify-end gap-6 text-base text-zinc-400">
-                            @auth
-                                @if (auth()->id() === $comment->user_id)
-                                    <button
-                                        class="flex cursor-pointer items-center hover:text-zinc-500 dark:hover:text-zinc-300"
-                                        type="button"
-                                        x-on:click="$dispatch('open-edit-comment-modal', {
-                      listName: 'comments-show-page',
-                      id: @js($comment['id']),
-                      body: @js($comment['body'])
-                    })"
-                                    >
-                                        <x-icons.pencil class="w-4" />
-                                        <span class="ml-2">編輯</span>
-                                    </button>
-                                @endif
-
-                                @if (in_array(auth()->id(), [$comment->user_id, $comment->post->user_id]))
-                                    <button
-                                        class="flex cursor-pointer items-center hover:text-zinc-500 dark:hover:text-zinc-300"
-                                        type="button"
-                                        wire:click="destroyComment({{ $comment->id }})"
-                                        wire:confirm="你確定要刪除該留言？"
-                                    >
-                                        <x-icons.trash class="w-4" />
-                                        <span class="ml-2">刪除</span>
-                                    </button>
-                                @endif
-                            @endauth
-
-                            @if ($comment->parent_id === null)
-                                <button
-                                    class="flex cursor-pointer items-center hover:text-zinc-500 dark:hover:text-zinc-300"
-                                    type="button"
-                                    x-on:click="$dispatch('open-create-comment-modal', {
-                    parentId: @js($comment->id),
-                    replyTo: @js($comment->user === null ? '訪客' : $comment->user->name)
-                  })"
-                                >
-                                    <x-icons.reply-fill class="w-4" />
-                                    <span class="ml-2">回覆</span>
-                                </button>
-                            @endif
-                        </div>
-                    </div>
-                </x-dashed-card>
+                <x-comments.card
+                    class="w-full"
+                    :comment="$this->commentCardData()"
+                    :post-user-id="$comment->post->user_id"
+                    list-name="comments-show-page"
+                    :rendered-body="$this->convertToHtml($comment->body)"
+                    :replyable="$comment->parent_id === null"
+                />
 
                 @if ($comment->parent_id === null)
                     <div class="w-full">
                         <livewire:comments.children-list
                             :parent-id="$comment->id"
                             :post-user-id="$comment->post->user_id"
-                            :children-count="$comment->children->count()"
+                            :children-count="$childrenCount"
                             :key="$comment->id.'-comment-children'"
                         />
                     </div>
