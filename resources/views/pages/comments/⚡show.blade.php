@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Comment;
 use App\Traits\MarkdownConverter;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use Laravel\Head\Facades\Head;
 use Livewire\Attributes\Locked;
@@ -37,7 +38,7 @@ new class extends Component
         }
 
         $this->comment->body = $body;
-        $this->comment->updated_at = $updatedAt;
+        $this->comment->updated_at = Date::parse($updatedAt)->timezone(config('app.timezone'));
     }
 
     public function destroyComment(int $id): void
