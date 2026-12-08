@@ -42,7 +42,7 @@ new class extends Component
                 <span class="ml-4">忘記密碼</span>
             </div>
 
-            <x-card class="mt-4 w-full space-y-6 overflow-hidden sm:max-w-md">
+            <x-card class="mt-4 w-full space-y-6 overflow-hidden p-8 sm:max-w-md">
                 <div class="text-zinc-600 dark:text-zinc-50">
                     {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
                 </div>

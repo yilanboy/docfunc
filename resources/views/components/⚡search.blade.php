@@ -249,7 +249,7 @@ new class extends Component
                             <label class="hidden" for="search-box">搜尋</label>
 
                             <input
-                                class="w-full rounded-xl border border-zinc-400 bg-zinc-50 px-10 py-2 text-xl placeholder-zinc-400 outline-hidden focus:border-indigo-300 focus:ring-3 focus:ring-indigo-200/50 dark:bg-zinc-800 dark:text-zinc-50 dark:placeholder-white"
+                                class="dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20 w-full rounded-xl border border-zinc-200/80 bg-zinc-50/95 px-10 py-2 text-xl placeholder-zinc-400 outline-hidden focus:border-emerald-500 focus:ring-3 focus:ring-emerald-500/20 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50 dark:placeholder-zinc-400"
                                 id="search-box"
                                 type="text"
                                 x-ref="searchBox"
@@ -279,7 +279,7 @@ new class extends Component
                             id="search-result"
                             x-cloak
                             x-show="searchBox.query.trim().length >= 2 && searchBox.isLoading === false"
-                            class="mt-4 w-full rounded-xl bg-zinc-50 p-2 dark:bg-zinc-800 dark:text-zinc-50"
+                            class="mt-4 w-full rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-2 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50"
                         >
                             <div x-cloak x-show="posts.length > 0">
                                 <div class="flex items-center justify-center font-medium">搜尋結果</div>
@@ -289,7 +289,9 @@ new class extends Component
                                 <ul
                                     x-ref="resultList"
                                     class="relative flex max-h-[calc(100vh-18rem)] flex-col gap-2 overflow-y-auto scroll-smooth"
-                                    :style="listMaxHeight ? { 'max-height': `min(${listMaxHeight}px, calc(100vh - 18rem))` } : {}"
+                                    :style="listMaxHeight
+                                        ? { 'max-height': `min(${listMaxHeight}px, calc(100vh - 18rem))` }
+                                        : {}"
                                 >
                                     <template x-for="(post, index) in posts" x-bind:key="post.id">
                                         <li class="shrink-0">

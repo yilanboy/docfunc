@@ -79,7 +79,10 @@ new class extends Component
 
                     <form class="mt-6 space-y-5" wire:submit="update({{ $user->id }})">
                         <div class="space-y-2">
-                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="current_password">
+                            <label
+                                class="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                                for="current_password"
+                            >
                                 目前密碼
                             </label>
                             <input
@@ -97,7 +100,10 @@ new class extends Component
                         </div>
 
                         <div class="space-y-2">
-                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="new_password">
+                            <label
+                                class="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                                for="new_password"
+                            >
                                 新密碼
                             </label>
                             <input
@@ -115,7 +121,10 @@ new class extends Component
                         </div>
 
                         <div class="space-y-2">
-                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="new_password_confirmation">
+                            <label
+                                class="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                                for="new_password_confirmation"
+                            >
                                 確認新密碼
                             </label>
                             <input
@@ -130,7 +139,7 @@ new class extends Component
                         </div>
 
                         <div class="flex items-center justify-end">
-                            <x-button class="gap-2 rounded-xl px-5 py-2.5 text-base font-medium normal-case tracking-normal">
+                            <x-button class="gap-2 rounded-xl px-5 py-2.5 text-base font-medium tracking-normal normal-case">
                                 <x-icons.save class="size-4" />
                                 <span>更新密碼</span>
                             </x-button>

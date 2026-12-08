@@ -157,7 +157,7 @@ new class extends Component
                             </p>
                         </div>
 
-                        <div class="mt-5 flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-800 dark:border-lividus-600/60 dark:bg-lividus-900/30 dark:text-zinc-200">
+                        <div class="dark:border-lividus-600/60 dark:bg-lividus-900/30 mt-5 flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-800 dark:text-zinc-200">
                             <x-icons.info-circle class="size-4 shrink-0" />
                             <span>註冊密碼金鑰後，將無法使用密碼進行登入。</span>
                         </div>
@@ -176,7 +176,7 @@ new class extends Component
                                     x-model="name"
                                 />
 
-                                <x-button class="shrink-0 gap-2 rounded-xl px-5 py-2.5 text-base font-medium normal-case tracking-normal">
+                                <x-button class="shrink-0 gap-2 rounded-xl px-5 py-2.5 text-base font-medium tracking-normal normal-case">
                                     <x-icons.fingerprint class="size-4" />
                                     <span>新增密碼金鑰</span>
                                 </x-button>
@@ -204,9 +204,9 @@ new class extends Component
                                     >
                                         <div class="flex min-w-0 items-center gap-3.5">
                                             @if (in_array('usb', $passkey->data['transports']))
-                                                <x-icons.usb-drive-fill class="size-8 shrink-0 text-emerald-600 dark:text-lividus-400" />
+                                                <x-icons.usb-drive-fill class="dark:text-lividus-400 size-8 shrink-0 text-emerald-600" />
                                             @else
-                                                <x-icons.fingerprint class="size-8 shrink-0 text-emerald-600 dark:text-lividus-400" />
+                                                <x-icons.fingerprint class="dark:text-lividus-400 size-8 shrink-0 text-emerald-600" />
                                             @endif
 
                                             <div class="min-w-0">
@@ -214,8 +214,7 @@ new class extends Component
                                                     {{ $passkey->name }}
                                                 </p>
                                                 <p class="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-400">
-                                                    建立於 {{ $passkey->created_at->diffForHumans() }}
-                                                    ·
+                                                    建立於 {{ $passkey->created_at->diffForHumans() }} ·
                                                     @if ($passkey->last_used_at)
                                                         上次使用於
                                                         <time datetime="{{ $passkey->last_used_at }}">

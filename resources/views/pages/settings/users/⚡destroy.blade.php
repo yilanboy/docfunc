@@ -51,7 +51,8 @@ new class extends Component
                     </div>
 
                     <p class="mt-5 text-base leading-relaxed text-zinc-700 dark:text-zinc-300">
-                        很遺憾您要離開。如果您確定要刪除帳號，請點擊下方按鈕，系統將寄出一封 5 分鐘內有效的確認信件至您的信箱。
+                        很遺憾您要離開。如果您確定要刪除帳號，請點擊下方按鈕，系統將寄出一封 5
+                        分鐘內有效的確認信件至您的信箱。
                     </p>
 
                     <div class="mt-6 flex justify-end">

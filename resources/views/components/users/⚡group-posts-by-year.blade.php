@@ -88,7 +88,7 @@ new class extends Component
         >
             <div class="flex min-w-0 flex-1 items-center gap-3">
                 <time
-                    class="font-jetbrains-mono w-13 shrink-0 text-sm tabular-nums text-zinc-500 dark:text-zinc-400"
+                    class="font-jetbrains-mono w-13 shrink-0 text-sm text-zinc-500 tabular-nums dark:text-zinc-400"
                     datetime="{{ $post->created_at->toDateString() }}"
                 >{{ $post->created_at->format('m/d') }}</time>
 
@@ -108,7 +108,7 @@ new class extends Component
                         </span>
                     @elseif ($post->is_private)
                         <a
-                            class="truncate text-base font-medium text-zinc-800 transition-colors hover:text-emerald-700 dark:text-zinc-100 dark:hover:text-lividus-300"
+                            class="dark:hover:text-lividus-300 truncate text-base font-medium text-zinc-800 transition-colors hover:text-emerald-700 dark:text-zinc-100"
                             href="{{ $post->link_with_slug }}"
                             wire:navigate
                         >
@@ -119,7 +119,7 @@ new class extends Component
                         </span>
                     @else
                         <a
-                            class="truncate text-base font-medium text-zinc-800 transition-colors hover:text-emerald-700 dark:text-zinc-100 dark:hover:text-lividus-300"
+                            class="dark:hover:text-lividus-300 truncate text-base font-medium text-zinc-800 transition-colors hover:text-emerald-700 dark:text-zinc-100"
                             href="{{ $post->link_with_slug }}"
                             wire:navigate
                         >

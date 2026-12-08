@@ -12,7 +12,8 @@ use Livewire\Component;
 /**
  * @property-read array<int, non-empty-list<Post>> $groupPostsByYear
  */
-new class extends Component {
+new class extends Component
+{
     public User $user;
 
     // This will be set from the url parameter
@@ -48,7 +49,7 @@ new class extends Component {
         foreach ($posts as $post) {
             $year = $post->created_at->format('Y');
 
-            if (!isset($postsGroupByYear[$year])) {
+            if (! isset($postsGroupByYear[$year])) {
                 // php array will convert the numeric string key to int
                 $postsGroupByYear[$year] = [];
             }
@@ -63,14 +64,14 @@ new class extends Component {
     {
         $this->user = User::findOrFail($id);
 
-        if (!array_key_exists($this->year, $this->groupPostsByYear)) {
+        if (! array_key_exists($this->year, $this->groupPostsByYear)) {
             $this->year = (string) array_key_first($this->groupPostsByYear);
         }
     }
 
     public function render()
     {
-        Head::title($this->user->name . ' 的發布文章');
+        Head::title($this->user->name.' 的發布文章');
 
         return $this->view();
     }

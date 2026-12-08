@@ -56,10 +56,6 @@ new class extends Component
     }));
 </script>
 
-<div
-    data-image-upload-url="{{ route('images.store') }}"
-    wire:ignore
-    x-data="ckeditorComponent"
->
+<div data-image-upload-url="{{ route('images.store') }}" wire:ignore x-data="ckeditorComponent">
     <div x-ref="editor"></div>
 </div>

@@ -91,11 +91,7 @@ new class extends Component
     }));
 </script>
 
-<div
-    class="col-span-2 text-base"
-    data-upload-url="{{ route('images.store') }}"
-    x-data="uploadCoverImage"
->
+<div class="col-span-2 text-base" data-upload-url="{{ route('images.store') }}" x-data="uploadCoverImage">
     {{-- image preview --}}
     <div class="relative w-full" x-cloak x-show="imageUrl !== null">
         <img class="rounded-lg" id="image-url" x-bind:src="imageUrl" alt="image url" />

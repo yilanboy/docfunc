@@ -65,7 +65,7 @@ new class extends Component
                         class="inline-flex w-full cursor-pointer items-center justify-center gap-2 text-zinc-900 dark:text-zinc-50"
                         data-test-id="comments.order.toggle"
                         type="button"
-                        x-on:click="orderDropdownIsOpen = !orderDropdownIsOpen"
+                        x-on:click="orderDropdownIsOpen = ! orderDropdownIsOpen"
                     >
                         <x-icons.animate-spin class="size-5" wire:loading wire:target="changeOrder" />
                         <x-icons.filter-left class="size-5" wire:loading.remove wire:target="changeOrder" />
@@ -73,7 +73,7 @@ new class extends Component
                     </button>
 
                     <div
-                        class="absolute right-0 z-10 mt-2 w-32 origin-top-right rounded-md bg-zinc-50 shadow-lg ring-1 ring-black/5 focus:outline-hidden dark:bg-zinc-800 dark:ring-white/20"
+                        class="absolute right-0 z-10 mt-2 w-32 origin-top-right rounded-xl border border-zinc-200/80 bg-zinc-50/95 shadow-lg focus:outline-hidden dark:border-zinc-700/70 dark:bg-zinc-800/95"
                         x-show="orderDropdownIsOpen"
                         x-transition:enter="transition ease-out duration-100"
                         x-transition:enter-start="transform opacity-0 scale-95"

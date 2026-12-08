@@ -74,7 +74,7 @@ new class extends Component
                     </div>
 
                     {{-- editor --}}
-                    <x-card class="w-full">
+                    <x-card class="w-full p-4">
                         {{-- validation error message --}}
                         <x-auth-validation-errors class="mb-4" :errors="$errors" />
 

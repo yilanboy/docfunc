@@ -88,7 +88,7 @@ new class extends Component
                 <div class="w-full space-y-4" x-data="usersCommentsPart" x-ref="userComments">
                     @forelse ($comments as $comment)
                         <div
-                            class="group relative rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 transition-colors hover:border-emerald-300 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:hover:border-lividus-500/80"
+                            class="group dark:hover:border-lividus-500/80 relative rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 transition-colors hover:border-emerald-300 dark:border-zinc-700/70 dark:bg-zinc-800/95"
                             wire:key="comment-{{ $comment->id }}"
                         >
                             <a
@@ -100,14 +100,14 @@ new class extends Component
 
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-2">
-                                    <x-icons.file-earmark-richtext class="size-4 shrink-0 text-emerald-600 dark:text-lividus-400" />
-                                    <span class="truncate text-lg font-semibold text-zinc-900 transition-colors group-hover:text-emerald-700 dark:text-zinc-50 dark:group-hover:text-lividus-300">
+                                    <x-icons.file-earmark-richtext class="dark:text-lividus-400 size-4 shrink-0 text-emerald-600" />
+                                    <span class="dark:group-hover:text-lividus-300 truncate text-lg font-semibold text-zinc-900 transition-colors group-hover:text-emerald-700 dark:text-zinc-50">
                                         {{ $comment->post->title }}
                                     </span>
                                 </div>
 
                                 <time
-                                    class="font-jetbrains-mono shrink-0 text-sm tabular-nums text-zinc-500 dark:text-zinc-400"
+                                    class="font-jetbrains-mono shrink-0 text-sm text-zinc-500 tabular-nums dark:text-zinc-400"
                                     datetime="{{ $comment->created_at->toDateString() }}"
                                     title="{{ $comment->created_at->format('Y/m/d H:i') }}"
                                 >{{ $comment->created_at->diffForHumans() }}</time>

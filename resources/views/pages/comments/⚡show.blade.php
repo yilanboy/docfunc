@@ -127,7 +127,7 @@ new class extends Component
                     <span class="hidden truncate pr-4 md:inline">「{{ $comment->post->title }}」的留言</span>
 
                     <a
-                        class="inline-flex shrink-0 items-center gap-1.5 transition-colors hover:text-emerald-600 dark:hover:text-lividus-400"
+                        class="dark:hover:text-lividus-400 inline-flex shrink-0 items-center gap-1.5 transition-colors hover:text-emerald-600"
                         href="{{ route('posts.show', ['id' => $comment->post->id, 'slug' => $comment->post->slug]) }}"
                         wire:navigate
                     >

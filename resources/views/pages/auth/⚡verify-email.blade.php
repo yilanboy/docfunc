@@ -53,7 +53,7 @@ new class extends Component
                 <span class="ml-4">驗證 Email</span>
             </div>
 
-            <x-card class="mt-4 w-full overflow-hidden sm:max-w-md">
+            <x-card class="mt-4 w-full overflow-hidden p-4 sm:max-w-md">
                 <div class="mb-4 text-zinc-600 dark:text-zinc-50">
                     {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
                 </div>

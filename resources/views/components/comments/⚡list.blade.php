@@ -188,10 +188,7 @@ new class extends Component
     @endforeach
 
     <div class="mt-6 flex w-full items-center justify-center" wire:show="hasMore">
-        <span
-            class="flex gap-2 text-sm text-emerald-600 dark:text-zinc-50"
-            x-intersect="loadMoreComments"
-        >
+        <span class="flex gap-2 text-sm text-emerald-600 dark:text-zinc-50" x-intersect="loadMoreComments">
             <x-icons.animate-spin class="size-5" />
             <span>顯示更多留言</span>
         </span>

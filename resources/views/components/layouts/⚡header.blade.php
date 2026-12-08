@@ -63,7 +63,7 @@ new class extends Component
 
 <header class="z-20 mb-6" id="header" x-data="layoutsHeaderPart">
     <div
-        class="relative hidden h-18 w-full items-center justify-center bg-zinc-50 transition-all duration-300 lg:flex dark:bg-zinc-800"
+        class="relative hidden h-18 w-full items-center justify-center border-b border-zinc-200/80 bg-zinc-50/95 transition-all duration-300 lg:flex dark:border-zinc-700/70 dark:bg-zinc-800/95"
         id="desktop-header"
     >
         {{-- logo --}}
@@ -199,7 +199,10 @@ new class extends Component
         </div>
     </div>
 
-    <div class="bg-zinc-50 lg:hidden dark:bg-zinc-800" id="mobile-header">
+    <div
+        class="border-b border-zinc-200/80 bg-zinc-50/95 lg:hidden dark:border-zinc-700/70 dark:bg-zinc-800/95"
+        id="mobile-header"
+    >
         <div class="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8">
             <div class="relative flex h-18 items-center justify-between">
                 <div class="absolute inset-y-0 left-0 flex items-center">

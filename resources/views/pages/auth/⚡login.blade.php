@@ -185,7 +185,7 @@ new class extends Component
             </div>
 
             {{-- 登入表單 --}}
-            <x-card class="mt-4 w-full overflow-hidden sm:max-w-md">
+            <x-card class="mt-4 w-full overflow-hidden p-8 sm:max-w-md">
                 {{-- Session 狀態訊息 --}}
                 <x-auth-session-status class="mb-6" :status="session('status')" />
 

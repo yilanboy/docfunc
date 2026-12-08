@@ -84,7 +84,7 @@ new class extends Component
                     <section class="{{ $cardClass }}">
                         <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                             <img
-                                class="size-20 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/20 dark:ring-lividus-400/30"
+                                class="dark:ring-lividus-400/30 size-20 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/20"
                                 src="{{ $user->gravatar_url }}"
                                 alt="{{ $name }}"
                             />
@@ -97,7 +97,7 @@ new class extends Component
                                     {{ $maskedEmail }}
                                 </p>
                                 <a
-                                    class="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:underline dark:text-lividus-400"
+                                    class="dark:text-lividus-400 inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:underline"
                                     href="https://zh-tw.gravatar.com/"
                                     target="_blank"
                                     rel="nofollow noopener noreferrer"
@@ -137,15 +137,15 @@ new class extends Component
                                 @enderror
                             </div>
 
-                            <div
-                                class="space-y-2"
-                                x-data="{ count: @js(mb_strlen((string) ($introduction ?? ''))) }"
-                            >
+                            <div class="space-y-2" x-data="{ count: @js(mb_strlen((string) ($introduction ?? ''))) }">
                                 <div class="flex items-center justify-between gap-2">
-                                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="introduction">
+                                    <label
+                                        class="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                                        for="introduction"
+                                    >
                                         個人簡介
                                     </label>
-                                    <span class="font-jetbrains-mono text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
+                                    <span class="font-jetbrains-mono text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
                                         <span x-text="count"></span> / 120
                                     </span>
                                 </div>
@@ -167,7 +167,7 @@ new class extends Component
                             </div>
 
                             <div class="flex items-center justify-end">
-                                <x-button class="gap-2 rounded-xl px-5 py-2.5 text-base font-medium normal-case tracking-normal">
+                                <x-button class="gap-2 rounded-xl px-5 py-2.5 text-base font-medium tracking-normal normal-case">
                                     <x-icons.save class="size-4" />
                                     <span>儲存變更</span>
                                 </x-button>

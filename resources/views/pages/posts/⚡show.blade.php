@@ -106,7 +106,10 @@ new class extends Component
             <div class="flex items-stretch justify-center lg:space-x-4">
                 <div class="hidden xl:block xl:w-1/5">
                     {{-- content menu --}}
-                    <div class="sticky top-1/2 flex max-h-[calc(100vh-8rem)] -translate-y-1/2 flex-col overflow-y-auto pr-2" x-ref="postOutline"></div>
+                    <div
+                        class="sticky top-1/2 flex max-h-[calc(100vh-8rem)] -translate-y-1/2 flex-col overflow-y-auto pr-2"
+                        x-ref="postOutline"
+                    ></div>
                 </div>
 
                 <div class="flex w-full max-w-3xl flex-col items-center justify-start px-4 pb-12 xl:px-0">
@@ -155,14 +158,20 @@ new class extends Component
                                             {{-- post updated time --}}
                                             <div class="inline-flex items-center gap-1.5" title="最後更新時間">
                                                 <x-icons.wrench class="size-4 shrink-0" />
-                                                <time class="font-jetbrains-mono tabular-nums" datetime="{{ $post->updated_at->toDateString() }}"
-                                                    >更新於 {{ $post->updated_at->toDateString() }}</time>
+                                                <time
+                                                    class="font-jetbrains-mono tabular-nums"
+                                                    datetime="{{ $post->updated_at->toDateString() }}"
+                                                >更新於 {{ $post->updated_at->toDateString() }}</time>
                                             </div>
                                         @endif
 
                                         <div class="inline-flex items-center gap-1.5" title="預計閱讀時間">
                                             <x-icons.book-half class="size-4 shrink-0" />
-                                            <span><span class="font-jetbrains-mono tabular-nums">{{ $this->readTime }}</span> 分鐘閱讀</span>
+                                            <span
+                                                ><span
+                                                    class="font-jetbrains-mono tabular-nums"
+                                                    >{{ $this->readTime }}</span>
+                                                分鐘閱讀</span>
                                         </div>
 
                                         {{-- comments count --}}
@@ -175,7 +184,7 @@ new class extends Component
                                     {{-- post tags --}}
                                     @if ($post->tags->isNotEmpty())
                                         <div class="mt-4 flex items-center gap-2">
-                                            <x-icons.tags class="size-4 shrink-0 text-emerald-600/80 dark:text-lividus-400" />
+                                            <x-icons.tags class="dark:text-lividus-400 size-4 shrink-0 text-emerald-600/80" />
 
                                             <div class="-m-1 flex flex-wrap items-center">
                                                 @foreach ($post->tags as $tag)
@@ -195,9 +204,13 @@ new class extends Component
                     {{-- about author --}}
                     <section class="mt-6 w-full rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 sm:p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95">
                         <div class="flex items-start gap-4 sm:items-center sm:gap-5">
-                            <a class="shrink-0" href="{{ route('users.show', ['id' => $post->user->id]) }}" wire:navigate>
+                            <a
+                                class="shrink-0"
+                                href="{{ route('users.show', ['id' => $post->user->id]) }}"
+                                wire:navigate
+                            >
                                 <img
-                                    class="size-14 rounded-full object-cover ring-2 ring-emerald-500/20 transition-shadow hover:ring-emerald-500/50 sm:size-16 dark:ring-lividus-400/30 dark:hover:ring-lividus-400/60"
+                                    class="dark:ring-lividus-400/30 dark:hover:ring-lividus-400/60 size-14 rounded-full object-cover ring-2 ring-emerald-500/20 transition-shadow hover:ring-emerald-500/50 sm:size-16"
                                     src="{{ $post->user->gravatar_url }}"
                                     alt="{{ $post->user->name }}"
                                 />
@@ -215,7 +228,9 @@ new class extends Component
                                 </div>
 
                                 @if (filled($post->user->introduction))
-                                    <p class="mt-2 text-base leading-relaxed whitespace-pre-wrap text-zinc-600 dark:text-zinc-300">{{ $post->user->introduction }}</p>
+                                    <p class="mt-2 text-base leading-relaxed whitespace-pre-wrap text-zinc-600 dark:text-zinc-300">
+                                        {{ $post->user->introduction }}
+                                    </p>
                                 @endif
                             </div>
                         </div>

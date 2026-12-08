@@ -38,7 +38,7 @@ new class extends Component
                 {{-- 通知列表 --}}
                 @forelse ($notifications as $notification)
                     <x-card
-                        class="flex w-full cursor-pointer flex-col justify-between md:flex-row"
+                        class="flex w-full cursor-pointer flex-col justify-between p-4 md:flex-row"
                         wire:key="notification-{{ $notification->id }}"
                     >
                         {{-- 通知內容 --}}

@@ -94,9 +94,9 @@
     /* pre */
     prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:rounded-xl prose-pre:text-[0.9375rem] dark:prose-pre:bg-neutral-900 prose-pre:border-none
     /* blockquote before */
-    prose-blockquote:relative prose-blockquote:before:absolute prose-blockquote:before:w-1.5 prose-blockquote:before:h-full prose-blockquote:before:rounded-sm prose-blockquote:before:top-0 prose-blockquote:before:-left-4 prose-blockquote:before:bg-emerald-400 dark:prose-blockquote:before:bg-lividus-500 prose-blockquote:before:contain-none prose-blockquote:ml-4
+    prose-blockquote:relative prose-blockquote:before:absolute prose-blockquote:before:w-1.5 prose-blockquote:before:h-full prose-blockquote:before:rounded-sm prose-blockquote:before:top-0 prose-blockquote:before:-left-4 prose-blockquote:before:bg-emerald-500 dark:prose-blockquote:before:bg-lividus-500 prose-blockquote:before:contain-none prose-blockquote:ml-4
     /* blockquote */
-    prose-blockquote:border-none prose-blockquote:not-italic prose-blockquote:rounded-xl prose-blockquote:text-zinc-700 prose-blockquote:bg-emerald-50/80 dark:prose-blockquote:text-zinc-200 dark:prose-blockquote:bg-lividus-900/35 prose-blockquote:py-3 prose-blockquote:px-5;
+    prose-blockquote:border-none prose-blockquote:not-italic prose-blockquote:rounded-xl prose-blockquote:text-emerald-800 prose-blockquote:bg-emerald-50/80 dark:prose-blockquote:text-lividus-200 dark:prose-blockquote:bg-lividus-900/35 prose-blockquote:py-3 prose-blockquote:px-5;
 
     & > :first-child {
         margin-top: 0;
@@ -141,6 +141,10 @@
             z-index: 1;
         }
 
+        & strong {
+            color: var(--color-emerald-900);
+        }
+
         &::after {
             content: "";
             position: absolute;
@@ -160,6 +164,10 @@
     html[data-theme="dark"] & blockquote::after {
         background-color: var(--color-lividus-700);
         opacity: 0.4;
+    }
+
+    html[data-theme="dark"] & blockquote strong {
+        color: var(--color-lividus-100);
     }
 }
 

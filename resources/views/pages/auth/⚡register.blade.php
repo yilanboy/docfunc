@@ -88,7 +88,7 @@ new class extends Component
                 <span class="ml-4">註冊</span>
             </div>
 
-            <x-card class="mt-4 w-full space-y-6 overflow-hidden sm:max-w-md">
+            <x-card class="mt-4 w-full space-y-6 overflow-hidden p-8 sm:max-w-md">
                 {{-- 驗證錯誤訊息 --}}
                 <x-auth-validation-errors :errors="$errors" />
 

@@ -44,7 +44,7 @@ new class extends Component
 
 <div class="space-y-6" x-data="postsHomeSidebarPart">
     {{-- 介紹 --}}
-    <x-card class="group dark:text-zinc-50">
+    <x-card class="group p-4 dark:text-zinc-50">
         <p class="font-jetbrains-mono w-full bg-linear-to-r from-green-500 via-emerald-500 to-teal-500 bg-clip-text text-center text-xl font-semibold text-transparent dark:border-white dark:from-indigo-500 dark:via-violet-500 dark:to-purple-500">
             echo 'Hello World';
         </p>
@@ -69,7 +69,7 @@ new class extends Component
         </div>
     </x-card>
 
-    <x-card class="dark:text-zinc-50">
+    <x-card class="p-4 dark:text-zinc-50">
         <div class="flex items-center justify-center">
             <x-icons.rss class="w-5" />
             <span class="ml-2">RSS 訂閱</span>
@@ -93,7 +93,7 @@ new class extends Component
 
     {{-- 熱門標籤 --}}
     @if (count($popularTags))
-        <x-card class="dark:text-zinc-50">
+        <x-card class="p-4 dark:text-zinc-50">
             <div class="flex items-center justify-center">
                 <x-icons.tags class="w-5" />
                 <span class="ml-2">熱門標籤</span>
@@ -111,7 +111,7 @@ new class extends Component
 
     {{-- 學習資源推薦 --}}
     @if (count($links))
-        <x-card class="dark:text-zinc-50">
+        <x-card class="p-4 dark:text-zinc-50">
             <div class="flex items-center justify-center">
                 <x-icons.file-earmark-code class="w-5" />
                 <span class="ml-2">學習資源推薦</span>

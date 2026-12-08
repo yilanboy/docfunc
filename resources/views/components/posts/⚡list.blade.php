@@ -111,14 +111,14 @@ new class extends Component
         </x-tabs.nav>
 
         {{-- Class badge --}}
-        <div class="hidden items-center justify-center rounded-xl bg-zinc-50 px-3 py-1.5 md:flex dark:bg-zinc-800 dark:text-zinc-50">
+        <div class="hidden items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/95 px-3 py-1.5 md:flex dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50">
             {{ $badge }}
         </div>
     </div>
 
     {{-- Post List --}}
     @forelse ($posts as $post)
-        <x-card class="group relative isolate grid cursor-pointer grid-cols-1 gap-4 overflow-hidden">
+        <x-card class="group dark:hover:border-lividus-500/80 relative isolate grid cursor-pointer grid-cols-1 gap-4 overflow-hidden p-4 transition-colors hover:border-emerald-400">
             {{-- Category icon in background --}}
             <div class="absolute -right-4 -bottom-16 z-0 size-56 rotate-12 text-zinc-200/60 transition-all duration-300 group-hover:right-0 group-hover:-bottom-4 dark:text-zinc-700/60">
                 {!! $post->category->icon !!}
@@ -191,7 +191,7 @@ new class extends Component
         </x-card>
 
     @empty
-        <x-card class="flex h-36 w-full items-center justify-center transition duration-150 ease-in hover:-translate-x-2 dark:text-zinc-50">
+        <x-card class="flex h-36 w-full items-center justify-center p-4 transition duration-150 ease-in hover:-translate-x-2 dark:text-zinc-50">
             <span>Whoops！此分類底下還沒有文章，趕緊寫一篇吧！</span>
         </x-card>
     @endforelse

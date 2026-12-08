@@ -52,11 +52,7 @@ new class extends Component
     }));
 </script>
 
-<div
-    data-tags-list-url="{{ route('api.tags') }}"
-    wire:ignore
-    x-data="tagifyComponent"
->
+<div data-tags-list-url="{{ route('api.tags') }}" wire:ignore x-data="tagifyComponent">
     <label class="hidden" for="tags">標籤 (最多 5 個)</label>
 
     <input

@@ -213,7 +213,7 @@ new class extends Component
 
     {{--  modal  --}}
     <div
-        class="relative mx-2 w-full transform overflow-auto rounded-tl-xl rounded-tr-xl bg-zinc-50 p-5 transition-all md:max-w-2xl dark:bg-zinc-800"
+        class="relative mx-2 w-full transform overflow-auto rounded-t-2xl border-x border-t border-zinc-200/80 bg-zinc-50/95 p-5 transition-all md:max-w-2xl dark:border-zinc-700/70 dark:bg-zinc-800/95"
         x-show="modal.isOpen"
         x-transition.origin.bottom.duration.300ms
     >
@@ -246,9 +246,7 @@ new class extends Component
 
                 <div class="relative space-y-2" wire:show="isPreviewEnabled">
                     <div class="space-x-4">
-                        <span class="font-semibold dark:text-zinc-50">
-                            {{ auth()->user()?->name ?? '訪客' }}
-                        </span>
+                        <span class="font-semibold dark:text-zinc-50"> {{ auth()->user()?->name ?? '訪客' }} </span>
                         <span class="text-zinc-400">{{ now()->format('Y 年 m 月 d 日') }}</span>
                     </div>
 
@@ -291,12 +289,12 @@ new class extends Component
                         預覽
                     </x-toggle-switch>
 
-                    <x-button id="create-comment-submit-button" x-bind:disabled="!modal.isSubmitEnabled">
+                    <x-button id="create-comment-submit-button" x-bind:disabled="! modal.isSubmitEnabled">
                         <x-icons.reply-fill class="mr-2 w-5" x-cloak x-show="modal.isSubmitEnabled" />
                         <x-icons.animate-spin
                             class="mr-2 h-5 w-5 text-zinc-50"
                             x-cloak
-                            x-show="!modal.isSubmitEnabled"
+                            x-show="! modal.isSubmitEnabled"
                         />
                         <span x-text="modal.isSubmitEnabled ? '回覆' : '驗證中'"></span>
                     </x-button>

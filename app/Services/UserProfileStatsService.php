@@ -47,7 +47,7 @@ final readonly class UserProfileStatsService
 
         $sentCommentsCount = Comment::query()
             ->where('user_id', $user->id)
-            ->whereHas('post', fn(Builder $query) => $query->where('is_private', false))
+            ->whereHas('post', fn (Builder $query) => $query->where('is_private', false))
             ->count();
 
         $totalWords = $this->getTotalWordCount($user, $publicPostsCount);

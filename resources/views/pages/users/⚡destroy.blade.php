@@ -39,7 +39,7 @@ new class extends Component
 
 <x-layouts.main>
     <div class="container mx-auto grow px-4">
-        <x-card class="mx-auto flex w-full max-w-md flex-col items-center gap-6 dark:text-zinc-50">
+        <x-card class="mx-auto flex w-full max-w-md flex-col items-center gap-6 p-4 dark:text-zinc-50">
             <h1 class="text-2xl">刪除帳號</h1>
 
             <p>按下按鈕後，帳號與所有文章將永久刪除，無法復原。</p>
@@ -48,7 +48,9 @@ new class extends Component
                 class="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
                 type="button"
                 wire:click="destroy"
-            >確認刪除帳號</button>
+            >
+                確認刪除帳號
+            </button>
         </x-card>
     </div>
 </x-layouts.main>
