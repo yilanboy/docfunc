@@ -92,7 +92,7 @@
     /* code */
     prose-code:before:content-none prose-code:after:content-none prose-code:font-jetbrains-mono prose-code:font-medium
     /* pre */
-    prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:rounded-xl prose-pre:text-[0.9375rem] dark:prose-pre:bg-neutral-900 prose-pre:border-none
+    prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:rounded-xl dark:prose-pre:bg-neutral-900 prose-pre:border-none
     /* blockquote before */
     prose-blockquote:relative prose-blockquote:before:absolute prose-blockquote:before:w-1.5 prose-blockquote:before:h-full prose-blockquote:before:rounded-sm prose-blockquote:before:top-0 prose-blockquote:before:-left-4 prose-blockquote:before:bg-emerald-500 dark:prose-blockquote:before:bg-lividus-500 prose-blockquote:before:contain-none prose-blockquote:ml-4
     /* blockquote */
@@ -114,7 +114,6 @@
     & :not(pre) > code {
         background-color: color-mix(in oklab, var(--color-emerald-100) 75%, transparent);
         color: var(--color-emerald-900);
-        font-size: 0.875em;
         padding: 0.125rem 0.375rem;
         font-weight: 500;
         border-radius: 0.375rem;
@@ -204,7 +203,6 @@ pre.shiki code {
     min-width: 100% !important;
     padding: 1rem !important;
     font-family: var(--font-jetbrains-mono), sans-serif !important;
-    font-size: 0.9375rem !important;
     line-height: 1.7 !important;
     font-weight: 400 !important;
     /* line number */

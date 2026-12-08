@@ -130,7 +130,7 @@ new class extends Component
                                 </div>
                             @endif
 
-                            <div class="p-5 sm:p-8 md:p-10">
+                            <div class="p-5 sm:p-8">
                                 <header class="border-b border-zinc-200/80 pb-6 dark:border-zinc-700/70">
                                     {{-- post title --}}
                                     <h1 class="text-2xl leading-snug font-bold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-zinc-50">

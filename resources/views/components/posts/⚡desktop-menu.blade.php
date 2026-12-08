@@ -90,7 +90,7 @@ new class extends Component
 
     {{-- 編輯文章 --}}
     @if (auth()->id() === $authorId)
-        <div class="h-[2px] w-14 bg-zinc-300 dark:bg-zinc-600"></div>
+        <div class="h-[1px] w-14 bg-zinc-300 dark:bg-zinc-600"></div>
 
         <x-tooltip :tooltip-text="'編輯文章'" :tooltip-position="'right'">
             <a
