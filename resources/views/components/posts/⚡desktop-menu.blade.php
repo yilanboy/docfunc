@@ -25,10 +25,9 @@ new class extends Component
         $this->dispatch('toast', status: 'success', message: '成功刪除文章！');
 
         $this->redirectRoute(
-            name: 'users.show',
+            name: 'users.posts',
             parameters: [
                 'id'                 => auth()->id(),
-                'tab'                => 'posts',
                 'current-posts-year' => $post->created_at->format('Y'),
             ],
             // @pest-mutate-ignore

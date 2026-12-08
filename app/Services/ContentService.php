@@ -110,19 +110,31 @@ class ContentService
     }
 
     /**
-     * Get read time of the article, article may mix with Chinese characters and English words,
-     * so I count Chinese characters and English words separately. The read time is calculated by
-     * dividing the total number of words by different reading speeds for each language.
+     * Count Chinese characters and English words in HTML/text content.
+     *
+     * @return array{chinese: int, english: int, total: int}
      */
-    public static function getReadTime(string $body): int
+    public static function countWords(string $body): array
     {
         if (trim($body) === '') {
-            return 1;
+            return [
+                'chinese' => 0,
+                'english' => 0,
+                'total'   => 0,
+            ];
         }
 
         $body = html_entity_decode($body);
         $body = strip_tags($body);
         $body = trim($body);
+
+        if ($body === '') {
+            return [
+                'chinese' => 0,
+                'english' => 0,
+                'total'   => 0,
+            ];
+        }
 
         // Chinese characters pattern
         $chineseWordPattern = '/\p{Han}/u';
@@ -130,17 +142,45 @@ class ContentService
         $chineseWordCount = count($matches[0]);
 
         // Remove Chinese characters to avoid double counting
-        $bodyWithoutChinese = preg_replace($chineseWordPattern, ' ', $body);
+        $bodyWithoutChinese = (string) preg_replace($chineseWordPattern, ' ', $body);
 
         // English words including programming terms (variables, functions, CSS classes, etc.)
         $englishWordPattern = '/[\w\'-]+/';
         preg_match_all($englishWordPattern, $bodyWithoutChinese, $matches);
         $englishWordCount = count($matches[0]);
 
+        return [
+            'chinese' => $chineseWordCount,
+            'english' => $englishWordCount,
+            'total'   => $chineseWordCount + $englishWordCount,
+        ];
+    }
+
+    /**
+     * Get total word count of the article (Chinese characters + English words).
+     */
+    public static function getWordCount(string $body): int
+    {
+        return self::countWords($body)['total'];
+    }
+
+    /**
+     * Get read time of the article, article may mix with Chinese characters and English words,
+     * so I count Chinese characters and English words separately. The read time is calculated by
+     * dividing the total number of words by different reading speeds for each language.
+     */
+    public static function getReadTime(string $body): int
+    {
+        $counts = self::countWords($body);
+
+        if ($counts['total'] === 0) {
+            return 1;
+        }
+
         // Different reading speeds: English 200 WPM, Chinese 250 characters per minute
         // Conservative speeds for technical content with code snippets
-        $englishReadTime = $englishWordCount / 200;
-        $chineseReadTime = $chineseWordCount / 250;
+        $englishReadTime = $counts['english'] / 200;
+        $chineseReadTime = $counts['chinese'] / 250;
 
         $totalMinutes = $englishReadTime + $chineseReadTime;
 

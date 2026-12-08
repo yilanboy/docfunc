@@ -175,7 +175,7 @@ html[data-theme="dark"] pre.shiki span {
 }
 
 .comment-card pre.shiki {
-    @apply -mx-4;
+    @apply -mx-5;
 }
 
 pre.shiki {

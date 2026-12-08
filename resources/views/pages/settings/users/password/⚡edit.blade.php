@@ -58,57 +58,86 @@ new class extends Component
 };
 ?>
 
+@php
+    $cardClass = 'rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95';
+    $inputClass = 'w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:border-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20';
+@endphp
+
 <x-layouts.main>
     <div class="container mx-auto grow">
-        <div class="flex flex-col items-start justify-center gap-6 px-4 md:flex-row">
-            <x-users.member-center-side-menu />
+        <div class="flex flex-col items-center justify-start px-4 pb-12">
+            <div class="w-full max-w-3xl">
+                <x-users.member-center-side-menu />
 
-            <x-card class="flex w-full flex-col justify-center gap-6 md:max-w-2xl">
-                <div class="space-y-4">
-                    <h1 class="w-full text-center text-2xl dark:text-zinc-50">修改密碼</h1>
-                    <hr class="h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
-                </div>
-
-                {{-- 驗證錯誤訊息 --}}
-                <x-auth-validation-errors :errors="$errors" />
-
-                <form class="w-full space-y-6" wire:submit="update({{ $user->id }})">
-                    {{-- 舊密碼 --}}
-                    <x-floating-label-input
-                        id="current_password"
-                        type="password"
-                        placeholder="舊密碼"
-                        wire:model="current_password"
-                        required
-                    />
-
-                    {{-- 新密碼 --}}
-                    <x-floating-label-input
-                        id="new_password"
-                        type="password"
-                        placeholder="新密碼"
-                        wire:model="new_password"
-                        required
-                    />
-
-                    {{-- 確認新密碼 --}}
-                    <x-floating-label-input
-                        id="new_password_confirmation"
-                        type="password"
-                        placeholder="確認新密碼"
-                        wire:model="new_password_confirmation"
-                        required
-                    />
-
-                    <div class="flex items-center justify-end">
-                        {{-- 儲存按鈕 --}}
-                        <x-button>
-                            <x-icons.save class="w-5" />
-                            <span class="ml-2">修改密碼</span>
-                        </x-button>
+                <section class="{{ $cardClass }}">
+                    <div>
+                        <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-50">修改密碼</h1>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                            新密碼須至少 8 個字元，並包含大小寫英文字母與數字
+                        </p>
                     </div>
-                </form>
-            </x-card>
+
+                    <form class="mt-6 space-y-5" wire:submit="update({{ $user->id }})">
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="current_password">
+                                目前密碼
+                            </label>
+                            <input
+                                id="current_password"
+                                class="{{ $inputClass }}"
+                                type="password"
+                                autocomplete="current-password"
+                                placeholder="輸入目前的密碼"
+                                wire:model="current_password"
+                                required
+                            />
+                            @error('current_password')
+                                <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="new_password">
+                                新密碼
+                            </label>
+                            <input
+                                id="new_password"
+                                class="{{ $inputClass }}"
+                                type="password"
+                                autocomplete="new-password"
+                                placeholder="輸入新密碼"
+                                wire:model="new_password"
+                                required
+                            />
+                            @error('new_password')
+                                <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="new_password_confirmation">
+                                確認新密碼
+                            </label>
+                            <input
+                                id="new_password_confirmation"
+                                class="{{ $inputClass }}"
+                                type="password"
+                                autocomplete="new-password"
+                                placeholder="再次輸入新密碼"
+                                wire:model="new_password_confirmation"
+                                required
+                            />
+                        </div>
+
+                        <div class="flex items-center justify-end">
+                            <x-button class="gap-2 rounded-xl px-5 py-2.5 text-base font-medium normal-case tracking-normal">
+                                <x-icons.save class="size-4" />
+                                <span>更新密碼</span>
+                            </x-button>
+                        </div>
+                    </form>
+                </section>
+            </div>
         </div>
     </div>
 </x-layouts.main>

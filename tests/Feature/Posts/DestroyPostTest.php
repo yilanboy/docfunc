@@ -19,9 +19,8 @@ describe('destroy post', function () {
         ])
             ->call('destroy', $post->id)
             ->assertDispatched('toast', status: 'success', message: '成功刪除文章！')
-            ->assertRedirect(route('users.show', [
+            ->assertRedirect(route('users.posts', [
                 'id'                 => $post->user_id,
-                'tab'                => 'posts',
                 'current-posts-year' => $post->created_at->format('Y'),
             ]));
 
@@ -67,9 +66,8 @@ describe('destroy post', function () {
         Livewire::test('posts.mobile-menu', ['postId' => $post->id])
             ->call('destroy', $post->id)
             ->assertDispatched('toast', status: 'success', message: '成功刪除文章！')
-            ->assertRedirect(route('users.show', [
+            ->assertRedirect(route('users.posts', [
                 'id'                 => $post->user_id,
-                'tab'                => 'posts',
                 'current-posts-year' => $post->created_at->format('Y'),
             ]));
 

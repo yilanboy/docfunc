@@ -20,15 +20,19 @@ Route::livewire('/', 'pages::posts.index')->name('root');
 require __DIR__.'/auth.php';
 
 // 會員相關頁面
-Route::middleware('auth')->prefix('/users')->group(function () {
+Route::prefix('/users')->group(function () {
     Route::livewire('/{id}', 'pages::users.show')
-        ->name('users.show')
-        ->withoutMiddleware('auth');
+        ->name('users.show');
+
+    Route::livewire('/{id}/posts', 'pages::users.posts')
+        ->name('users.posts');
+
+    Route::livewire('/{id}/comments', 'pages::users.comments')
+        ->name('users.comments');
 
     // signed link from the email: opening it only shows a confirm button, so mail link scanners cannot delete the account
     Route::livewire('/{id}/destroy', 'pages::users.destroy')
         ->middleware('signed')
-        ->withoutMiddleware('auth')
         ->name('users.destroy')
         ->withHead(title: '刪除帳號');
 });

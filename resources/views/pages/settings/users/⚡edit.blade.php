@@ -64,78 +64,118 @@ new class extends Component
 };
 ?>
 
+@php
+    $emailLength = strlen($user->email);
+    $startToMask = (int) round($emailLength / 4);
+    $maskLength = (int) ceil($emailLength / 2);
+    $maskedEmail = str()->mask($user->email, '*', $startToMask, $maskLength);
+    $cardClass = 'rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95';
+    $inputClass = 'w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:border-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20';
+@endphp
+
 <x-layouts.main>
     <div class="container mx-auto grow">
-        <div class="flex flex-col items-start justify-center gap-6 px-4 md:flex-row">
-            <x-users.member-center-side-menu />
+        <div class="flex flex-col items-center justify-start px-4 pb-12">
+            <div class="w-full max-w-3xl">
+                <x-users.member-center-side-menu />
 
-            <x-card class="flex w-full flex-col justify-center gap-6 md:max-w-2xl">
                 <div class="space-y-4">
-                    <h1 class="w-full text-center text-2xl dark:text-zinc-50">編輯個人資料</h1>
-                    <hr class="h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+                    {{-- Avatar & Account Identity --}}
+                    <section class="{{ $cardClass }}">
+                        <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                            <img
+                                class="size-20 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/20 dark:ring-lividus-400/30"
+                                src="{{ $user->gravatar_url }}"
+                                alt="{{ $name }}"
+                            />
+
+                            <div class="min-w-0 space-y-1">
+                                <p class="truncate text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+                                    {{ $name }}
+                                </p>
+                                <p class="font-jetbrains-mono truncate text-sm text-zinc-600 dark:text-zinc-400">
+                                    {{ $maskedEmail }}
+                                </p>
+                                <a
+                                    class="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:underline dark:text-lividus-400"
+                                    href="https://zh-tw.gravatar.com/"
+                                    target="_blank"
+                                    rel="nofollow noopener noreferrer"
+                                >
+                                    <span>透過 Gravatar 更換頭像</span>
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- Profile Form --}}
+                    <section class="{{ $cardClass }}">
+                        <div>
+                            <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-50">編輯個人資料</h1>
+                            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">更新你的顯示名稱與個人簡介</p>
+                        </div>
+
+                        <form class="mt-6 space-y-5" wire:submit="update({{ $user->id }})">
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="name">
+                                    會員名稱
+                                </label>
+                                <input
+                                    id="name"
+                                    class="{{ $inputClass }}"
+                                    type="text"
+                                    wire:model.blur="name"
+                                    placeholder="輸入會員名稱"
+                                    required
+                                    autofocus
+                                />
+                                <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                    只能使用英文、數字、底線 (_) 或橫槓 (-)，長度 3 至 25 字元
+                                </p>
+                                @error('name')
+                                    <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div
+                                class="space-y-2"
+                                x-data="{ count: @js(mb_strlen((string) ($introduction ?? ''))) }"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="introduction">
+                                        個人簡介
+                                    </label>
+                                    <span class="font-jetbrains-mono text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
+                                        <span x-text="count"></span> / 120
+                                    </span>
+                                </div>
+
+                                <textarea
+                                    id="introduction"
+                                    name="introduction"
+                                    class="{{ $inputClass }}"
+                                    wire:model.blur="introduction"
+                                    x-on:input="count = $el.value.length"
+                                    placeholder="介紹一下你自己吧！（最多 120 個字）"
+                                    rows="4"
+                                    maxlength="120"
+                                ></textarea>
+
+                                @error('introduction')
+                                    <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="flex items-center justify-end">
+                                <x-button class="gap-2 rounded-xl px-5 py-2.5 text-base font-medium normal-case tracking-normal">
+                                    <x-icons.save class="size-4" />
+                                    <span>儲存變更</span>
+                                </x-button>
+                            </div>
+                        </form>
+                    </section>
                 </div>
-
-                <div class="flex flex-col items-center justify-center gap-4">
-                    {{-- 大頭貼照片 --}}
-                    <img class="size-48 rounded-full" src="{{ $user->gravatar_url }}" alt="{{ $name }}" />
-
-                    <div class="flex dark:text-zinc-50">
-                        <span class="mr-2">個人圖像由</span>
-                        <a
-                            class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-50"
-                            href="https://zh-tw.gravatar.com/"
-                            target="_blank"
-                            rel="nofollow noopener noreferrer"
-                        >Gravatar</a>
-                        <span class="ml-2">提供</span>
-                    </div>
-                </div>
-
-                {{-- 驗證錯誤訊息 --}}
-                <x-auth-validation-errors :errors="$errors" />
-
-                <form class="w-full space-y-6" wire:submit="update({{ $user->id }})">
-                    @php
-                        $emailLength = strlen($user->email);
-                        $startToMask = round($emailLength / 4);
-                        $maskLength = ceil($emailLength / 2);
-                    @endphp
-
-                    <x-floating-label-input
-                        id="email"
-                        type="text"
-                        value="{{ str()->mask($user->email, '*', $startToMask, $maskLength) }}"
-                        placeholder="信箱"
-                        disabled
-                    />
-
-                    <x-floating-label-input
-                        id="name"
-                        type="text"
-                        value="{{ old('name', $name) }}"
-                        wire:model.blur="name"
-                        placeholder="你的名字 (只能使用英文、數字、_ 或是 -)"
-                        required
-                        autofocus
-                    />
-
-                    <x-floating-label-textarea
-                        id="introduction"
-                        name="introduction"
-                        wire:model.blur="introduction"
-                        placeholder="介紹一下你自己吧！ (最多 80 個字)"
-                        rows="5"
-                    >{{ old('introduction', $introduction) }}</x-floating-label-textarea>
-
-                    <div class="flex items-center justify-end">
-                        {{-- 儲存按鈕 --}}
-                        <x-button>
-                            <x-icons.save class="w-5" />
-                            <span class="ml-2">儲存</span>
-                        </x-button>
-                    </div>
-                </form>
-            </x-card>
+            </div>
         </div>
     </div>
 </x-layouts.main>

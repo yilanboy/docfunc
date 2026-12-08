@@ -121,15 +121,19 @@ new class extends Component
 
 <x-layouts.main>
     <div class="container mx-auto grow" x-data="commentsShowPage">
-        <div class="flex items-stretch justify-center">
-            <div class="flex w-full max-w-3xl flex-col items-center justify-start px-2 xl:px-0">
-                <div class="flex w-full items-center justify-end text-zinc-500 md:justify-between dark:text-zinc-400">
-                    <span class="hidden md:inline">「{{ $comment->post->title }}」的留言</span>
+        <div class="flex items-stretch justify-center px-4 pb-12">
+            <div class="flex w-full max-w-3xl flex-col items-center justify-start">
+                <div class="mb-2 flex w-full items-center justify-end text-base text-zinc-600 md:justify-between dark:text-zinc-400">
+                    <span class="hidden truncate pr-4 md:inline">「{{ $comment->post->title }}」的留言</span>
 
-                    <div class="flex gap-2 hover:text-zinc-600 dark:hover:text-zinc-300">
-                        <x-icons.file-earmark-richtext class="w-4" />
-                        <a href="{{ route('posts.show', ['id' => $comment->post->id, 'slug' => $comment->post->slug]) }}">返回文章</a>
-                    </div>
+                    <a
+                        class="inline-flex shrink-0 items-center gap-1.5 transition-colors hover:text-emerald-600 dark:hover:text-lividus-400"
+                        href="{{ route('posts.show', ['id' => $comment->post->id, 'slug' => $comment->post->slug]) }}"
+                        wire:navigate
+                    >
+                        <x-icons.file-earmark-richtext class="size-4" />
+                        <span>返回文章</span>
+                    </a>
                 </div>
 
                 <x-comments.card

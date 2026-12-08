@@ -150,6 +150,22 @@ describe('page titles', function () {
             ->assertSee('<title>'.e($user->name.' 的個人資訊').'</title>', false);
     });
 
+    test('users posts page has the correct title', function () {
+        $user = User::factory()->create();
+
+        get(route('users.posts', ['id' => $user->id]))
+            ->assertOk()
+            ->assertSee('<title>'.e($user->name.' 的發布文章').'</title>', false);
+    });
+
+    test('users comments page has the correct title', function () {
+        $user = User::factory()->create();
+
+        get(route('users.comments', ['id' => $user->id]))
+            ->assertOk()
+            ->assertSee('<title>'.e($user->name.' 的留言紀錄').'</title>', false);
+    });
+
     test('comments show page has the correct title for a comment with a user', function () {
         $user = User::factory()->create();
         $post = Post::factory()->create();

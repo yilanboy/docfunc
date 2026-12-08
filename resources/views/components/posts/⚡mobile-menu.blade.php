@@ -20,9 +20,8 @@ new class extends Component
         $this->dispatch('toast', status: 'success', message: '成功刪除文章！');
 
         $this->redirect(
-            route('users.show', [
+            route('users.posts', [
                 'id'                 => auth()->id(),
-                'tab'                => 'posts',
                 'current-posts-year' => $post->created_at->format('Y'),
             ]),
         );

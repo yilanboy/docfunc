@@ -30,10 +30,10 @@ enum UserInfoOptions: string implements OptionsInterface
         };
     }
 
-    public function livewireComponentName(): string
+    public function routeName(): string
     {
         return match ($this) {
-            self::INFORMATION => 'users.info-cards',
+            self::INFORMATION => 'users.show',
             self::POSTS => 'users.posts',
             self::COMMENTS => 'users.comments',
         };

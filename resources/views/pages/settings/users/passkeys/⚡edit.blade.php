@@ -136,81 +136,125 @@ new class extends Component
     }));
 </script>
 
+@php
+    $cardClass = 'rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95';
+    $inputClass = 'w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:border-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20';
+@endphp
+
 <x-layouts.main x-data="settingsUsersPasskeysEditPage">
     <div class="container mx-auto grow">
-        <div class="flex flex-col items-start justify-center gap-6 px-4 md:flex-row">
-            <x-users.member-center-side-menu />
+        <div class="flex flex-col items-center justify-start px-4 pb-12">
+            <div class="w-full max-w-3xl">
+                <x-users.member-center-side-menu />
 
-            <x-card class="flex w-full flex-col justify-center gap-6 md:max-w-2xl">
                 <div class="space-y-4">
-                    <h1 class="w-full text-center text-2xl dark:text-zinc-50">密碼金鑰</h1>
-                    <hr class="h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
-                </div>
+                    {{-- Add Passkey Card --}}
+                    <section class="{{ $cardClass }}">
+                        <div>
+                            <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-50">密碼金鑰</h1>
+                            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                                使用裝置生物辨識或安全金鑰登入，免輸入密碼
+                            </p>
+                        </div>
 
-                {{-- 驗證錯誤訊息 --}}
-                <x-auth-validation-errors :errors="$errors" />
+                        <div class="mt-5 flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-800 dark:border-lividus-600/60 dark:bg-lividus-900/30 dark:text-zinc-200">
+                            <x-icons.info-circle class="size-4 shrink-0" />
+                            <span>註冊密碼金鑰後，將無法使用密碼進行登入。</span>
+                        </div>
 
-                <x-quotes.success> 註冊密碼金鑰後，將無法使用密碼進行登入 </x-quotes.success>
+                        <form class="mt-5 space-y-2" id="passkey" x-on:submit.prevent="register">
+                            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300" for="name">
+                                密碼金鑰名稱
+                            </label>
 
-                <form id="passkey" x-on:submit.prevent="register">
-                    <x-floating-label-input id="name" type="text" placeholder="密碼金鑰名稱" x-model="name" />
-                </form>
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                                <input
+                                    id="name"
+                                    class="{{ $inputClass }} flex-1"
+                                    type="text"
+                                    placeholder="例如：MacBook Pro Touch ID"
+                                    x-model="name"
+                                />
 
-                <ul class="divide-y divide-zinc-200 dark:divide-zinc-700" role="list">
-                    @foreach ($user->passkeys as $passkey)
-                        <li class="flex justify-between gap-x-6 py-5">
-                            <div class="flex min-w-0 gap-x-4">
-                                @if (in_array('usb', $passkey->data['transports']))
-                                    <x-icons.usb-drive-fill class="size-12 flex-none dark:text-zinc-50" />
-                                @else
-                                    <x-icons.fingerprint class="size-12 flex-none dark:text-zinc-50" />
-                                @endif
-                                <div class="min-w-0 flex-auto">
-                                    <p class="text-sm/6 font-semibold text-zinc-900 dark:text-zinc-50">
-                                        {{ $passkey->name }}
-                                    </p>
-                                    <p class="mt-1 flex truncate text-xs/5 text-zinc-500 dark:text-zinc-400">
-                                        建立於 {{ $passkey->created_at->diffForHumans() }}
-                                    </p>
-                                </div>
+                                <x-button class="shrink-0 gap-2 rounded-xl px-5 py-2.5 text-base font-medium normal-case tracking-normal">
+                                    <x-icons.fingerprint class="size-4" />
+                                    <span>新增密碼金鑰</span>
+                                </x-button>
                             </div>
-                            <div class="flex shrink-0 items-center gap-x-6">
-                                <div class="hidden sm:flex sm:flex-col sm:items-end">
-                                    <p class="text-sm/6 text-zinc-900 dark:text-zinc-50">
-                                        {{ strtoupper(implode(' / ', $passkey->data['transports'])) }}
-                                    </p>
-                                    <p class="mt-1 text-xs/5 text-zinc-500 dark:text-zinc-400">
-                                        @if ($passkey->last_used_at)
-                                            上次使用於
-                                            <time datetime="{{ $passkey->last_used_at }}">
-                                                {{ $passkey->last_used_at->diffForHumans() }}
-                                            </time>
-                                        @else
-                                            尚未使用
-                                        @endif
-                                    </p>
-                                </div>
-                                <button
-                                    class="-m-2.5 block cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50"
-                                    type="button"
-                                    wire:click="destroy({{ $passkey->id }})"
-                                    wire:confirm="你確定要刪除這個密碼金鑰嗎？"
-                                >
-                                    <span class="sr-only">開啟編輯選單</span>
-                                    <x-icons.x class="size-6" />
-                                </button>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
 
-                <div class="flex items-center justify-end">
-                    <x-button form="passkey">
-                        <x-icons.save class="w-5" />
-                        <span class="ml-2">新增密碼金鑰</span>
-                    </x-button>
+                            @error('name')
+                                <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                            @enderror
+                            @error('passkey')
+                                <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                            @enderror
+                        </form>
+                    </section>
+
+                    {{-- Registered Passkeys List Card --}}
+                    <section class="{{ $cardClass }}">
+                        <h2 class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">已註冊的金鑰</h2>
+
+                        @if ($user->passkeys->isNotEmpty())
+                            <ul class="mt-4 space-y-2.5" role="list">
+                                @foreach ($user->passkeys as $passkey)
+                                    <li
+                                        class="flex items-center justify-between gap-4 rounded-xl border border-zinc-200/80 bg-white/80 px-4 py-3.5 dark:border-zinc-700/70 dark:bg-zinc-900/40"
+                                        wire:key="passkey-{{ $passkey->id }}"
+                                    >
+                                        <div class="flex min-w-0 items-center gap-3.5">
+                                            @if (in_array('usb', $passkey->data['transports']))
+                                                <x-icons.usb-drive-fill class="size-8 shrink-0 text-emerald-600 dark:text-lividus-400" />
+                                            @else
+                                                <x-icons.fingerprint class="size-8 shrink-0 text-emerald-600 dark:text-lividus-400" />
+                                            @endif
+
+                                            <div class="min-w-0">
+                                                <p class="truncate text-base font-semibold text-zinc-900 dark:text-zinc-50">
+                                                    {{ $passkey->name }}
+                                                </p>
+                                                <p class="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-400">
+                                                    建立於 {{ $passkey->created_at->diffForHumans() }}
+                                                    ·
+                                                    @if ($passkey->last_used_at)
+                                                        上次使用於
+                                                        <time datetime="{{ $passkey->last_used_at }}">
+                                                            {{ $passkey->last_used_at->diffForHumans() }}
+                                                        </time>
+                                                    @else
+                                                        尚未使用
+                                                    @endif
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex shrink-0 items-center gap-4">
+                                            <span class="font-jetbrains-mono hidden text-sm text-zinc-500 sm:inline dark:text-zinc-400">
+                                                {{ strtoupper(implode(' / ', $passkey->data['transports'])) }}
+                                            </span>
+
+                                            <button
+                                                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-red-100 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/60 dark:hover:text-red-300"
+                                                type="button"
+                                                title="刪除密碼金鑰"
+                                                aria-label="刪除密碼金鑰"
+                                                wire:click="destroy({{ $passkey->id }})"
+                                                wire:confirm="你確定要刪除這個密碼金鑰嗎？"
+                                            >
+                                                <x-icons.x class="size-5" />
+                                            </button>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <div class="mt-4 py-6 text-center text-base text-zinc-500 dark:text-zinc-400">
+                                目前尚未註冊任何密碼金鑰
+                            </div>
+                        @endif
+                    </section>
                 </div>
-            </x-card>
+            </div>
         </div>
     </div>
 </x-layouts.main>

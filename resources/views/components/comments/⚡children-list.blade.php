@@ -146,7 +146,7 @@ new class extends Component
 ?>
 
 <div
-    class="relative pl-4 before:absolute before:top-0 before:bottom-0 before:left-0 before:w-1 before:rounded-full before:bg-emerald-400/20 before:contain-none md:pl-8 dark:before:bg-indigo-500/20"
+    class="relative pl-4 before:absolute before:top-0 before:bottom-0 before:left-0 before:w-0.5 before:rounded-full before:bg-zinc-300/80 before:contain-none md:pl-8 dark:before:bg-zinc-700/80"
     data-test-id="comments.children-list"
 >
     @foreach ($comments as $comment)
@@ -160,7 +160,7 @@ new class extends Component
     @endforeach
 
     <button
-        class="mt-6 flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-base hover:bg-zinc-300/80 dark:text-zinc-50 dark:hover:bg-zinc-800"
+        class="mt-3 flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-base font-medium text-zinc-600 transition-colors hover:bg-zinc-300/60 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
         data-test-id="comments.children.load-more"
         type="button"
         wire:show="hasMore"
