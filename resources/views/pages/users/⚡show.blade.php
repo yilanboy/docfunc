@@ -134,7 +134,7 @@ new class extends Component
 
                         <div class="mt-3">
                             @if ($user->introduction)
-                                <p class="text-base leading-relaxed whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">
+                                <p class="text-base leading-relaxed text-zinc-700 dark:text-zinc-300">
                                     {{ $user->introduction }}
                                 </p>
                             @else

@@ -228,7 +228,7 @@ new class extends Component
                                 </div>
 
                                 @if (filled($post->user->introduction))
-                                    <p class="mt-2 text-base leading-relaxed whitespace-pre-wrap text-zinc-600 dark:text-zinc-300">
+                                    <p class="mt-2 text-base leading-relaxed text-zinc-600 dark:text-zinc-300">
                                         {{ $post->user->introduction }}
                                     </p>
                                 @endif
