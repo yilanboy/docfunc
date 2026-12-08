@@ -9,48 +9,60 @@ declare global {
     }
 }
 
+const ACTIVE_LINK_CLASSES = [
+    "border-emerald-500",
+    "text-emerald-700",
+    "font-medium",
+    "dark:border-lividus-400",
+    "dark:text-lividus-300",
+];
+
+const INACTIVE_LINK_CLASSES = [
+    "border-transparent",
+    "text-zinc-500",
+    "dark:text-zinc-400",
+];
+
 function renderPostOutline(
     postOutline: HTMLElement,
     headings: NodeListOf<HTMLHeadingElement>,
 ): void {
-    postOutline.innerHTML = `
-        <div class="flex justify-center items-center mb-4 dark:text-zinc-50" role="heading" aria-level="2">目錄</div>
-        <hr class="mb-1 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" role="separator">
-    `;
+    postOutline.innerHTML = "";
 
-    headings.forEach((heading: HTMLHeadingElement, index: number): void => {
-        const headingId = heading.id || `heading-${index}`;
-        heading.id = headingId;
-        heading.setAttribute("tabindex", "-1");
+    const header = document.createElement("div");
+    header.className = "mb-3 text-xs font-semibold tracking-wider text-zinc-500 dark:text-zinc-400";
+    header.setAttribute("role", "heading");
+    header.setAttribute("aria-level", "2");
+    header.textContent = "目錄";
 
-        const link: HTMLAnchorElement = document.createElement("a");
-        link.href = `#${headingId}`;
-        link.id = `${headingId}-link`;
+    const list = document.createElement("div");
+    list.className = "flex flex-col border-l border-zinc-300/80 dark:border-zinc-700";
+
+    headings.forEach((heading: HTMLHeadingElement): void => {
+        const label = heading.textContent?.trim() ?? "";
+
+        const link = document.createElement("a");
+        link.href = `#${heading.id}`;
+        link.id = `${heading.id}-link`;
+        link.title = label;
         link.className =
-            "mb-1 flex items-center rounded-sm p-1 text-sm text-zinc-500 transition duration-150 " +
-            "hover:bg-zinc-300 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200";
+            "-ml-px block truncate border-l-2 border-transparent py-1.5 leading-snug text-zinc-500 transition-colors duration-150 " +
+            "hover:border-zinc-400 hover:text-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-100 " +
+            (heading.tagName === "H3" ? "pl-6 text-[0.8125rem]" : "pl-3 text-sm");
+        link.textContent = label;
 
-        const iconSpan = document.createElement("span");
-        iconSpan.className = "flex justify-center items-center";
-        iconSpan.setAttribute("aria-hidden", "true");
-        iconSpan.textContent = "⏵";
-
-        const textSpan = document.createElement("span");
-        textSpan.className = "ml-2 truncate";
-        textSpan.textContent = heading.textContent;
-
-        link.appendChild(iconSpan);
-        link.appendChild(textSpan);
-        postOutline.appendChild(link);
+        list.appendChild(link);
     });
 
+    postOutline.appendChild(header);
+    postOutline.appendChild(list);
     postOutline.setAttribute("aria-label", "Table of contents");
     postOutline.setAttribute("role", "navigation");
 }
 
-function setupOutlineNavigation(postOutline: HTMLElement): void {
+function setupOutlineNavigation(container: HTMLElement): void {
     const outlineLinks: NodeListOf<HTMLAnchorElement> =
-        postOutline.querySelectorAll("a");
+        container.querySelectorAll("a");
 
     outlineLinks.forEach((outlineLink: HTMLAnchorElement) => {
         outlineLink.addEventListener("click", (event: MouseEvent) => {
@@ -82,13 +94,8 @@ function setupScrollSpy(
 
     const clearActiveLinks = () => {
         outlineLinks.forEach((link) => {
-            link.classList.remove(
-                "bg-zinc-300",
-                "text-zinc-900",
-                "font-medium",
-                "dark:bg-zinc-600",
-                "dark:text-zinc-100",
-            );
+            link.classList.remove(...ACTIVE_LINK_CLASSES);
+            link.classList.add(...INACTIVE_LINK_CLASSES);
             link.removeAttribute("aria-current");
         });
     };
@@ -134,13 +141,8 @@ function setupScrollSpy(
                 `${activeHeading.id}-link`,
             );
             if (activeLink) {
-                activeLink.classList.add(
-                    "bg-zinc-300",
-                    "text-zinc-900",
-                    "font-medium",
-                    "dark:bg-zinc-600",
-                    "dark:text-zinc-100",
-                );
+                activeLink.classList.remove(...INACTIVE_LINK_CLASSES);
+                activeLink.classList.add(...ACTIVE_LINK_CLASSES);
                 activeLink.setAttribute("aria-current", "location");
             }
         }
@@ -180,11 +182,16 @@ window.setupPostOutline = function (
     }
 
     const headings: NodeListOf<HTMLHeadingElement> =
-        postBody.querySelectorAll("h2");
+        postBody.querySelectorAll("h2, h3");
 
     if (headings.length === 0) {
         return;
     }
+
+    headings.forEach((heading: HTMLHeadingElement, index: number): void => {
+        heading.id = heading.id || `heading-${index}`;
+        heading.setAttribute("tabindex", "-1");
+    });
 
     renderPostOutline(postOutline, headings);
     setupOutlineNavigation(postOutline);

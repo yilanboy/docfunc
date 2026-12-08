@@ -67,10 +67,11 @@
     /* paragraph */
     prose-p:wrap-break-word
     /*  heading  */
-    prose-headings:font-medium prose-headings:text-emerald-600 dark:prose-headings:text-lividus-500
-    prose-h2:my-4 prose-h2:py-4 prose-h2:relative
+    prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-emerald-700 dark:prose-headings:text-lividus-300 prose-headings:scroll-mt-8
+    prose-h2:mt-10 prose-h2:mb-4 prose-h2:pb-3 prose-h2:relative
+    prose-h3:mt-7 prose-h3:mb-3
     /*  h2 underline  */
-    prose-h2:after:absolute prose-h2:after:bottom-0 prose-h2:after:left-0 prose-h2:after:w-full prose-h2:after:h-1 prose-h2:after:bg-linear-to-r prose-h2:after:from-emerald-500 dark:prose-h2:after:from-lividus-600 prose-h2:after:to-transparent
+    prose-h2:after:absolute prose-h2:after:bottom-0 prose-h2:after:left-0 prose-h2:after:w-full prose-h2:after:h-0.5 prose-h2:after:bg-linear-to-r prose-h2:after:from-emerald-500/70 dark:prose-h2:after:from-lividus-400/70 prose-h2:after:to-transparent
     /* link */
     prose-a:no-underline prose-a:hover:underline prose-a:decoration-2 prose-a:underline-offset-4 prose-a:text-emerald-600 prose-a:hover:text-emerald-700
     dark:prose-a:text-lividus-400 dark:prose-a:hover:text-lividus-300
@@ -91,11 +92,15 @@
     /* code */
     prose-code:before:content-none prose-code:after:content-none prose-code:font-jetbrains-mono prose-code:font-medium
     /* pre */
-    prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:rounded-xl prose-pre:text-lg dark:prose-pre:bg-neutral-900 prose-pre:border-none
+    prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:rounded-xl prose-pre:text-[0.9375rem] dark:prose-pre:bg-neutral-900 prose-pre:border-none
     /* blockquote before */
-    prose-blockquote:relative prose-blockquote:before:absolute prose-blockquote:before:w-1.5 prose-blockquote:before:h-full prose-blockquote:before:rounded-sm prose-blockquote:before:top-0 prose-blockquote:before:-left-4 prose-blockquote:before:bg-emerald-300 dark:prose-blockquote:before:bg-lividus-700 prose-blockquote:before:contain-none prose-blockquote:ml-4
+    prose-blockquote:relative prose-blockquote:before:absolute prose-blockquote:before:w-1.5 prose-blockquote:before:h-full prose-blockquote:before:rounded-sm prose-blockquote:before:top-0 prose-blockquote:before:-left-4 prose-blockquote:before:bg-emerald-400 dark:prose-blockquote:before:bg-lividus-500 prose-blockquote:before:contain-none prose-blockquote:ml-4
     /* blockquote */
-    prose-blockquote:border-none prose-blockquote:not-italic prose-blockquote:rounded-xl prose-blockquote:text-emerald-500 prose-blockquote:bg-emerald-200/20 dark:prose-blockquote:text-lividus-200 dark:prose-blockquote:bg-lividus-800/20 prose-blockquote:py-2 prose-blockquote:px-4;
+    prose-blockquote:border-none prose-blockquote:not-italic prose-blockquote:rounded-xl prose-blockquote:text-zinc-700 prose-blockquote:bg-emerald-50/80 dark:prose-blockquote:text-zinc-200 dark:prose-blockquote:bg-lividus-900/35 prose-blockquote:py-3 prose-blockquote:px-5;
+
+    & > :first-child {
+        margin-top: 0;
+    }
 
     /* ckeditor5-font/theme/fontsize.css */
     & .text-tiny {
@@ -107,16 +112,17 @@
     }
 
     & :not(pre) > code {
-        background-color: var(--color-emerald-100);
+        background-color: color-mix(in oklab, var(--color-emerald-100) 75%, transparent);
         color: var(--color-emerald-900);
-        padding: 0.15rem 0.3rem;
-        font-weight: 600;
-        border-radius: 0.3rem;
+        font-size: 0.875em;
+        padding: 0.125rem 0.375rem;
+        font-weight: 500;
+        border-radius: 0.375rem;
     }
 
     html[data-theme="dark"] & :not(pre) > code {
-        background-color: color-mix(in oklab, var(--color-lividus-700) 40%, transparent);
-        color: var(--color-zinc-50) !important;
+        background-color: color-mix(in oklab, var(--color-lividus-700) 35%, transparent);
+        color: var(--color-zinc-100) !important;
     }
 
     & blockquote p:first-of-type::before {
@@ -190,9 +196,9 @@ pre.shiki code {
     min-width: 100% !important;
     padding: 1rem !important;
     font-family: var(--font-jetbrains-mono), sans-serif !important;
-    font-size: var(--text-lg) !important;
-    line-height: calc(var(--spacing) * 8) !important;
-    font-weight: 600 !important;
+    font-size: 0.9375rem !important;
+    line-height: 1.7 !important;
+    font-weight: 400 !important;
     /* line number */
     counter-reset: step;
     counter-increment: step 0;
@@ -254,7 +260,7 @@ pre.shiki code span.line.diff.remove::after {
     inset-block: 0;
     left: 2.75rem;
     color: var(--color-red-500);
-    font-size: 1.5rem;
+    font-size: 1.125rem;
     font-weight: 600;
     display: flex;
     align-items: center;
@@ -266,7 +272,7 @@ pre.shiki code span.line.diff.add::after {
     inset-block: 0;
     left: 2.75rem;
     color: var(--color-green-500);
-    font-size: 1.5rem;
+    font-size: 1.125rem;
     font-weight: 600;
     display: flex;
     align-items: center;
