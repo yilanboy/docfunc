@@ -37,7 +37,7 @@ new class extends Component
     <div class="container mx-auto grow">
         <div class="flex flex-col items-center justify-start px-4 pb-12">
             <div class="w-full max-w-3xl">
-                <x-users.member-center-side-menu />
+                <x-users.member-center-side-menu active-route="settings.users.destroy" />
 
                 <section class="rounded-2xl border border-red-200/80 bg-zinc-50/95 p-6 dark:border-red-900/60 dark:bg-zinc-800/95">
                     <div>

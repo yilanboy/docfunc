@@ -1,3 +1,5 @@
+@props(['activeRoute' => null])
+
 @php
     $navItems = [
         [
@@ -31,7 +33,7 @@
     @foreach ($navItems as $item)
         <x-tabs.link
             :href="route($item['route'], ['id' => auth()->id()])"
-            :active="request()->routeIs($item['route'])"
+            :active="$activeRoute !== null ? $item['route'] === $activeRoute : request()->routeIs($item['route'])"
             :danger="$item['danger']"
             wire:key="settings-nav-{{ $item['route'] }}"
             wire:navigate

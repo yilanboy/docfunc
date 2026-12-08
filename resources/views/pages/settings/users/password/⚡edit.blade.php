@@ -67,7 +67,7 @@ new class extends Component
     <div class="container mx-auto grow">
         <div class="flex flex-col items-center justify-start px-4 pb-12">
             <div class="w-full max-w-3xl">
-                <x-users.member-center-side-menu />
+                <x-users.member-center-side-menu active-route="settings.users.password.edit" />
 
                 <section class="{{ $cardClass }}">
                     <div>

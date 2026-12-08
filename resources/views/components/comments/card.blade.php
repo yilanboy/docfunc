@@ -15,7 +15,7 @@
     $canDelete = auth()->check() && ($canEdit || auth()->id() === $postUserId);
 @endphp
 
-<div {{ $attributes->merge(['class' => 'comment-card mt-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 dark:border-zinc-700/70 dark:bg-zinc-800/95']) }}>
+<div {{ $attributes->merge(['class' => 'mt-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 dark:border-zinc-700/70 dark:bg-zinc-800/95']) }}>
     <div class="flex flex-col">
         <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">

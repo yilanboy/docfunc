@@ -94,7 +94,7 @@ new class extends Component
     <div class="container mx-auto grow">
         <div class="flex flex-col items-center justify-start px-4 pb-12">
             <div class="w-full max-w-3xl">
-                <x-users.profile-nav :user-id="$user->id" />
+                <x-users.profile-nav :user-id="$user->id" active-route="users.show" />
 
                 <div
                     class="grid w-full grid-cols-1 gap-4 text-zinc-900 md:grid-cols-12 dark:text-zinc-50"

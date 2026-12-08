@@ -119,6 +119,7 @@ function createScrollIndicator(side: "left" | "right"): HTMLDivElement {
         "bottom-0",
         side === "right" ? "right-0" : "left-0",
         side === "right" ? SCROLL_INDICATOR_RIGHT_CLASS : SCROLL_INDICATOR_LEFT_CLASS,
+        side === "right" ? "rounded-r-xl" : "rounded-l-xl",
         "w-12",
         "pointer-events-none",
         "transition-opacity",
@@ -214,7 +215,7 @@ window.codeBlockHelper = function (element: HTMLElement): void {
         // to make the copy button fixed in the container, we wrap it in the container
         let wrapper: HTMLDivElement = document.createElement("div");
         // add 'relative' to make this element to become an anchor
-        wrapper.classList.add("group", "relative", "-mx-4");
+        wrapper.classList.add("group", "relative");
 
         // set the wrapper as sibling of the pre-tag
         preTag.parentNode?.insertBefore(wrapper, preTag);

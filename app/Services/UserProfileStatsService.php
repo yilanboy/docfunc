@@ -32,15 +32,11 @@ final readonly class UserProfileStatsService
      */
     public function getStats(User $user): array
     {
-        $publicPostsQuery = Post::query()
-            ->where('user_id', $user->id)
-            ->where('is_private', false);
+        $publicPostsQuery = Post::query()->where('user_id', $user->id)->where('is_private', false);
 
         $publicPostsCount = (clone $publicPostsQuery)->count();
 
-        $postsThisYearCount = (clone $publicPostsQuery)
-            ->whereYear('created_at', (string) now()->year)
-            ->count();
+        $postsThisYearCount = (clone $publicPostsQuery)->whereYear('created_at', (string) now()->year)->count();
 
         $receivedCommentsCount = Comment::query()
             ->join('posts', 'comments.post_id', '=', 'posts.id')
@@ -51,7 +47,7 @@ final readonly class UserProfileStatsService
 
         $sentCommentsCount = Comment::query()
             ->where('user_id', $user->id)
-            ->whereHas('post', fn (Builder $query) => $query->where('is_private', false))
+            ->whereHas('post', fn(Builder $query) => $query->where('is_private', false))
             ->count();
 
         $totalWords = $this->getTotalWordCount($user, $publicPostsCount);
@@ -62,8 +58,7 @@ final readonly class UserProfileStatsService
         $categories = Category::query()
             ->withCount([
                 'posts' => function (Builder $query) use ($user): void {
-                    $query->where('user_id', $user->id)
-                        ->where('is_private', false);
+                    $query->where('user_id', $user->id)->where('is_private', false);
                 },
             ])
             ->orderByDesc('posts_count')
@@ -71,8 +66,7 @@ final readonly class UserProfileStatsService
             ->get();
 
         $publicPostTagFilter = function (Builder $query) use ($user): void {
-            $query->where('user_id', $user->id)
-                ->where('is_private', false);
+            $query->where('user_id', $user->id)->where('is_private', false);
         };
 
         $frequentTags = Tag::query()
@@ -84,14 +78,14 @@ final readonly class UserProfileStatsService
             ->get(['id', 'name']);
 
         return [
-            'public_posts_count'      => $publicPostsCount,
-            'posts_this_year_count'   => $postsThisYearCount,
+            'public_posts_count' => $publicPostsCount,
+            'posts_this_year_count' => $postsThisYearCount,
             'received_comments_count' => $receivedCommentsCount,
-            'sent_comments_count'     => $sentCommentsCount,
-            'total_words'             => $totalWords,
-            'latest_post_at'          => $latestPost?->created_at,
-            'categories'              => $categories,
-            'frequent_tags'           => $frequentTags,
+            'sent_comments_count' => $sentCommentsCount,
+            'total_words' => $totalWords,
+            'latest_post_at' => $latestPost?->created_at,
+            'categories' => $categories,
+            'frequent_tags' => $frequentTags,
         ];
     }
 
@@ -104,12 +98,9 @@ final readonly class UserProfileStatsService
             return 0;
         }
 
-        $latestUpdatedAt = Post::query()
-            ->where('user_id', $user->id)
-            ->where('is_private', false)
-            ->max('updated_at');
+        $latestUpdatedAt = Post::query()->where('user_id', $user->id)->where('is_private', false)->max('updated_at');
 
-        $latestUpdatedHash = md5((string) $latestUpdatedAt);
+        $latestUpdatedHash = hash('xxh128', (string) $latestUpdatedAt);
         $cacheKey = "user:{$user->id}:word_count:{$publicPostsCount}:{$latestUpdatedHash}";
 
         /** @var int $totalWords */

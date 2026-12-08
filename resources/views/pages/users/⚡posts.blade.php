@@ -12,13 +12,12 @@ use Livewire\Component;
 /**
  * @property-read array<int, non-empty-list<Post>> $groupPostsByYear
  */
-new class extends Component
-{
+new class extends Component {
     public User $user;
 
     // This will be set from the url parameter
-    #[Url(as: 'current-posts-year')]
-    public string $currentPostsYear = '';
+    #[Url]
+    public string $year = '';
 
     /**
      * Get the post-list of the user. This list will be grouped by year.
@@ -49,7 +48,7 @@ new class extends Component
         foreach ($posts as $post) {
             $year = $post->created_at->format('Y');
 
-            if (! isset($postsGroupByYear[$year])) {
+            if (!isset($postsGroupByYear[$year])) {
                 // php array will convert the numeric string key to int
                 $postsGroupByYear[$year] = [];
             }
@@ -64,14 +63,14 @@ new class extends Component
     {
         $this->user = User::findOrFail($id);
 
-        if (! array_key_exists($this->currentPostsYear, $this->groupPostsByYear)) {
-            $this->currentPostsYear = (string) array_key_first($this->groupPostsByYear);
+        if (!array_key_exists($this->year, $this->groupPostsByYear)) {
+            $this->year = (string) array_key_first($this->groupPostsByYear);
         }
     }
 
     public function render()
     {
-        Head::title($this->user->name.' 的發布文章');
+        Head::title($this->user->name . ' 的發布文章');
 
         return $this->view();
     }
@@ -80,12 +79,12 @@ new class extends Component
 
 <script>
     Alpine.data('usersPostsPart', () => ({
-        currentYear: $wire.entangle('currentPostsYear').live,
+        year: $wire.entangle('year').live,
         selectYear(year) {
-            this.currentYear = String(year);
+            this.year = String(year);
         },
         isYearActive(year) {
-            return this.currentYear === String(year);
+            return this.year === String(year);
         },
     }));
 </script>
@@ -94,7 +93,7 @@ new class extends Component
     <div class="container mx-auto grow">
         <div class="flex flex-col items-center justify-start px-4 pb-12">
             <div class="w-full max-w-3xl" x-data="usersPostsPart">
-                <x-users.profile-nav :user-id="$user->id" />
+                <x-users.profile-nav :user-id="$user->id" active-route="users.posts" />
 
                 @if (! empty($this->groupPostsByYear))
                     {{-- 會員文章 --}}

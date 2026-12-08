@@ -1,4 +1,4 @@
-@props(['userId'])
+@props(['userId', 'activeRoute' => null])
 
 @php
     use App\Enums\UserInfoOptions;
@@ -8,7 +8,7 @@
     @foreach (UserInfoOptions::cases() as $userInfoTab)
         <x-tabs.link
             :href="route($userInfoTab->routeName(), ['id' => $userId])"
-            :active="request()->routeIs($userInfoTab->routeName())"
+            :active="$activeRoute !== null ? $userInfoTab->routeName() === $activeRoute : request()->routeIs($userInfoTab->routeName())"
             wire:key="profile-nav-{{ $userInfoTab->value }}"
             wire:navigate
         >

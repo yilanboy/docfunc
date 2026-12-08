@@ -91,7 +91,7 @@
     /* code */
     prose-code:before:content-none prose-code:after:content-none prose-code:font-jetbrains-mono prose-code:font-medium
     /* pre */
-    prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:text-lg dark:prose-pre:bg-neutral-900 prose-pre:border-none prose-pre:rounded-none
+    prose-pre:text-[#abb2bf] prose-pre:bg-neutral-800 prose-pre:rounded-xl prose-pre:text-lg dark:prose-pre:bg-neutral-900 prose-pre:border-none
     /* blockquote before */
     prose-blockquote:relative prose-blockquote:before:absolute prose-blockquote:before:w-1.5 prose-blockquote:before:h-full prose-blockquote:before:rounded-sm prose-blockquote:before:top-0 prose-blockquote:before:-left-4 prose-blockquote:before:bg-emerald-300 dark:prose-blockquote:before:bg-lividus-700 prose-blockquote:before:contain-none prose-blockquote:ml-4
     /* blockquote */
@@ -174,13 +174,14 @@ html[data-theme="dark"] pre.shiki span {
     background-color: var(--shiki-dark-bg) !important;
 }
 
-.comment-card pre.shiki {
-    @apply -mx-5;
-}
-
 pre.shiki {
     padding: 0 !important;
+    border-radius: 0.75rem !important;
     overflow-x: auto !important;
+}
+
+#zoom-in-pre pre.shiki {
+    border-radius: 0 !important;
 }
 
 pre.shiki code {

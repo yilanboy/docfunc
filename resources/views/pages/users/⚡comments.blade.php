@@ -82,13 +82,13 @@ new class extends Component
     <div class="container mx-auto grow">
         <div class="flex flex-col items-center justify-start px-4 pb-12">
             <div class="w-full max-w-3xl">
-                <x-users.profile-nav :user-id="$user->id" />
+                <x-users.profile-nav :user-id="$user->id" active-route="users.comments" />
 
                 {{-- 會員留言 --}}
                 <div class="w-full space-y-4" x-data="usersCommentsPart" x-ref="userComments">
                     @forelse ($comments as $comment)
                         <div
-                            class="comment-card group relative rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 transition-colors hover:border-emerald-300 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:hover:border-lividus-500/80"
+                            class="group relative rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 transition-colors hover:border-emerald-300 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:hover:border-lividus-500/80"
                             wire:key="comment-{{ $comment->id }}"
                         >
                             <a
