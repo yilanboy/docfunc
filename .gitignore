@@ -30,6 +30,7 @@ yarn-error.log
 
 # Laravel Boost
 /.ai
+/.agent
 /.agents
 /.claude
 /.junie
@@ -40,4 +41,3 @@ boost.json
 opencode.json
 .vitest/
 /skills
-

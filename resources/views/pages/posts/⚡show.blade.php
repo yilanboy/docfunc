@@ -204,22 +204,13 @@ new class extends Component
                             </a>
 
                             <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center justify-start gap-2">
                                     <a
                                         class="gradient-underline-grow inline-block truncate text-xl font-semibold text-zinc-900 dark:text-zinc-50"
                                         href="{{ route('users.show', ['id' => $post->user->id]) }}"
                                         wire:navigate
                                     >
                                         {{ $post->user->name }}
-                                    </a>
-
-                                    <a
-                                        class="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-emerald-700 transition-colors hover:text-emerald-600 dark:text-lividus-300 dark:hover:text-lividus-200"
-                                        href="{{ route('users.show', ['id' => $post->user->id]) }}"
-                                        wire:navigate
-                                    >
-                                        <span>作者主頁</span>
-                                        <x-icons.arrow-right class="size-3.5" />
                                     </a>
                                 </div>
 
