@@ -14,11 +14,7 @@
 @endphp
 
 @if ($as === 'section')
-    <section {{ $cardAttributes }}>
-        {{ $slot }}
-    </section>
+    <section {{ $cardAttributes }}>{{ $slot }}</section>
 @else
-    <div {{ $cardAttributes }}>
-        {{ $slot }}
-    </div>
+    <div {{ $cardAttributes }}>{{ $slot }}</div>
 @endif

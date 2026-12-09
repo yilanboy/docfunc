@@ -1,17 +1,17 @@
 <?php
 
-
 use App\Models\Post;
 
 test('user can search posts by title', function () {
     Post::factory()->create([
-        'title'   => 'this is a news',
+        'title' => 'this is a news',
         'excerpt' => 'this is a news excerpt',
     ]);
 
-    $page = $this->visit(route('posts.index'));
+    $page = visit(route('posts.index'));
 
-    $page->click('#search-button')
+    $page
+        ->click('#search-button')
         ->type('#search-box', 'news')
         ->assertSeeIn('#search-result', 'this is a news excerpt');
 });
@@ -19,20 +19,19 @@ test('user can search posts by title', function () {
 test('user can search posts by body', function () {
     Post::factory()->create([
         'title' => 'post title',
-        'body'  => 'this is a post body containing keyword',
+        'body' => 'this is a post body containing keyword',
     ]);
 
-    $page = $this->visit(route('posts.index'));
+    $page = visit(route('posts.index'));
 
-    $page->click('#search-button')
-        ->type('#search-box', 'keyword')
-        ->assertSeeIn('#search-result', 'post title');
+    $page->click('#search-button')->type('#search-box', 'keyword')->assertSeeIn('#search-result', 'post title');
 });
 
 test('user can see no result message if there are no results for the search query', function () {
-    $page = $this->visit(route('posts.index'));
+    $page = visit(route('posts.index'));
 
-    $page->click('#search-button')
+    $page
+        ->click('#search-button')
         ->type('#search-box', 'nonexistentkeyword')
         ->assertSeeIn('#search-result', '抱歉... 找不到 "')
         ->assertSeeIn('#search-result', 'nonexistentkeyword')
@@ -41,14 +40,15 @@ test('user can see no result message if there are no results for the search quer
 
 test('user cannot search private posts', function () {
     Post::factory()->create([
-        'title'      => 'secret private post',
-        'body'       => 'this is a secret body',
+        'title' => 'secret private post',
+        'body' => 'this is a secret body',
         'is_private' => true,
     ]);
 
-    $page = $this->visit(route('posts.index'));
+    $page = visit(route('posts.index'));
 
-    $page->click('#search-button')
+    $page
+        ->click('#search-button')
         ->type('#search-box', 'secret')
         ->assertSeeIn('#search-result', '抱歉... 找不到 "')
         ->assertSeeIn('#search-result', 'secret')
@@ -58,38 +58,39 @@ test('user cannot search private posts', function () {
 test('search results show at most 5 items in height with spacing and remain scrollable', function () {
     foreach (range(1, 7) as $index) {
         Post::factory()->create([
-            'title'   => "Scrollable search post {$index}",
+            'title' => "Scrollable search post {$index}",
             'excerpt' => "Scrollable search excerpt {$index}",
         ]);
     }
 
-    $page = $this->visit(route('posts.index'));
+    $page = visit(route('posts.index'));
 
-    $page->click('#search-button')
+    $page
+        ->click('#search-button')
         ->type('#search-box', 'Scrollable')
         ->assertSeeIn('#search-result', 'Scrollable search post 1')
         ->assertNoJavaScriptErrors();
 
     $metrics = $page->script(<<<'JS'
-        () => {
-            const ul = document.querySelector('#search-result ul');
-            const items = ul ? Array.from(ul.querySelectorAll('li')) : [];
+            () => {
+                const ul = document.querySelector('#search-result ul');
+                const items = ul ? Array.from(ul.querySelectorAll('li')) : [];
 
-            if (!ul || items.length < 5) {
-                return null;
+                if (!ul || items.length < 5) {
+                    return null;
+                }
+
+                const expectedFiveHeight = items[4].offsetTop + items[4].offsetHeight - items[0].offsetTop;
+
+                return {
+                    itemCount: items.length,
+                    clientHeight: ul.clientHeight,
+                    scrollHeight: ul.scrollHeight,
+                    expectedFiveHeight,
+                    rowGap: parseFloat(getComputedStyle(ul).rowGap),
+                };
             }
-
-            const expectedFiveHeight = items[4].offsetTop + items[4].offsetHeight - items[0].offsetTop;
-
-            return {
-                itemCount: items.length,
-                clientHeight: ul.clientHeight,
-                scrollHeight: ul.scrollHeight,
-                expectedFiveHeight,
-                rowGap: parseFloat(getComputedStyle(ul).rowGap),
-            };
-        }
-    JS);
+        JS);
 
     expect($metrics)->not->toBeNull();
     expect($metrics['itemCount'])->toBe(7);
@@ -98,3 +99,13 @@ test('search results show at most 5 items in height with spacing and remain scro
     expect($metrics['rowGap'])->toBeGreaterThan(0);
 });
 
+test('user can see search shortcut key', function () {
+    $page = visit(route('posts.index'))->on()->macbook16();
+
+    $shortcut = $page->script(<<<'JS'
+            let kbd = document.querySelector('.os-search-shortcut');
+            window.getComputedStyle(kbd, ':before').content;
+        JS);
+
+    expect($shortcut)->toBe('"⌘ K"');
+});

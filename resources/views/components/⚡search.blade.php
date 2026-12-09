@@ -154,20 +154,7 @@ new class extends Component
                 }
             });
         },
-        setShortcutKeyDisplayByOS() {
-            const platform = navigator.userAgentData?.platform
-                ? navigator.userAgentData.platform.toLowerCase()
-                : navigator.userAgent.toLowerCase();
-
-            if (platform.includes('mac')) {
-                this.$refs.searchShortcut.textContent = '⌘ K';
-            } else {
-                this.$refs.searchShortcut.textContent = 'Ctrl K';
-            }
-        },
         init() {
-            this.setShortcutKeyDisplayByOS();
-
             // When query is changed and >= 2 chars, set loading state immediately
             this.$watch('searchBox.query', (value) => {
                 if (value.trim().length >= 2) {
@@ -199,11 +186,7 @@ new class extends Component
 
         <span class="transition duration-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-50">搜尋</span>
 
-        <kbd
-            class="font-noto-sans inline-flex items-center rounded-sm bg-zinc-300 px-2 py-1 dark:bg-zinc-500 dark:text-zinc-200"
-            x-ref="searchShortcut"
-            wire:ignore
-        ></kbd>
+        <kbd class="font-noto-sans os-search-shortcut inline-flex items-center rounded-sm bg-zinc-300 px-2 py-1 dark:bg-zinc-500 dark:text-zinc-200"></kbd>
     </button>
 
     {{-- search modal --}}
