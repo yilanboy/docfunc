@@ -39,7 +39,7 @@ new class extends Component
             <div class="w-full max-w-3xl">
                 <x-users.member-center-side-menu active-route="settings.users.destroy" />
 
-                <section class="rounded-2xl border border-red-200/80 bg-zinc-50/95 p-6 dark:border-red-900/60 dark:bg-zinc-800/95">
+                <x-card as="section" :danger="true" class="p-6">
                     <div>
                         <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-50">刪除帳號</h1>
                         <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">永久移除你的帳號與所有個人資料</p>
@@ -66,7 +66,7 @@ new class extends Component
                             <span>寄出刪除帳號信件</span>
                         </button>
                     </div>
-                </section>
+                </x-card>
             </div>
         </div>
     </div>

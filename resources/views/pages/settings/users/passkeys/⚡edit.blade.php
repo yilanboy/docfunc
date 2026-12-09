@@ -137,7 +137,6 @@ new class extends Component
 </script>
 
 @php
-    $cardClass = 'rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95';
     $inputClass = 'w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:border-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20';
 @endphp
 
@@ -149,7 +148,7 @@ new class extends Component
 
                 <div class="space-y-4">
                     {{-- Add Passkey Card --}}
-                    <section class="{{ $cardClass }}">
+                    <x-card as="section" class="p-6">
                         <div>
                             <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-50">密碼金鑰</h1>
                             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
@@ -189,10 +188,10 @@ new class extends Component
                                 <p class="text-sm font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
                             @enderror
                         </form>
-                    </section>
+                    </x-card>
 
                     {{-- Registered Passkeys List Card --}}
-                    <section class="{{ $cardClass }}">
+                    <x-card as="section" class="p-6">
                         <h2 class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">已註冊的金鑰</h2>
 
                         @if ($user->passkeys->isNotEmpty())
@@ -251,7 +250,7 @@ new class extends Component
                                 目前尚未註冊任何密碼金鑰
                             </div>
                         @endif
-                    </section>
+                    </x-card>
                 </div>
             </div>
         </div>

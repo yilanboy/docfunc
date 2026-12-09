@@ -1,6 +1,6 @@
 <div {{ $attributes->filter(fn(string $value, string $key) => $key === 'class')->merge(['class' => 'relative']) }}>
     <textarea
-        class="peer dark:focus:border-lividus-500 w-full rounded-lg border-2 border-zinc-300 bg-transparent p-4 text-zinc-900 placeholder-transparent transition duration-150 ease-in focus:border-emerald-500 focus:outline-hidden dark:border-zinc-400 dark:text-zinc-50"
+        class="peer dark:focus:border-lividus-500 w-full rounded-lg border-1 border-zinc-300 bg-transparent p-4 text-zinc-900 placeholder-transparent transition duration-150 ease-in focus:border-emerald-500 focus:outline-hidden dark:border-zinc-400 dark:text-zinc-50"
         {{ $attributes->filter(fn(string $value, string $key) => $key !== 'class') }}
     >{{ $slot }}</textarea>
     <label

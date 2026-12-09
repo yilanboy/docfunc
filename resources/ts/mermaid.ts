@@ -53,7 +53,7 @@ function getOrCreateZoomModal(): Modal {
         const zoomInContainer = document.createElement("div");
         zoomInContainer.id = ZOOM_IN_MERMAID_ID;
         zoomInContainer.className =
-            "mermaid-modal-content flex max-h-[85vh] w-[90vw] max-w-5xl items-center justify-center overflow-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl transition-colors dark:border-zinc-700 dark:bg-zinc-800";
+            "mermaid-modal-content flex max-h-[85vh] w-[90vw] max-w-5xl items-center justify-center overflow-auto rounded-xl border border-zinc-300 bg-white p-6 shadow-2xl transition-colors dark:border-zinc-700 dark:bg-zinc-800";
 
         zoomInMermaidModal = new Modal(
             ZOOM_IN_MERMAID_MODAL_ID,

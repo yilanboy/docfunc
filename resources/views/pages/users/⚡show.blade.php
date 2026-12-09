@@ -86,10 +86,6 @@ new class extends Component
     }));
 </script>
 
-@php
-    $cardClass = 'rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 sm:p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95';
-@endphp
-
 <x-layouts.main>
     <div class="container mx-auto grow">
         <div class="flex flex-col items-center justify-start px-4 pb-12">
@@ -101,7 +97,7 @@ new class extends Component
                     x-data="usersInfoCardsPart"
                 >
                     {{-- Row 1A: 作者名片 --}}
-                    <section class="{{ $cardClass }} col-span-1 flex items-center md:col-span-6">
+                    <x-card as="section" class="col-span-1 flex items-center p-5 sm:p-6 md:col-span-6">
                         <div class="flex items-center gap-4">
                             <img
                                 class="dark:ring-lividus-400/30 size-16 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/20"
@@ -123,10 +119,10 @@ new class extends Component
                                 </p>
                             </div>
                         </div>
-                    </section>
+                    </x-card>
 
                     {{-- Row 1B: 個人簡介 --}}
-                    <section class="{{ $cardClass }} col-span-1 md:col-span-6">
+                    <x-card as="section" class="col-span-1 p-5 sm:p-6 md:col-span-6">
                         <h2 class="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
                             <x-icons.info-circle class="dark:text-lividus-400 size-4 text-emerald-600" />
                             <span>關於作者</span>
@@ -154,12 +150,12 @@ new class extends Component
                                 </div>
                             @endif
                         </div>
-                    </section>
+                    </x-card>
 
                     {{-- Row 2: 6 張核心數據卡（2×3 整齊網格） --}}
                     <div class="col-span-1 grid grid-cols-2 gap-4 sm:grid-cols-3 md:col-span-12">
                         {{-- 1. 文章總數 --}}
-                        <div class="{{ $cardClass }} flex flex-col justify-between gap-3">
+                        <x-card class="flex flex-col justify-between gap-3 p-5 sm:p-6">
                             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                 <x-icons.file-earmark-richtext class="dark:text-lividus-400 size-4 text-emerald-600" />
                                 <span>文章總數</span>
@@ -173,10 +169,10 @@ new class extends Component
                                 >{{ $stats['public_posts_count'] >= 1000 ? rtrim(rtrim(number_format($stats['public_posts_count'] / 1000, 1), '0'), '.').'k' : $stats['public_posts_count'] }}</span>
                                 <span class="dark:text-lividus-400 text-sm font-medium text-emerald-600">篇</span>
                             </div>
-                        </div>
+                        </x-card>
 
                         {{-- 2. 今年創作 --}}
-                        <div class="{{ $cardClass }} flex flex-col justify-between gap-3">
+                        <x-card class="flex flex-col justify-between gap-3 p-5 sm:p-6">
                             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                 <x-icons.calendar-week-fill class="dark:text-lividus-400 size-4 text-emerald-600" />
                                 <span>今年創作</span>
@@ -190,10 +186,10 @@ new class extends Component
                                 >{{ $stats['posts_this_year_count'] }}</span>
                                 <span class="dark:text-lividus-400 text-sm font-medium text-emerald-600">篇</span>
                             </div>
-                        </div>
+                        </x-card>
 
                         {{-- 3. 獲得留言 --}}
-                        <div class="{{ $cardClass }} flex flex-col justify-between gap-3">
+                        <x-card class="flex flex-col justify-between gap-3 p-5 sm:p-6">
                             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                 <x-icons.chat-dots class="dark:text-lividus-400 size-4 text-emerald-600" />
                                 <span>獲得留言</span>
@@ -207,10 +203,10 @@ new class extends Component
                                 >{{ $stats['received_comments_count'] >= 1000 ? rtrim(rtrim(number_format($stats['received_comments_count'] / 1000, 1), '0'), '.').'k' : $stats['received_comments_count'] }}</span>
                                 <span class="dark:text-lividus-400 text-sm font-medium text-emerald-600">則</span>
                             </div>
-                        </div>
+                        </x-card>
 
                         {{-- 4. 參與討論 --}}
-                        <div class="{{ $cardClass }} flex flex-col justify-between gap-3">
+                        <x-card class="flex flex-col justify-between gap-3 p-5 sm:p-6">
                             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                 <x-icons.chat-square-text class="dark:text-lividus-400 size-4 text-emerald-600" />
                                 <span>參與討論</span>
@@ -224,10 +220,10 @@ new class extends Component
                                 >{{ $stats['sent_comments_count'] >= 1000 ? rtrim(rtrim(number_format($stats['sent_comments_count'] / 1000, 1), '0'), '.').'k' : $stats['sent_comments_count'] }}</span>
                                 <span class="dark:text-lividus-400 text-sm font-medium text-emerald-600">則</span>
                             </div>
-                        </div>
+                        </x-card>
 
                         {{-- 5. 累計創作字數 --}}
-                        <div class="{{ $cardClass }} flex flex-col justify-between gap-3">
+                        <x-card class="flex flex-col justify-between gap-3 p-5 sm:p-6">
                             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                 <x-icons.book-half class="dark:text-lividus-400 size-4 text-emerald-600" />
                                 <span>累計字數</span>
@@ -241,10 +237,10 @@ new class extends Component
                                 >{{ $formattedWords }}</span>
                                 <span class="dark:text-lividus-400 text-sm font-medium text-emerald-600">字</span>
                             </div>
-                        </div>
+                        </x-card>
 
                         {{-- 6. 最近活躍 --}}
-                        <div class="{{ $cardClass }} flex flex-col justify-between gap-3">
+                        <x-card class="flex flex-col justify-between gap-3 p-5 sm:p-6">
                             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                 <x-icons.clock class="dark:text-lividus-400 size-4 text-emerald-600" />
                                 <span>最近活躍</span>
@@ -253,11 +249,11 @@ new class extends Component
                             <div class="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-50">
                                 {{ $latestActivityLabel }}
                             </div>
-                        </div>
+                        </x-card>
                     </div>
 
                     {{-- Row 3A: 各類文章分布 --}}
-                    <section class="{{ $cardClass }} col-span-1 md:col-span-7">
+                    <x-card as="section" class="col-span-1 p-5 sm:p-6 md:col-span-7">
                         <h2 class="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
                             <x-icons.filter-left class="dark:text-lividus-400 size-4 text-emerald-600" />
                             <span>各類文章分布</span>
@@ -302,10 +298,10 @@ new class extends Component
                                 </div>
                             @endforeach
                         </div>
-                    </section>
+                    </x-card>
 
                     {{-- Row 3B: 常用標籤 --}}
-                    <section class="{{ $cardClass }} col-span-1 md:col-span-5">
+                    <x-card as="section" class="col-span-1 p-5 sm:p-6 md:col-span-5">
                         <h2 class="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
                             <x-icons.tags class="dark:text-lividus-400 size-4 text-emerald-600" />
                             <span>常用標籤</span>
@@ -330,7 +326,7 @@ new class extends Component
                                 </div>
                             @endif
                         </div>
-                    </section>
+                    </x-card>
                 </div>
             </div>
         </div>

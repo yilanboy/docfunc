@@ -87,8 +87,8 @@ new class extends Component
                 {{-- 會員留言 --}}
                 <div class="w-full space-y-4" x-data="usersCommentsPart" x-ref="userComments">
                     @forelse ($comments as $comment)
-                        <div
-                            class="group dark:hover:border-lividus-500/80 relative rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 transition-colors hover:border-emerald-300 dark:border-zinc-700/70 dark:bg-zinc-800/95"
+                        <x-card
+                            class="group dark:hover:border-lividus-500/80 relative p-5 transition-colors hover:border-emerald-400"
                             wire:key="comment-{{ $comment->id }}"
                         >
                             <a
@@ -116,12 +116,12 @@ new class extends Component
                             <div class="mt-3 max-h-56 overflow-hidden mask-b-from-65%">
                                 <div class="rich-text">{!! $comment->body !!}</div>
                             </div>
-                        </div>
+                        </x-card>
                     @empty
-                        <div class="flex items-center justify-center gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-10 text-base text-zinc-500 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-400">
+                        <x-card class="flex items-center justify-center gap-2 p-10 text-base text-zinc-500 dark:text-zinc-400">
                             <x-icons.chat-square-text class="size-5" />
                             <span>找篇文章留言吧！</span>
-                        </div>
+                        </x-card>
                     @endforelse
 
                     {{ $comments->onEachSide(1)->links() }}

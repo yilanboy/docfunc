@@ -1,6 +1,6 @@
 <div {{ $attributes->filter(fn(string $value, string $key) => $key === 'class')->merge(['class' => 'relative']) }}>
     <input
-        class="peer dark:focus:border-lividus-500 w-full rounded-lg border-2 border-zinc-300 bg-transparent p-4 text-zinc-900 placeholder-transparent transition duration-150 ease-in focus:border-emerald-500 focus:outline-hidden disabled:border-slate-200 disabled:text-slate-500 dark:border-zinc-400 dark:text-zinc-50 dark:disabled:border-slate-500 dark:disabled:text-slate-400"
+        class="peer dark:focus:border-lividus-500 w-full rounded-lg border-1 border-zinc-300 bg-transparent p-4 text-zinc-900 placeholder-transparent transition duration-150 ease-in focus:border-emerald-500 focus:outline-hidden disabled:border-slate-200 disabled:text-slate-500 dark:border-zinc-400 dark:text-zinc-50 dark:disabled:border-slate-500 dark:disabled:text-slate-400"
         {{ $attributes->filter(fn(string $value, string $key) => $key !== 'class') }}
     />
 

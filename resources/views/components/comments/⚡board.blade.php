@@ -73,7 +73,7 @@ new class extends Component
                     </button>
 
                     <div
-                        class="absolute right-0 z-10 mt-2 w-32 origin-top-right rounded-xl border border-zinc-200/80 bg-zinc-50/95 shadow-lg focus:outline-hidden dark:border-zinc-700/70 dark:bg-zinc-800/95"
+                        class="absolute right-0 z-10 mt-2 w-32 origin-top-right rounded-xl border border-zinc-300 bg-zinc-50/95 shadow-lg focus:outline-hidden dark:border-zinc-700/70 dark:bg-zinc-800/95"
                         x-show="orderDropdownIsOpen"
                         x-transition:enter="transition ease-out duration-100"
                         x-transition:enter-start="transform opacity-0 scale-95"

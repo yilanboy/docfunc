@@ -213,7 +213,7 @@ new class extends Component
 
     {{--  modal  --}}
     <div
-        class="relative mx-2 w-full transform overflow-auto rounded-t-2xl border-x border-t border-zinc-200/80 bg-zinc-50/95 p-5 transition-all md:max-w-2xl dark:border-zinc-700/70 dark:bg-zinc-800/95"
+        class="relative mx-2 w-full transform overflow-auto rounded-t-2xl border-x border-t border-zinc-300 bg-zinc-50 p-5 transition-all md:max-w-2xl dark:border-zinc-700/70 dark:bg-zinc-800"
         x-show="modal.isOpen"
         x-transition.origin.bottom.duration.300ms
     >

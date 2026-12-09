@@ -249,7 +249,7 @@ new class extends Component
                             <label class="hidden" for="search-box">搜尋</label>
 
                             <input
-                                class="dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20 w-full rounded-xl border border-zinc-200/80 bg-zinc-50/95 px-10 py-2 text-xl placeholder-zinc-400 outline-hidden focus:border-emerald-500 focus:ring-3 focus:ring-emerald-500/20 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50 dark:placeholder-zinc-400"
+                                class="dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20 w-full rounded-xl border border-zinc-300 bg-zinc-50/95 px-10 py-2 text-xl placeholder-zinc-400 outline-hidden focus:border-emerald-500 focus:ring-3 focus:ring-emerald-500/20 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50 dark:placeholder-zinc-400"
                                 id="search-box"
                                 type="text"
                                 x-ref="searchBox"
@@ -275,11 +275,11 @@ new class extends Component
                         </div>
 
                         {{-- 搜尋結果列表 --}}
-                        <div
+                        <x-card
                             id="search-result"
                             x-cloak
                             x-show="searchBox.query.trim().length >= 2 && searchBox.isLoading === false"
-                            class="mt-4 w-full rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-2 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50"
+                            class="mt-4 w-full p-2 dark:text-zinc-50"
                         >
                             <div x-cloak x-show="posts.length > 0">
                                 <div class="flex items-center justify-center font-medium">搜尋結果</div>
@@ -349,7 +349,7 @@ new class extends Component
                                     />
                                 </a>
                             </div>
-                        </div>
+                        </x-card>
                     </div>
                 </div>
             </div>

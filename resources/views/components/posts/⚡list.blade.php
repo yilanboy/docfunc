@@ -111,7 +111,7 @@ new class extends Component
         </x-tabs.nav>
 
         {{-- Class badge --}}
-        <div class="hidden items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/95 px-3 py-1.5 md:flex dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50">
+        <div class="hidden items-center justify-center rounded-xl border border-zinc-300 bg-zinc-50/95 px-3 py-1.5 md:flex dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-50">
             {{ $badge }}
         </div>
     </div>

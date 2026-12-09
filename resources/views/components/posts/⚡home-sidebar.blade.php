@@ -49,7 +49,7 @@ new class extends Component
             echo 'Hello World';
         </p>
 
-        <hr class="my-4 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+        <hr class="my-4 h-[1px] border-0 bg-zinc-300 dark:bg-zinc-700" />
 
         <span class="group-gradient-underline-grow leading-relaxed">
             這是一個使用 TALL Stack 開發的部落格，用來記錄自己學習的過程，與生活上的大小事。🚀
@@ -75,7 +75,7 @@ new class extends Component
             <span class="ml-2">RSS 訂閱</span>
         </div>
 
-        <hr class="my-4 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+        <hr class="my-4 h-[1px] border-0 bg-zinc-300 dark:bg-zinc-700" />
 
         <span class="group-gradient-underline-grow leading-relaxed"> 取得最新文章的通知！🔔 </span>
 
@@ -99,7 +99,7 @@ new class extends Component
                 <span class="ml-2">熱門標籤</span>
             </div>
 
-            <hr class="my-4 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+            <hr class="my-4 h-[1px] border-0 bg-zinc-300 dark:bg-zinc-700" />
 
             <div class="flex flex-wrap">
                 @foreach ($popularTags as $popularTag)
@@ -117,7 +117,7 @@ new class extends Component
                 <span class="ml-2">學習資源推薦</span>
             </div>
 
-            <hr class="my-4 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+            <hr class="my-4 h-[1px] border-0 bg-zinc-300 dark:bg-zinc-700" />
 
             <div class="flex flex-col">
                 @foreach ($links as $link)

@@ -98,7 +98,7 @@ new class extends Component
 
                 @if (! empty($this->groupPostsByYear))
                     {{-- 會員文章 --}}
-                    <section class="w-full rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 sm:p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95">
+                    <x-card as="section" class="w-full p-5 sm:p-6">
                         <div class="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="文章年份">
                             @foreach ($this->groupPostsByYear as $year => $posts)
                                 <button
@@ -143,12 +143,12 @@ new class extends Component
                                 </div>
                             @endforeach
                         </div>
-                    </section>
+                    </x-card>
                 @else
-                    <div class="flex items-center justify-center gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-10 text-base text-zinc-500 dark:border-zinc-700/70 dark:bg-zinc-800/95 dark:text-zinc-400">
+                    <x-card class="flex items-center justify-center gap-2 p-10 text-base text-zinc-500 dark:text-zinc-400">
                         <x-icons.file-earmark-richtext class="size-5" />
                         <span>目前還沒有發佈任何文章喔！</span>
-                    </div>
+                    </x-card>
                 @endif
             </div>
         </div>

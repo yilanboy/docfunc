@@ -118,10 +118,7 @@ new class extends Component
                         <livewire:posts.mobile-menu :post-id="$post->id" />
                     @endif
 
-                    <div
-                        class="w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/95 dark:border-zinc-700/70 dark:bg-zinc-800/95"
-                        x-ref="postCard"
-                    >
+                    <x-card class="w-full overflow-hidden" x-ref="postCard">
                         <article>
                             {{-- post thumbnail --}}
                             @if (! empty($post->cover_image_url))
@@ -199,10 +196,10 @@ new class extends Component
                                 <div class="rich-text mt-6 sm:mt-8" x-ref="postBody">{!! $post->body !!}</div>
                             </div>
                         </article>
-                    </div>
+                    </x-card>
 
                     {{-- about author --}}
-                    <section class="mt-6 w-full rounded-2xl border border-zinc-200/80 bg-zinc-50/95 p-5 sm:p-6 dark:border-zinc-700/70 dark:bg-zinc-800/95">
+                    <x-card as="section" class="mt-6 w-full p-5 sm:p-6">
                         <div class="flex items-start gap-4 sm:items-center sm:gap-5">
                             <a
                                 class="shrink-0"
@@ -234,7 +231,7 @@ new class extends Component
                                 @endif
                             </div>
                         </div>
-                    </section>
+                    </x-card>
 
                     <livewire:comments.board
                         :post-id="$post->id"
