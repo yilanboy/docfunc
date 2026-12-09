@@ -26,19 +26,19 @@ test('user profile pages render cleanly and navigate via shared top nav across d
         'PHP 8.5',
     ])->map(fn(string $name) => Tag::factory()->create(['name' => $name]));
 
-    $posts = collect();
-    foreach (range(0, 4) as $i) {
+    $posts = array_map(function (int $i) use ($author, $categories, $tags): Post {
         $post = Post::factory()->create([
             'user_id' => $author->id,
             'category_id' => $categories[$i % 3]->id,
             'title' => "技術實踐筆記 #{$i}：Bento 網格設計與效能優化",
-            'body' => '<p>' . str_repeat('Laravel Livewire Bento 設計系統實踐與測試驗證。', 40) . '</p>',
+            'body' => '<p>'.str_repeat('Laravel Livewire Bento 設計系統實踐與測試驗證。', 40).'</p>',
             'is_private' => false,
             'created_at' => now()->subDays($i * 12),
         ]);
         $post->tags()->attach($tags->take(($i % 3) + 2)->pluck('id'));
-        $posts->push($post);
-    }
+
+        return $post;
+    }, range(0, 4));
 
     Post::factory()->create([
         'user_id' => $author->id,
@@ -65,12 +65,12 @@ test('user profile pages render cleanly and navigate via shared top nav across d
 
     $rootComment = Comment::factory()->create([
         'user_id' => $author->id,
-        'post_id' => $posts->first()->id,
+        'post_id' => $posts[0]->id,
         'body' => "這是一個很實用的技巧！\n\n```php\nreturn \$user->posts()->latest()->get();\n```",
     ]);
     Comment::factory()->create([
         'user_id' => $commenter->id,
-        'post_id' => $posts->first()->id,
+        'post_id' => $posts[0]->id,
         'parent_id' => $rootComment->id,
         'body' => '感謝分享，排版看起來非常清爽！',
     ]);
@@ -79,7 +79,7 @@ test('user profile pages render cleanly and navigate via shared top nav across d
 
     $activeTabText = "document.querySelector('nav[aria-label=\"個人頁面\"] a[aria-current=\"page\"]')?.textContent.trim()";
 
-    $page = $this->visit(route('users.show', ['id' => $author->id]))->resize(1280, 800);
+    $page = visit(route('users.show', ['id' => $author->id]))->resize(1280, 800);
 
     $page->assertNoJavaScriptErrors()->assertSee('allen_bento')->assertSee('各類文章分布')->assertSee('常用標籤');
 
@@ -118,7 +118,7 @@ test('user profile pages render cleanly and navigate via shared top nav across d
     expect($page->script($activeTabText))->toBe('個人資訊');
 
     // Visit post page to inspect unified site-wide comment cards
-    $postPage = $this->visit($posts->first()->link_with_slug)->resize(1280, 800);
+    $postPage = visit($posts[0]->link_with_slug)->resize(1280, 800);
 
     $postPage
         ->assertNoJavaScriptErrors()

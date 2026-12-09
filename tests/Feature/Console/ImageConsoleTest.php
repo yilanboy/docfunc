@@ -32,7 +32,7 @@ it('can terminate the program by answering "no"', function () {
     $post = Post::factory()->create(['body' => $body]);
     expect(Post::find($post->id))->body->toContain($this->imageName1);
 
-    $this->artisan('image:clear')
+    $this->mockArtisan('image:clear')
         ->expectsOutput('This operation will delete unused images on S3')
         ->doesntExpectOutput('There is not a single image that has not been used')
         ->expectsConfirmation('Do you wish to continue?', 'no')
@@ -60,7 +60,7 @@ it('can clear unused images', function () {
 
     expect(Post::find($post->id))->body->toContain($this->imageName1);
 
-    $this->artisan('image:clear')
+    $this->mockArtisan('image:clear')
         ->expectsOutput('This operation will delete unused images on S3')
         ->doesntExpectOutput('There is not a single image that has not been used')
         ->expectsConfirmation('Do you wish to continue?', 'yes')
@@ -84,7 +84,7 @@ it('can skip confirmed by adding --force flag', function () {
     $post = Post::factory()->create(['body' => $body]);
     expect(Post::find($post->id))->body->toContain($this->imageName1);
 
-    $this->artisan('image:clear --force')
+    $this->mockArtisan('image:clear --force')
         ->expectsOutput('This operation will delete unused images on S3')
         ->doesntExpectOutput('There is not a single image that has not been used')
         ->expectsOutput('Clear operation finish')
@@ -117,7 +117,7 @@ test('if there are no unused images, the program will not delete any of them', f
     $post2 = Post::factory()->create(['body' => $body2]);
     expect(Post::find($post2->id))->body->toContain($this->imageName2);
 
-    $this->artisan('image:clear')
+    $this->mockArtisan('image:clear')
         ->expectsOutput('There is not a single image that has not been used')
         ->assertExitCode(0);
 

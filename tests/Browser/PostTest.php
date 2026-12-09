@@ -15,7 +15,7 @@ test('user can see post outline', function () {
         'body' => $body,
     ]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertSee('目錄')
         ->assertSeeLink('This is post-title 1')
@@ -31,7 +31,7 @@ test('user cannot see post outline, if there is no heading', function () {
         'body' => $body,
     ]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertDontSee('目錄');
 });
@@ -46,7 +46,7 @@ test('right scroll indicator appears when a code block overflows horizontally', 
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
     $page->assertSee($post->title);
 
     // Shiki highlight + fonts.ready + ResizeObserver all need to settle
@@ -81,7 +81,7 @@ test('scroll indicators flip as the user scrolls a code block', function () {
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
     $page->assertSee($post->title);
 
     // wait for fonts AND for the right indicator to flip to '1'.
@@ -164,7 +164,7 @@ test('reading progress bar starts at 0 and advances as user scrolls', function (
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     // assertSee on the title naturally waits for the isReady gate to flip
     // (title sits inside x-show="isReady"), so by the time this passes,
@@ -195,7 +195,7 @@ test('it renders mermaid svg diagram, provides zoom button, and opens zoom modal
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertNoJavascriptErrors()
         ->assertSee($post->title)
@@ -254,7 +254,7 @@ test('it re-renders mermaid diagram when theme changes', function () {
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertSee($post->title)
         ->assertPresent('.mermaid-diagram-container svg');
@@ -276,7 +276,7 @@ test('it renders friendly error message when mermaid syntax is invalid', functio
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertSee($post->title)
         ->assertPresent('.mermaid-error')
@@ -290,7 +290,7 @@ test('it opens and closes code block zoom modal', function () {
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertNoJavascriptErrors()
         ->assertSee($post->title)
@@ -321,7 +321,7 @@ test('it opens and closes image zoom modal', function () {
 
     $post = Post::factory()->create(['body' => $body]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->assertNoJavascriptErrors()
         ->assertSee($post->title)

@@ -73,7 +73,6 @@ it('can find all images in the post body', function () {
     HTML;
 
     expect($this->contentService->getImagesInContent($body))
-        ->toBeArray()
         ->not->toBeEmpty()
         ->toBe($fakeImageNames);
 });
@@ -86,7 +85,6 @@ it('will return empty array if no images in the post body', function () {
     HTML;
 
     expect($this->contentService->getImagesInContent($body))
-        ->toBeArray()
         ->toBeEmpty();
 });
 

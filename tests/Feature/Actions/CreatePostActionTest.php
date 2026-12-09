@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\CreatePostAction;
 use App\Models\Category;
-use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\ContentService;
@@ -34,7 +33,6 @@ it('creates a post with purified body, slug, excerpt, and attached tags', functi
     ]);
 
     expect($post)
-        ->toBeInstanceOf(Post::class)
         ->user_id->toBe($user->id)
         ->category_id->toBe($category->id)
         ->cover_image_url->toBe('https://example.com/cover.webp')

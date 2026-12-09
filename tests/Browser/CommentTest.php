@@ -10,7 +10,7 @@ test('comment form can be submitted', function () {
         'user_id' => $user->id,
     ]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $message = 'Hello World! This is my first comment.';
 
@@ -66,7 +66,7 @@ test('after the user clicks the load more button, they can see more replies', fu
         'parent_id' => $comment->id,
     ]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page
         ->click($comment->children()->count().' 則回覆')
@@ -102,7 +102,7 @@ test('orders root comments by popular, then by latest and oldest when changed', 
     Comment::factory()->count(2)->create(['parent_id' => $c2->id, 'post_id' => $post->id]);
     Comment::factory()->count(1)->create(['parent_id' => $c1->id, 'post_id' => $post->id]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     function commentCardSelector(int $order): string
     {
@@ -160,7 +160,7 @@ test('children replies load in pages and the load more button hides when finishe
         ]);
     }
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     // Open children list
     $page->click('15 則回覆')
@@ -193,7 +193,7 @@ test('replying to a root comment shows reply-to label and renders under that par
         'body'    => 'Root from 小明',
     ]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     // Open reply modal via the parent's 回覆 button
     $page->click('回覆')
@@ -213,7 +213,7 @@ test('editing own comment updates content and shows edited flag', function () {
         'body'    => 'Original content',
     ]);
 
-    $page = $this->visit($post->link_with_slug);
+    $page = visit($post->link_with_slug);
 
     $page->click('[data-test-id="comments.card.edit"]')
         ->fill('#edit-comment-body', 'Updated content')

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\RegisterUserAction;
-use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -17,8 +16,7 @@ test('it registers a user, trims name, hashes password, and dispatches Registere
         'password' => 'Password101',
     ]);
 
-    expect($user)->toBeInstanceOf(User::class)
-        ->and($user->name)->toBe('Allen Lin')
+    expect($user->name)->toBe('Allen Lin')
         ->and($user->email)->toBe('allen@example.com')
         ->and(Hash::check('Password101', $user->password))->toBeTrue();
 

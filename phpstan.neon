@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
+    - vendor/pestphp/pest-plugin-phpstan/extension.neon
 
 parameters:
     paths:
@@ -9,8 +10,9 @@ parameters:
         - config/
         - database/
         - routes/
+        - tests/
 
     level: 7
 
-    ignoreErrors:
-        - identifier: trait.unused
+    excludePaths:
+        - *.blade.php

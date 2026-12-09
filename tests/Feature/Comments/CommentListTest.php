@@ -268,7 +268,7 @@ describe('comments.children-list', function () {
             ->and($component->get('loadMoreLabel'))->toBe('顯示更多回覆')
             ->and(array_keys($component->get('comments')))->toBe($replies->take(10)->pluck('id')->all());
 
-        $firstLoaded = collect($component->get('comments'))->first();
+        $firstLoaded = array_values($component->get('comments'))[0];
         expect($firstLoaded)->not->toHaveKey('user_email');
 
         $component->call('loadMoreChildren');

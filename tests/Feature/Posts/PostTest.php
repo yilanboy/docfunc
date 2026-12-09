@@ -28,6 +28,7 @@ describe('home page', function () {
 
         get(route('posts.index'))
             ->assertStatus(200)
+            // @phpstan-ignore method.notFound
             ->assertSeeLivewire('posts.list');
     });
 

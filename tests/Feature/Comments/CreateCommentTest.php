@@ -12,7 +12,7 @@ use function Pest\Laravel\get;
 test('non-logged-in users can leave an anonymous comment', function () {
     $post = Post::factory()->create();
 
-    $body = fake()->words(5, true);
+    $body = fake()->sentence(5);
 
     Livewire::test('comments.create-modal', ['postId' => $post->id])
         ->set('form.body', $body)
@@ -37,7 +37,7 @@ test('logged-in users can leave a comment', function () {
 
     $post = Post::factory()->create();
 
-    $body = fake()->words(5, true);
+    $body = fake()->sentence(5);
 
     Livewire::test('comments.create-modal', ['postId' => $post->id])
         ->set('form.body', $body)

@@ -22,7 +22,7 @@ test('all migrations compile cleanly through DsqlSchemaGrammar without unsupport
     DB::extend('dsql_pretend', fn () => $dsqlConnection);
 
     $originalDefault = DB::getDefaultConnection();
-    $migrationFiles = glob(database_path('migrations/*.php'));
+    $migrationFiles = glob(database_path('migrations/*.php')) ?: [];
     sort($migrationFiles);
 
     expect($migrationFiles)->not->toBeEmpty();

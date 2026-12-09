@@ -22,7 +22,6 @@ it('creates a comment and notifies the post author when commenter is different f
     ]);
 
     expect($comment)
-        ->toBeInstanceOf(Comment::class)
         ->post_id->toBe($post->id)
         ->user_id->toBe($commenter->id)
         ->parent_id->toBeNull()

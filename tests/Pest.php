@@ -13,6 +13,8 @@
 
 use App\Models\User;
 
+use function Pest\Laravel\actingAs;
+
 pest()->extend(Tests\TestCase::class)
     ->in('Feature', 'Browser');
 
@@ -45,7 +47,7 @@ expect()->extend('toBePositive', function () {
 |
 */
 
-function loginAsUser(null|User|int $user = null)
+function loginAsUser(null|User|int $user = null): User
 {
     if (is_int($user)) {
         $user = User::find($user);
@@ -55,7 +57,7 @@ function loginAsUser(null|User|int $user = null)
         $user = User::factory()->create();
     }
 
-    test()->actingAs($user);
+    actingAs($user);
 
     return $user;
 }

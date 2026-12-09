@@ -8,14 +8,14 @@ test('setting:register switches registration and clears the cached value', funct
 
     expect(SettingService::isRegisterAllowed())->toBeTrue();
 
-    $this->artisan('setting:register')
+    $this->mockArtisan('setting:register')
         ->expectsQuestion('Allow guests to register?', 'No')
         ->expectsOutput('Guests cannot register')
         ->assertSuccessful();
 
     expect(SettingService::isRegisterAllowed())->toBeFalse();
 
-    $this->artisan('setting:register')
+    $this->mockArtisan('setting:register')
         ->expectsQuestion('Allow guests to register?', 'Yes')
         ->expectsOutput('Guests can register')
         ->assertSuccessful();

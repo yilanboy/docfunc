@@ -24,7 +24,7 @@ test('user settings pages render cleanly across desktop and mobile with shared t
 
     $activeTabText = "document.querySelector('nav[aria-label=\"會員設定\"] a[aria-current=\"page\"]')?.textContent.trim()";
 
-    $page = $this->visit(route('settings.users.edit', ['id' => $user->id]))->resize(1280, 800);
+    $page = visit(route('settings.users.edit', ['id' => $user->id]))->resize(1280, 800);
 
     $page->assertNoJavaScriptErrors()->assertSee('編輯個人資料')->assertSee('allen_settings');
 

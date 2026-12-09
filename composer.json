@@ -49,6 +49,7 @@
         "pestphp/pest-plugin-browser": "^5.0",
         "pestphp/pest-plugin-faker": "^5.0",
         "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-phpstan": "^5.4",
         "spatie/laravel-ignition": "^2.0"
     },
     "autoload": {

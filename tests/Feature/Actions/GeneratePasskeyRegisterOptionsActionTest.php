@@ -32,7 +32,7 @@ test('it propagates serializer exceptions when generating registration options',
     $user = User::factory()->create();
 
     $serializerException = new class extends Exception implements SerializerExceptionInterface {};
-    $serializerMock = Mockery::mock(Serializer::class);
+    $serializerMock = $this->mock(Serializer::class);
     $serializerMock->shouldReceive('toJson')
         ->once()
         ->andThrow(new $serializerException('Serialization failed'));

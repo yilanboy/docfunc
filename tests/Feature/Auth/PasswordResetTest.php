@@ -9,6 +9,7 @@ use function Pest\Laravel\get;
 
 test('reset password link screen can be rendered', function () {
     get('/forgot-password')
+        // @phpstan-ignore method.notFound
         ->assertSeeLivewire('pages::auth.forgot-password')
         ->assertStatus(200);
 });
@@ -38,6 +39,7 @@ test('reset password screen can be rendered, but url must be correct', function 
             'token' => $notification->token,
             'email' => $user->email,
         ]))
+            // @phpstan-ignore method.notFound
             ->assertSeeLivewire('pages::auth.reset-password')
             ->assertStatus(200);
 
