@@ -1,93 +1,111 @@
+interface TwitterWidgets {
+    _e: Array<() => void>;
+    ready: (callback: () => void) => void;
+    widgets?: {
+        load: (element?: HTMLElement) => void;
+    };
+}
+
 declare global {
     interface Window {
-        processTwitterOembeds: Function;
-        twttr: any;
+        processTwitterOembeds: (postBody: HTMLElement) => Promise<void>;
+        twttr?: TwitterWidgets;
     }
 }
 
-// 定義一個函式來處理 X (舊稱 Twitter) oembed 轉換
-async function convertTwitterOembedToIframe(
-    oembedElement: HTMLElement,
-): Promise<void> {
-    const csrfMeta: HTMLMetaElement | null = document.querySelector(
-        'meta[name="csrf-token"]',
-    );
-
-    let theme: string = 'light';
-    if (document.documentElement.classList.contains('dark')) {
-        theme = 'dark';
-    }
-
-    const url = oembedElement.getAttribute('url');
-    if (!url || !isTwitterUrl(url)) {
-        return;
-    }
-
-    const response = await fetch('/api/oembed/twitter', {
-        method: 'POST',
-        body: JSON.stringify({ url: url, theme: theme }),
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'x-csrf-token': csrfMeta ? csrfMeta.content : '',
-        },
-    });
-
-    const data = await response.json();
-
-    if (data.html) {
-        oembedElement.insertAdjacentHTML('afterend', data.html);
-        oembedElement.classList.add('oembed-processed');
-    }
-}
-
-// 定義一個函式來檢查是否為 Twitter 連結
-// 目前 ckeditor 還是只支援 twitter.com 的連結，尚未支援 x.com
+// 定義一個函式來檢查是否為 X (舊稱 Twitter) 連結
 function isTwitterUrl(url: string): boolean {
     return /^https?:\/\/(www\.)?(twitter|x)\.com\/[^/]+\/status\/\d+/.test(url);
 }
 
-// source code :
-// https://developer.twitter.com/en/docs/twitter-for-websites/javascript-api/guides/set-up-twitter-for-websites
-window.twttr = (function (d, s, id) {
-    let js;
-    let fjs = d.getElementsByTagName(s)[0];
-    let t = window.twttr || {};
+function loadTwitterWidgets(postBody: HTMLElement): void {
+    if (window.twttr?.widgets?.load) {
+        window.twttr.widgets.load(postBody);
 
-    if (d.getElementById(id)) return t;
+        return;
+    }
 
-    js = <HTMLScriptElement>d.createElement(s);
-    js.id = id;
-    js.src = 'https://platform.twitter.com/widgets.js';
-
-    if (fjs.parentNode !== null) fjs.parentNode.insertBefore(js, fjs);
-
-    t._e = [];
-    t.ready = function (f: any) {
-        t._e.push(f);
+    window.twttr ??= {
+        _e: [],
+        ready(callback: () => void) {
+            this._e.push(callback);
+        },
     };
-    return t;
-})(document, 'script', 'twitter-wjs');
+    window.twttr.ready(() => window.twttr?.widgets?.load(postBody));
 
-window.processTwitterOembeds = function (postBody: HTMLElement): void {
-    const oembedElements: NodeListOf<HTMLElement> = document.querySelectorAll(
-        'oembed:not(.oembed-processed)',
+    if (!document.getElementById('twitter-wjs')) {
+        const script = document.createElement('script');
+        script.id = 'twitter-wjs';
+        script.src = 'https://platform.twitter.com/widgets.js';
+        script.async = true;
+        document.head.appendChild(script);
+    }
+}
+
+async function convertTwitterOembedToIframe(
+    oembedElement: HTMLElement,
+): Promise<boolean> {
+    const csrfToken =
+        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+            ?.content ?? '';
+    const theme =
+        document.documentElement.getAttribute('data-theme') === 'dark'
+            ? 'dark'
+            : 'light';
+    const url = oembedElement.getAttribute('url');
+
+    if (!url || !isTwitterUrl(url)) {
+        return false;
+    }
+
+    try {
+        const response = await fetch('/api/oembed/twitter', {
+            method: 'POST',
+            body: JSON.stringify({ url, theme }),
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'x-csrf-token': csrfToken,
+            },
+        });
+        const data = await response.json();
+
+        if (!data.html) {
+            return false;
+        }
+
+        oembedElement.insertAdjacentHTML('afterend', data.html);
+        oembedElement.classList.add('oembed-processed');
+
+        return response.ok;
+    } catch (error) {
+        console.log(
+            'Error on convert X (The old name was Twitter.) oembed:',
+            error,
+        );
+
+        return false;
+    }
+}
+
+window.processTwitterOembeds = async function (
+    postBody: HTMLElement,
+): Promise<void> {
+    const oembedElements = Array.from(
+        postBody.querySelectorAll<HTMLElement>(
+            'figure.media oembed:not(.oembed-processed)',
+        ),
+    ).filter((el) => isTwitterUrl(el.getAttribute('url') ?? ''));
+
+    if (oembedElements.length === 0) {
+        return;
+    }
+
+    const results = await Promise.all(
+        oembedElements.map(convertTwitterOembedToIframe),
     );
 
-    oembedElements.forEach((oembedElement) => {
-        const figureElement = oembedElement.closest('figure.media');
-
-        if (figureElement) {
-            convertTwitterOembedToIframe(oembedElement).catch((error) => {
-                console.log(
-                    'Error on convert X (The old name was Twitter.) oembed:',
-                    error,
-                );
-            });
-        }
-    });
-
-    setTimeout(() => {
-        window.twttr.widgets?.load(postBody);
-    }, 1000);
+    if (results.some(Boolean)) {
+        loadTwitterWidgets(postBody);
+    }
 };

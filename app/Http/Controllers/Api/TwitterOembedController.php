@@ -13,14 +13,15 @@ use Illuminate\Support\Facades\Http;
 class TwitterOembedController extends Controller
 {
     /**
-     * 取得 Twitter Oembed 資訊
+     * 取得 X (舊稱 Twitter) Oembed 資訊
      */
     public function __invoke(Request $request): Response|JsonResponse
     {
-        $response = Http::get('https://publish.twitter.com/oembed', [
+        $response = Http::get('https://publish.x.com/oembed', [
             'url'         => $request->input('url'),
             'theme'       => $request->input('theme'),
             'omit_script' => 'true',
+            'dnt'         => 'true',
         ]);
 
         return $response->successful()

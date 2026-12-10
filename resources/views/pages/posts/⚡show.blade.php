@@ -86,7 +86,7 @@ new class extends Component
             await renderMermaidDiagrams(this.$refs.postBody);
             codeBlockHelper(this.$refs.postBody);
             imageBlockHelper(this.$refs.postBody);
-            processYoutubeOembeds();
+            processYoutubeOembeds(this.$refs.postBody);
             processTwitterOembeds(this.$refs.postBody);
             setupProgressBar(this.$refs.postCard, this.$refs.progressBar);
             setupScrollToTopButton(this.$refs.scrollToTopBtn);

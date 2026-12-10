@@ -1,63 +1,52 @@
 declare global {
     interface Window {
-        processYoutubeOembeds: Function;
+        processYoutubeOembeds: (postBody?: HTMLElement) => void;
     }
 }
 
-// 定義一個函式來處理 oembed 轉換
-async function convertOembedToIframe(oembedElement: HTMLElement) {
-    const screenWidth: number = window.screen.width;
+function extractYouTubeVideoId(rawUrl: string): string | null {
+    const match =
+        /^https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})(?:[&#?/]|$)/.exec(
+            rawUrl,
+        );
 
-    let maxWidth: number = 640;
-    let maxHeight: number = 360;
-
-    if (screenWidth <= 425) {
-        maxWidth = 320;
-        maxHeight = 180;
-    }
-
-    const url = oembedElement.getAttribute('url');
-
-    if (!url || !isYouTubeUrl(url)) {
-        return;
-    }
-
-    let oembedApiUrl = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(
-        url,
-    )}`;
-    oembedApiUrl += `&maxwidth=${maxWidth}&maxheight=${maxHeight}`;
-
-    let response = await fetch(oembedApiUrl);
-    let data = await response.json();
-
-    if (data.html) {
-        oembedElement.insertAdjacentHTML('afterend', data.html);
-        // 標記為已處理，在 SPA 應用中，避免重複處理
-        oembedElement.classList.add('oembed-processed');
-    }
+    return match ? match[1] : null;
 }
 
-// 定義一個函式來檢查是否為 YouTube 連結
-function isYouTubeUrl(url: string): boolean {
-    return (
-        /^https?:\/\/(www\.)?youtube\.com\/watch\?v=/.test(url) ||
-        /^https?:\/\/youtu\.be\//.test(url)
-    );
+function createYouTubeIframe(videoId: string): HTMLIFrameElement {
+    const isSmallScreen = window.screen.width <= 425;
+    const iframe = document.createElement('iframe');
+    iframe.width = isSmallScreen ? '320' : '640';
+    iframe.height = isSmallScreen ? '180' : '360';
+    iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+    iframe.title = 'YouTube video player';
+    iframe.loading = 'lazy';
+    iframe.allow =
+        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allowFullscreen = true;
+    iframe.setAttribute('frameborder', '0');
+
+    return iframe;
 }
 
-// 主要處理函式
-window.processYoutubeOembeds = function () {
-    const oembedElements: NodeListOf<HTMLElement> = document.querySelectorAll(
-        'oembed:not(.oembed-processed)',
-    );
+window.processYoutubeOembeds = function (postBody?: HTMLElement): void {
+    const root: ParentNode = postBody ?? document;
 
-    oembedElements.forEach((oembedElement) => {
-        const figureElement = oembedElement.closest('figure.media');
-
-        if (figureElement) {
-            convertOembedToIframe(oembedElement).catch((error) => {
-                console.error(error);
-            });
+    root.querySelectorAll<HTMLElement>(
+        'figure.media oembed:not(.oembed-processed)',
+    ).forEach((oembedElement) => {
+        const videoId = extractYouTubeVideoId(
+            oembedElement.getAttribute('url') ?? '',
+        );
+        if (!videoId) {
+            return;
         }
+
+        oembedElement.insertAdjacentElement(
+            'afterend',
+            createYouTubeIframe(videoId),
+        );
+        oembedElement.classList.add('oembed-processed');
     });
 };

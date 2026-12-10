@@ -344,3 +344,141 @@ test('it opens and closes image zoom modal', function () {
     $isUnlocked = $page->script("document.documentElement.style.overflow === ''");
     expect($isUnlocked)->toBeTrue();
 });
+
+test('does not load x or youtube embeds when post has no oembed elements', function () {
+    $body = <<<'HTML'
+    <h2>Heading</h2>
+    <p>Regular post without media embeds.</p>
+    HTML;
+
+    $post = Post::factory()->create(['body' => $body]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertNoJavaScriptErrors()
+        ->assertSee($post->title)
+        ->assertSee('目錄')
+        ->assertNotPresent('#twitter-wjs')
+        ->assertNotPresent('script[src*="platform.twitter.com"]')
+        ->assertNotPresent('iframe[src*="youtube.com"]')
+        ->assertNotPresent('iframe[src*="youtube-nocookie.com"]');
+
+    $result = $page->script(<<<'JS'
+        () => {
+            const resources = performance
+                .getEntriesByType('resource')
+                .map((entry) => entry.name)
+                .filter((name) => /platform\.twitter\.com|publish\.(twitter|x)\.com|\/api\/oembed\/twitter|youtube\.com|youtube-nocookie\.com/i.test(name));
+
+            return {
+                hasTwitterProcessor: typeof window.processTwitterOembeds === 'function',
+                hasYoutubeProcessor: typeof window.processYoutubeOembeds === 'function',
+                hasTwttrGlobal: typeof window.twttr !== 'undefined',
+                matchingResources: resources,
+            };
+        }
+    JS);
+
+    expect($result)->toMatchArray([
+        'hasTwitterProcessor' => true,
+        'hasYoutubeProcessor' => true,
+        'hasTwttrGlobal' => false,
+        'matchingResources' => [],
+    ]);
+});
+
+test('renders youtube oembed using youtube-nocookie iframe without loading x widgets', function () {
+    $body = <<<'HTML'
+    <figure class="media"><oembed url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"></oembed></figure>
+    <figure class="media"><oembed url="https://youtu.be/dQw4w9WgXcQ"></oembed></figure>
+    HTML;
+
+    $post = Post::factory()->create(['body' => $body]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertNoJavaScriptErrors()
+        ->assertSee($post->title)
+        ->assertPresent('figure.media iframe[src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"][loading="lazy"]')
+        ->assertNotPresent('iframe[src*="www.youtube.com"]')
+        ->assertNotPresent('#twitter-wjs');
+
+    $iframeCount = $page->script('document.querySelectorAll("figure.media iframe[src=\'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\']").length');
+    expect($iframeCount)->toBe(2);
+
+    $result = $page->script(<<<'JS'
+        () => {
+            const resources = performance
+                .getEntriesByType('resource')
+                .map((entry) => entry.name)
+                .filter((name) => /platform\.twitter\.com|\/api\/oembed\/twitter|youtube\.com\/oembed/i.test(name));
+
+            return {
+                hasTwttrGlobal: typeof window.twttr !== 'undefined',
+                matchingResources: resources,
+            };
+        }
+    JS);
+
+    expect($result)->toMatchArray([
+        'hasTwttrGlobal' => false,
+        'matchingResources' => [],
+    ]);
+});
+
+test('loads x widgets script when post contains an x oembed', function () {
+    $post = Post::factory()->create([
+        'body' => '<h2>Heading</h2><p>Post body</p>',
+    ]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertNoJavaScriptErrors()
+        ->assertSee($post->title)
+        ->assertSee('目錄')
+        ->assertNotPresent('#twitter-wjs');
+
+    $result = $page->script(<<<'JS'
+        (async () => {
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = async (input, init) => {
+                if (typeof input === 'string' && input === '/api/oembed/twitter') {
+                    return new Response(JSON.stringify({
+                        html: '<blockquote class="twitter-tweet" data-dnt="true"><p>Hello X</p></blockquote>',
+                    }), {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' },
+                    });
+                }
+
+                return originalFetch(input, init);
+            };
+
+            const postBody = document.querySelector('.rich-text');
+            const figure = document.createElement('figure');
+            figure.className = 'media';
+            const oembed = document.createElement('oembed');
+            oembed.setAttribute('url', 'https://x.com/TwitterDev/status/1603823063690199040');
+            figure.appendChild(oembed);
+            postBody.appendChild(figure);
+
+            await window.processTwitterOembeds(postBody);
+
+            const script = document.getElementById('twitter-wjs');
+
+            return {
+                scriptSrc: script?.getAttribute('src') ?? null,
+                processed: oembed.classList.contains('oembed-processed'),
+                hasTwttr: typeof window.twttr === 'object',
+            };
+        })()
+    JS);
+
+    expect($result)->toMatchArray([
+        'scriptSrc' => 'https://platform.twitter.com/widgets.js',
+        'processed' => true,
+        'hasTwttr' => true,
+    ]);
+
+    $page->assertNoJavaScriptErrors();
+});

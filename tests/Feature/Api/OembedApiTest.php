@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\postJson;
@@ -19,18 +20,26 @@ test('twitter\'s oembed api can be called', function () {
         'version' => '1.0',
     ];
 
-    Http::fake(['https://publish.twitter.com/oembed*' => Http::response($response)]);
+    Http::fake(['https://publish.x.com/oembed*' => Http::response($response)]);
 
     postJson('/api/oembed/twitter', [
-        'url' => 'https://twitter.com/TwitterDev/status/1603823063690199040',
+        'url' => 'https://x.com/TwitterDev/status/1603823063690199040',
         'theme' => 'dark',
     ])
         ->assertStatus(200)
         ->assertJson($response);
+
+    Http::assertSent(function (Request $request): bool {
+        return str_starts_with($request->url(), 'https://publish.x.com/oembed')
+            && $request['url'] === 'https://x.com/TwitterDev/status/1603823063690199040'
+            && $request['theme'] === 'dark'
+            && $request['omit_script'] === 'true'
+            && $request['dnt'] === 'true';
+    });
 });
 
 test('if the embedded twitter link is an invalid link, return the alternative html content', function () {
-    Http::fake(['https://publish.twitter.com/oembed*' => Http::response('Not Found', 404)]);
+    Http::fake(['https://publish.x.com/oembed*' => Http::response('Not Found', 404)]);
 
     postJson('/api/oembed/twitter', ['url' => 'https://twitter.com/TwitterDev/status/123456789', 'theme' => 'dark'])
         ->assertStatus(400)
