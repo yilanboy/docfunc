@@ -123,14 +123,14 @@ new class extends Component
 
             {{-- light / dark mode toggle --}}
             <button
-                class="group dark:focus-visible:ring-lividus-400/60 relative flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden dark:text-zinc-400 dark:hover:bg-zinc-700/60"
+                class="dark:focus-visible:ring-lividus-400/60 relative flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden dark:text-zinc-400 dark:hover:bg-zinc-700/60"
                 type="button"
                 aria-label="Toggle Dark Mode"
                 x-on:click="switchTheme"
             >
-                <x-icons.sun class="absolute size-5 translate-y-0 text-amber-500 opacity-100 transition-[transform,opacity] duration-300 ease-out group-hover:text-amber-600 dark:translate-y-8 dark:opacity-0" />
+                <x-icons.sun class="absolute size-5 translate-y-0 text-amber-400 transition-transform duration-500 dark:translate-y-9" />
 
-                <x-icons.moon-stars class="absolute size-5 -translate-y-8 text-amber-200 opacity-0 transition-[transform,opacity] duration-300 ease-out group-hover:text-amber-100 dark:translate-y-0 dark:opacity-100" />
+                <x-icons.moon-stars class="absolute size-5 -translate-y-9 text-[#f6f1d5] transition-transform duration-500 dark:translate-y-0" />
             </button>
 
             @guest
