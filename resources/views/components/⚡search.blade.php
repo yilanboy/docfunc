@@ -265,7 +265,7 @@ new class extends Component
                             <div x-cloak x-show="posts.length > 0">
                                 <div class="flex items-center justify-center font-medium">搜尋結果</div>
 
-                                <hr class="mx-4 my-2 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+                                <hr class="mx-4 my-2 h-[1px] border-0 bg-zinc-300 dark:bg-zinc-700" />
 
                                 <ul
                                     x-ref="resultList"
@@ -310,7 +310,7 @@ new class extends Component
                                 </div>
                             </div>
 
-                            <hr class="mx-4 my-2 h-0.5 border-0 bg-zinc-300 dark:bg-zinc-700" />
+                            <hr class="mx-4 my-2 h-[1px] border-0 bg-zinc-300 dark:bg-zinc-700" />
 
                             {{-- Algolia Logo --}}
                             <div class="flex w-full items-center justify-center">

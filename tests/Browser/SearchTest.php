@@ -99,7 +99,7 @@ test('search results show at most 5 items in height with spacing and remain scro
     expect($metrics['rowGap'])->toBeGreaterThan(0);
 });
 
-test('user can see search shortcut key', function () {
+test('user can see search shortcut key on Mac', function () {
     $page = visit(route('posts.index'))->on()->macbook16();
 
     $shortcut = $page->script(<<<'JS'
@@ -108,7 +108,18 @@ test('user can see search shortcut key', function () {
         JS);
 
     expect($shortcut)->toBe('"⌘ K"');
-});
+})->onlyOnMac();
+
+test('user can see search shortcut key on Windows and Linux', function () {
+    $page = visit(route('posts.index'))->on()->macbook16();
+
+    $shortcut = $page->script(<<<'JS'
+            let kbd = document.querySelector('.os-search-shortcut');
+            window.getComputedStyle(kbd, ':before').content;
+        JS);
+
+    expect($shortcut)->toBe('"⌘ K"');
+})->skipOnMac();
 
 test('search modal covers full viewport when opened', function () {
     $page = visit(route('posts.index'));
