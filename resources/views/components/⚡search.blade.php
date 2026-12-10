@@ -174,7 +174,7 @@ new class extends Component
     {{-- 搜尋按鈕 --}}
     <button
         id="search-button"
-        class="group hidden cursor-pointer items-center justify-between gap-2 rounded-lg bg-zinc-200 p-2 text-sm text-zinc-500 xl:flex dark:bg-zinc-600 dark:text-zinc-400"
+        class="group dark:focus-visible:ring-lividus-400/60 hidden h-8 cursor-pointer items-center gap-2 rounded-lg border border-zinc-300/80 bg-transparent px-2.5 text-zinc-500 transition-colors hover:border-zinc-300 hover:bg-zinc-200/35 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden xl:flex dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600/80 dark:hover:bg-zinc-700/35 dark:hover:text-zinc-50"
         type="button"
         aria-label="Search"
         x-on:click="openSearchBox"
@@ -182,11 +182,9 @@ new class extends Component
         x-on:keydown.window.prevent.ctrl.k="openSearchBox"
         x-on:keydown.window.escape="closeSearchBox"
     >
-        <x-icons.search class="size-4 transition duration-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-50" />
+        <x-icons.search class="size-4 shrink-0" />
 
-        <span class="transition duration-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-50">搜尋</span>
-
-        <kbd class="font-noto-sans os-search-shortcut inline-flex items-center rounded-sm bg-zinc-300 px-2 py-1 dark:bg-zinc-500 dark:text-zinc-200"></kbd>
+        <kbd class="font-jetbrains-mono os-search-shortcut text-xs font-medium text-zinc-400 transition-colors group-hover:text-zinc-600 dark:text-zinc-400 dark:group-hover:text-zinc-200"></kbd>
     </button>
 
     {{-- search modal --}}

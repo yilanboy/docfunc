@@ -109,3 +109,31 @@ test('user can see search shortcut key', function () {
 
     expect($shortcut)->toBe('"⌘ K"');
 });
+
+test('search modal covers full viewport when opened', function () {
+    $page = visit(route('posts.index'));
+
+    $page->click('#search-button')
+        ->assertVisible('#search-box')
+        ->assertNoJavaScriptErrors();
+
+    $metrics = $page->script(<<<'JS'
+        () => {
+            const dialog = document.querySelector('[role="dialog"]');
+            const rect = dialog?.getBoundingClientRect();
+
+            return rect
+                ? {
+                    width: rect.width,
+                    height: rect.height,
+                    innerWidth: window.innerWidth,
+                    innerHeight: window.innerHeight,
+                }
+                : null;
+        }
+    JS);
+
+    expect($metrics)->not->toBeNull();
+    expect($metrics['width'])->toBeGreaterThanOrEqual($metrics['innerWidth']);
+    expect($metrics['height'])->toBeGreaterThanOrEqual($metrics['innerHeight']);
+});
