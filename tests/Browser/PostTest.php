@@ -40,7 +40,8 @@ test('post outline stays within viewport and scrolls active heading into view wh
     $sections = [];
 
     for ($i = 1; $i <= 40; $i++) {
-        $sections[] = "<h2>Section {$i}</h2><p>Paragraph A for section {$i}.</p><p>Paragraph B for section {$i}.</p>";
+        $heading = $i === 2 ? 'Section 2 '.str_repeat('LongHeadingTitle', 8) : "Section {$i}";
+        $sections[] = "<h2>{$heading}</h2><p>Paragraph A for section {$i}.</p><p>Paragraph B for section {$i}.</p>";
     }
 
     $post = Post::factory()->create([
@@ -62,22 +63,32 @@ test('post outline stays within viewport and scrolls active heading into view wh
                 const list = outline?.querySelector('.post-outline-list');
                 if (outline && list && list.scrollHeight > list.clientHeight) {
                     const rect = outline.getBoundingClientRect();
+                    const leftCol = outline.parentElement?.parentElement;
+                    const rightCol = leftCol?.parentElement?.lastElementChild;
                     return resolve({
                         top: rect.top,
                         bottom: rect.bottom,
                         innerHeight: window.innerHeight,
                         scrollHeight: list.scrollHeight,
                         clientHeight: list.clientHeight,
+                        outlineWidth: rect.width,
+                        leftColWidth: leftCol?.getBoundingClientRect().width ?? 0,
+                        rightColWidth: rightCol?.getBoundingClientRect().width ?? 0,
                     });
                 }
                 if (Date.now() > deadline) {
                     const rect = outline?.getBoundingClientRect();
+                    const leftCol = outline?.parentElement?.parentElement;
+                    const rightCol = leftCol?.parentElement?.lastElementChild;
                     return resolve({
                         top: rect?.top ?? null,
                         bottom: rect?.bottom ?? null,
                         innerHeight: window.innerHeight,
                         scrollHeight: list?.scrollHeight ?? 0,
                         clientHeight: list?.clientHeight ?? 0,
+                        outlineWidth: rect?.width ?? 0,
+                        leftColWidth: leftCol?.getBoundingClientRect().width ?? 0,
+                        rightColWidth: rightCol?.getBoundingClientRect().width ?? 0,
                     });
                 }
                 requestAnimationFrame(check);
@@ -88,7 +99,9 @@ test('post outline stays within viewport and scrolls active heading into view wh
 
     expect($initial['top'])->toBeGreaterThanOrEqual(0)
         ->and($initial['bottom'])->toBeLessThanOrEqual($initial['innerHeight'])
-        ->and($initial['scrollHeight'])->toBeGreaterThan($initial['clientHeight']);
+        ->and($initial['scrollHeight'])->toBeGreaterThan($initial['clientHeight'])
+        ->and(abs($initial['leftColWidth'] - $initial['rightColWidth']))->toBeLessThanOrEqual(1)
+        ->and($initial['outlineWidth'])->toBeLessThanOrEqual($initial['leftColWidth'] + 1);
 
     $page->script('window.scrollTo(0, document.documentElement.scrollHeight)');
 

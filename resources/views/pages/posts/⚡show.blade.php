@@ -104,11 +104,11 @@ new class extends Component
 
         <div class="container mx-auto">
             <div class="flex items-stretch justify-center lg:space-x-4">
-                <div class="hidden xl:block xl:w-1/5">
+                <div class="hidden min-w-0 xl:block xl:w-1/5 xl:shrink-0">
                     {{-- content menu --}}
-                    <div class="sticky top-20 flex h-[calc(100dvh-10rem)] items-center">
+                    <div class="sticky top-20 flex h-[calc(100dvh-10rem)] flex-col justify-center">
                         <div
-                            class="flex max-h-full w-full flex-col"
+                            class="flex max-h-full w-full min-w-0 flex-col"
                             x-ref="postOutline"
                         ></div>
                     </div>
@@ -242,7 +242,7 @@ new class extends Component
                     />
                 </div>
 
-                <div class="hidden xl:block xl:w-1/5">
+                <div class="hidden min-w-0 xl:block xl:w-1/5 xl:shrink-0">
                     {{-- desktop side menu --}}
                     <livewire:posts.desktop-menu
                         :post-id="$post->id"
