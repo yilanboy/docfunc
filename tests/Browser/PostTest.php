@@ -36,6 +36,108 @@ test('user cannot see post outline, if there is no heading', function () {
     $page->assertDontSee('目錄');
 });
 
+test('post outline stays within viewport and scrolls active heading into view when headings overflow', function () {
+    $sections = [];
+
+    for ($i = 1; $i <= 40; $i++) {
+        $sections[] = "<h2>Section {$i}</h2><p>Paragraph A for section {$i}.</p><p>Paragraph B for section {$i}.</p>";
+    }
+
+    $post = Post::factory()->create([
+        'body' => implode("\n", $sections),
+    ]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertNoJavaScriptErrors()
+        ->assertSee('目錄')
+        ->assertSeeLink('Section 1')
+        ->assertSeeLink('Section 40');
+
+    $initial = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const deadline = Date.now() + 5000;
+            const check = () => {
+                const outline = document.querySelector('[x-ref="postOutline"]');
+                const list = outline?.querySelector('.post-outline-list');
+                if (outline && list && list.scrollHeight > list.clientHeight) {
+                    const rect = outline.getBoundingClientRect();
+                    return resolve({
+                        top: rect.top,
+                        bottom: rect.bottom,
+                        innerHeight: window.innerHeight,
+                        scrollHeight: list.scrollHeight,
+                        clientHeight: list.clientHeight,
+                    });
+                }
+                if (Date.now() > deadline) {
+                    const rect = outline?.getBoundingClientRect();
+                    return resolve({
+                        top: rect?.top ?? null,
+                        bottom: rect?.bottom ?? null,
+                        innerHeight: window.innerHeight,
+                        scrollHeight: list?.scrollHeight ?? 0,
+                        clientHeight: list?.clientHeight ?? 0,
+                    });
+                }
+                requestAnimationFrame(check);
+            };
+            check();
+        })
+    JS);
+
+    expect($initial['top'])->toBeGreaterThanOrEqual(0)
+        ->and($initial['bottom'])->toBeLessThanOrEqual($initial['innerHeight'])
+        ->and($initial['scrollHeight'])->toBeGreaterThan($initial['clientHeight']);
+
+    $page->script('window.scrollTo(0, document.documentElement.scrollHeight)');
+
+    $afterScroll = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const deadline = Date.now() + 5000;
+            const check = () => {
+                const list = document.querySelector('.post-outline-list');
+                const activeLink = list?.querySelector('a[aria-current="location"]');
+                if (list && activeLink && activeLink.textContent?.trim() === 'Section 40' && list.scrollTop > 0) {
+                    const containerRect = list.getBoundingClientRect();
+                    const linkRect = activeLink.getBoundingClientRect();
+                    if (linkRect.top >= containerRect.top && linkRect.bottom <= containerRect.bottom) {
+                        return resolve({
+                            activeText: activeLink.textContent?.trim() ?? null,
+                            scrollTop: list.scrollTop,
+                            linkVisible: true,
+                        });
+                    }
+                }
+                if (Date.now() > deadline) {
+                    const containerRect = list?.getBoundingClientRect();
+                    const linkRect = activeLink?.getBoundingClientRect();
+                    return resolve({
+                        activeText: activeLink?.textContent?.trim() ?? null,
+                        scrollTop: list?.scrollTop ?? 0,
+                        linkVisible: Boolean(
+                            containerRect &&
+                            linkRect &&
+                            linkRect.top >= containerRect.top &&
+                            linkRect.bottom <= containerRect.bottom
+                        ),
+                    });
+                }
+                requestAnimationFrame(check);
+            };
+            check();
+        })
+    JS);
+
+    expect($afterScroll)->toMatchArray([
+        'activeText' => 'Section 40',
+        'linkVisible' => true,
+    ])
+        ->and($afterScroll['scrollTop'])->toBeGreaterThan(0);
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('right scroll indicator appears when a code block overflows horizontally', function () {
     // a monospace line >150 chars is wider than the 768px center column
     $longLine = str_repeat('echo("aaaaaaaaaaaaaaaa"); ', 12);

@@ -368,3 +368,8 @@ html {
 ::view-transition-new(livewire-navigate) {
     animation: navigate-in 200ms ease-out both;
 }
+
+/* post outline */
+.post-outline-list {
+    scrollbar-width: thin;
+}

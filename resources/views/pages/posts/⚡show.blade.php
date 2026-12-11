@@ -106,10 +106,12 @@ new class extends Component
             <div class="flex items-stretch justify-center lg:space-x-4">
                 <div class="hidden xl:block xl:w-1/5">
                     {{-- content menu --}}
-                    <div
-                        class="sticky top-1/2 flex max-h-[calc(100vh-8rem)] -translate-y-1/2 flex-col overflow-y-auto pr-2"
-                        x-ref="postOutline"
-                    ></div>
+                    <div class="sticky top-20 flex h-[calc(100dvh-10rem)] items-center">
+                        <div
+                            class="flex max-h-full w-full flex-col"
+                            x-ref="postOutline"
+                        ></div>
+                    </div>
                 </div>
 
                 <div class="flex w-full max-w-3xl flex-col items-center justify-start px-4 pb-12 xl:px-0">

@@ -26,17 +26,23 @@ const INACTIVE_LINK_CLASSES = [
 function renderPostOutline(
     postOutline: HTMLElement,
     headings: NodeListOf<HTMLHeadingElement>,
-): void {
+): HTMLElement {
     postOutline.innerHTML = "";
 
     const header = document.createElement("div");
-    header.className = "mb-3 text-xs font-semibold tracking-wider text-zinc-500 dark:text-zinc-400";
+    header.className =
+        "mb-3 shrink-0 text-xs font-semibold tracking-wider text-zinc-500 dark:text-zinc-400";
     header.setAttribute("role", "heading");
     header.setAttribute("aria-level", "2");
     header.textContent = "目錄";
 
+    const listContainer = document.createElement("div");
+    listContainer.className =
+        "post-outline-list relative min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2";
+
     const list = document.createElement("div");
-    list.className = "flex flex-col border-l border-zinc-300/80 dark:border-zinc-700";
+    list.className =
+        "flex flex-col border-l border-zinc-300/80 dark:border-zinc-700";
 
     headings.forEach((heading: HTMLHeadingElement): void => {
         const label = heading.textContent?.trim() ?? "";
@@ -54,10 +60,42 @@ function renderPostOutline(
         list.appendChild(link);
     });
 
+    listContainer.appendChild(list);
     postOutline.appendChild(header);
-    postOutline.appendChild(list);
+    postOutline.appendChild(listContainer);
     postOutline.setAttribute("aria-label", "Table of contents");
     postOutline.setAttribute("role", "navigation");
+
+    return listContainer;
+}
+
+function scrollActiveLinkIntoView(
+    listContainer: HTMLElement,
+    activeLink: HTMLElement,
+): void {
+    if (
+        listContainer.scrollHeight <= listContainer.clientHeight ||
+        listContainer.matches(":hover")
+    ) {
+        return;
+    }
+
+    const top = activeLink.offsetTop;
+    const bottom = top + activeLink.offsetHeight;
+    const visibleTop = listContainer.scrollTop;
+    const visibleBottom = visibleTop + listContainer.clientHeight;
+
+    if (top >= visibleTop && bottom <= visibleBottom) {
+        return;
+    }
+
+    listContainer.scrollTo({
+        top: Math.max(
+            0,
+            top - listContainer.clientHeight / 2 + activeLink.offsetHeight / 2,
+        ),
+        behavior: "smooth",
+    });
 }
 
 function setupOutlineNavigation(container: HTMLElement): void {
@@ -86,11 +124,14 @@ function setupOutlineNavigation(container: HTMLElement): void {
 
 function setupScrollSpy(
     postOutline: HTMLElement,
+    listContainer: HTMLElement,
     postBody: HTMLElement,
     headings: NodeListOf<HTMLHeadingElement>,
 ): void {
     const outlineLinks: NodeListOf<HTMLAnchorElement> =
         postOutline.querySelectorAll("a");
+
+    let currentActiveId: string | null = null;
 
     const clearActiveLinks = () => {
         outlineLinks.forEach((link) => {
@@ -105,7 +146,10 @@ function setupScrollSpy(
 
         // If user hasn't scrolled down to post yet or scrolled past the article
         if (postRect.top > window.innerHeight * 0.5 || postRect.bottom < 50) {
-            clearActiveLinks();
+            if (currentActiveId !== null) {
+                clearActiveLinks();
+                currentActiveId = null;
+            }
             return;
         }
 
@@ -134,6 +178,13 @@ function setupScrollSpy(
             }
         }
 
+        const nextActiveId = activeHeading ? activeHeading.id : null;
+
+        if (nextActiveId === currentActiveId) {
+            return;
+        }
+
+        currentActiveId = nextActiveId;
         clearActiveLinks();
 
         if (activeHeading) {
@@ -144,6 +195,7 @@ function setupScrollSpy(
                 activeLink.classList.remove(...INACTIVE_LINK_CLASSES);
                 activeLink.classList.add(...ACTIVE_LINK_CLASSES);
                 activeLink.setAttribute("aria-current", "location");
+                scrollActiveLinkIntoView(listContainer, activeLink);
             }
         }
     };
@@ -193,7 +245,7 @@ window.setupPostOutline = function (
         heading.setAttribute("tabindex", "-1");
     });
 
-    renderPostOutline(postOutline, headings);
+    const listContainer = renderPostOutline(postOutline, headings);
     setupOutlineNavigation(postOutline);
-    setupScrollSpy(postOutline, postBody, headings);
+    setupScrollSpy(postOutline, listContainer, postBody, headings);
 };
