@@ -110,16 +110,27 @@ test('user can see search shortcut key on Mac', function () {
     expect($shortcut)->toBe('"⌘ K"');
 })->onlyOnMac();
 
-test('user can see search shortcut key on Windows and Linux', function () {
-    $page = visit(route('posts.index'))->on()->macbook16();
+test('user can see search shortcut key on Windows', function () {
+    $page = visit(route('posts.index'));
 
     $shortcut = $page->script(<<<'JS'
             let kbd = document.querySelector('.os-search-shortcut');
             window.getComputedStyle(kbd, ':before').content;
         JS);
 
-    expect($shortcut)->toBe('"⌘ K"');
-})->skipOnMac();
+    expect($shortcut)->toBe('"Ctrl K"');
+})->onlyOnWindows();
+
+test('user can see search shortcut key on Linux', function () {
+    $page = visit(route('posts.index'));
+
+    $shortcut = $page->script(<<<'JS'
+            let kbd = document.querySelector('.os-search-shortcut');
+            window.getComputedStyle(kbd, ':before').content;
+        JS);
+
+    expect($shortcut)->toBe('"Ctrl K"');
+})->onlyOnLinux();
 
 test('search modal covers full viewport when opened', function () {
     $page = visit(route('posts.index'));
