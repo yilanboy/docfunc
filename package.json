@@ -16,7 +16,7 @@
         "ckeditor5": "^49.3.2",
         "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2.2",
-        "mermaid": "^12.4.1",
+        "mermaid": "^13.0.0",
         "playwright": "^1.66.1",
         "prettier": "^3.10.3",
         "prettier-plugin-blade": "^3.3.3",
@@ -29,7 +29,7 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.6",
-        "@rollup/rollup-linux-x64-gnu": "^4.71.0",
+        "@rollup/rollup-linux-x64-gnu": "^5.2.1",
         "@tailwindcss/oxide-linux-x64-gnu": "^4.3.5",
         "lightningcss-linux-x64-gnu": "^1.33.0"
     },
