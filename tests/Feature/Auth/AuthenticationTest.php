@@ -81,6 +81,8 @@ test('a logged-in user can log out', function () {
 });
 
 test('users cannot log in if they have a passkey', function () {
+    Event::fake([Illuminate\Auth\Events\Login::class]);
+
     $user = User::factory()->create([
         'password' => bcrypt('correctPassword101'),
     ]);
@@ -93,6 +95,25 @@ test('users cannot log in if they have a passkey', function () {
         ->set('password', 'correctPassword101')
         ->call('login')
         ->assertSeeText('您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
+
+    Event::assertNotDispatched(Illuminate\Auth\Events\Login::class);
+    $this->assertGuest();
+});
+
+test('wrong password for passkey user returns generic auth failed message', function () {
+    $user = User::factory()->create([
+        'password' => bcrypt('correctPassword101'),
+    ]);
+
+    Passkey::factory()
+        ->create(['owner_id' => $user->id]);
+
+    Livewire::test('pages::auth.login')
+        ->set('email', $user->email)
+        ->set('password', 'wrongPassword101')
+        ->call('login')
+        ->assertHasErrors(['email' => __('auth.failed')])
+        ->assertDontSeeText('您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
 
     $this->assertGuest();
 });

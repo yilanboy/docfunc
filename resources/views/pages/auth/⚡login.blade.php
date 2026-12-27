@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\AuthenticateWithPasskeyAction;
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -39,21 +40,30 @@ new class extends Component
 
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
+        $hasPasskey = false;
+
+        $authenticated = Auth::attemptWhen(
+            ['email' => $this->email, 'password' => $this->password],
+            function (User $user) use (&$hasPasskey): bool {
+                $hasPasskey = $user->passkeys()->exists();
+
+                return ! $hasPasskey;
+            },
+            $this->remember,
+        );
+
+        if (! $authenticated) {
             RateLimiter::hit($this->throttleKey());
+
+            if ($hasPasskey) {
+                session()->flash('status', '您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
+
+                return;
+            }
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
-        }
-
-        // If the user has PassKeys, he won't be able to log in using just the password
-        if (Auth::user()->passkeys()->exists()) {
-            session()->flash('status', '您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
-
-            Auth::logout();
-
-            return;
         }
 
         RateLimiter::clear($this->throttleKey());
@@ -192,6 +202,27 @@ new class extends Component
                 {{-- 驗證錯誤訊息 --}}
                 <x-auth-validation-errors class="mb-6" :errors="$errors" />
 
+                {{-- Passkey login --}}
+                <div>
+                    <button
+                        class="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-zinc-50 px-4 py-2 text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset hover:bg-zinc-100 focus-visible:ring-transparent active:bg-zinc-50 dark:bg-zinc-800 dark:text-zinc-50 dark:ring-zinc-700 dark:hover:bg-zinc-700 dark:active:bg-zinc-800"
+                        type="button"
+                        x-on:click="loginWithPasskey"
+                    >
+                        <x-icons.fingerprint class="size-5" />
+                        <span>使用密碼金鑰</span>
+                    </button>
+                </div>
+
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                        <div class="w-full border-t border-zinc-200 dark:border-zinc-500"></div>
+                    </div>
+                    <div class="relative flex justify-center text-base font-medium">
+                        <span class="bg-zinc-50 px-6 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-50">或者</span>
+                    </div>
+                </div>
+
                 <form id="login" wire:submit="login">
                     {{-- 信箱 --}}
                     <x-floating-label-input
@@ -229,27 +260,6 @@ new class extends Component
 
                     <x-button class="mt-6 w-full">登入</x-button>
                 </form>
-
-                {{-- Passkey login --}}
-                <div class="relative mt-6">
-                    <div class="absolute inset-0 flex items-center" aria-hidden="true">
-                        <div class="w-full border-t border-zinc-200 dark:border-zinc-500"></div>
-                    </div>
-                    <div class="relative flex justify-center text-base font-medium">
-                        <span class="bg-zinc-50 px-6 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-50">或者</span>
-                    </div>
-                </div>
-
-                <div class="mt-6">
-                    <button
-                        class="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-zinc-50 px-4 py-2 text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset hover:bg-zinc-100 focus-visible:ring-transparent active:bg-zinc-50 dark:bg-zinc-800 dark:text-zinc-50 dark:ring-zinc-700 dark:hover:bg-zinc-700 dark:active:bg-zinc-800"
-                        type="button"
-                        x-on:click="loginWithPasskey"
-                    >
-                        <x-icons.fingerprint class="size-5" />
-                        <span>使用密碼金鑰</span>
-                    </button>
-                </div>
             </x-card>
         </div>
     </div>
