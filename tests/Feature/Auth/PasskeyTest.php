@@ -64,6 +64,51 @@ test('passkey can be registered', function () {
     Mail::assertQueued(CreatePasskeyMail::class);
 });
 
+test('passkey settings page displays detected authenticator name from aaguid', function (string $aaguid, string $expectedName) {
+    $user = loginAsUser();
+    Passkey::factory()->create([
+        'owner_id' => $user->id,
+        'name'     => 'My Key',
+        'data'     => [
+            'transports' => ['internal', 'hybrid'],
+            'aaguid'     => $aaguid,
+        ],
+    ]);
+
+    Livewire::test('pages::settings.users.passkeys.edit', ['id' => $user->id])
+        ->assertSee($expectedName)
+        ->assertDontSee('INTERNAL / HYBRID');
+})->with([
+    'known lowercase' => ['d548826e-79b4-db40-a3d8-11116f7e8349', 'Bitwarden'],
+    'known uppercase' => ['FBFC3007-154E-4ECC-8C0B-6E020557D7BD', 'Apple Passwords'],
+]);
+
+test('passkey settings page omits transports when aaguid is unknown', function () {
+    $user = loginAsUser();
+    Passkey::factory()->create([
+        'owner_id' => $user->id,
+        'name'     => 'My Key',
+        'data'     => [
+            'transports' => ['internal', 'hybrid'],
+            'aaguid'     => '00000000-0000-0000-0000-000000000000',
+        ],
+    ]);
+
+    Livewire::test('pages::settings.users.passkeys.edit', ['id' => $user->id])
+        ->assertDontSee('INTERNAL / HYBRID');
+});
+
+test('passkey authenticator name returns null when aaguid is missing, zero, or unknown', function (array $data) {
+    $passkey = Passkey::factory()->make(['data' => $data]);
+
+    expect($passkey->authenticator_name)->toBeNull();
+})->with([
+    'missing'  => [['transports' => ['internal']]],
+    'all zero' => [['transports' => ['internal'], 'aaguid' => '00000000-0000-0000-0000-000000000000']],
+    'unknown'  => [['transports' => ['internal'], 'aaguid' => '11111111-2222-3333-4444-555555555555']],
+    'non-str'  => [['transports' => ['internal'], 'aaguid' => 123]],
+]);
+
 test('users can delete their own passkey', function () {
     $user = loginAsUser();
     $passkey = Passkey::factory()->create(['owner_id' => $user->id]);

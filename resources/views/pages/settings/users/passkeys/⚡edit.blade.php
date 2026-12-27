@@ -227,9 +227,11 @@ new class extends Component
                                         </div>
 
                                         <div class="flex shrink-0 items-center gap-4">
-                                            <span class="font-jetbrains-mono hidden text-sm text-zinc-500 sm:inline dark:text-zinc-400">
-                                                {{ strtoupper(implode(' / ', $passkey->data['transports'])) }}
-                                            </span>
+                                            @if ($passkey->authenticator_name)
+                                                <span class="hidden text-sm text-zinc-500 sm:inline dark:text-zinc-400">
+                                                    {{ $passkey->authenticator_name }}
+                                                </span>
+                                            @endif
 
                                             <button
                                                 class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-red-100 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/60 dark:hover:text-red-300"
