@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { HTMLTextareaAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLTextareaAttributes {
         value?: string;
@@ -16,7 +17,7 @@
     }: Props = $props();
 </script>
 
-<div class={`relative ${className}`}>
+<div class={cn('relative', className)}>
     <textarea
         {id}
         {placeholder}

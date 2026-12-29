@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { cn } from '@/lib/utils';
+
     interface Props {
         bodyEl: HTMLElement | undefined;
         postId: number;
@@ -194,15 +196,15 @@
                             ? 'location'
                             : undefined}
                         onclick={(event) => handleLinkClick(event, item.id)}
-                        class={`-ml-px block truncate border-l-2 py-1.5 leading-snug transition-colors duration-150 ${
+                        class={cn(
+                            '-ml-px block truncate border-l-2 py-1.5 leading-snug transition-colors duration-150',
                             item.level === 3
                                 ? 'pl-6 text-[0.8125rem]'
-                                : 'pl-3 text-sm'
-                        } ${
+                                : 'pl-3 text-sm',
                             activeId === item.id
                                 ? 'dark:border-lividus-400 dark:text-lividus-300 border-emerald-500 font-medium text-emerald-700'
-                                : 'border-transparent text-zinc-500 hover:border-zinc-400 hover:text-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-100'
-                        }`}
+                                : 'border-transparent text-zinc-500 hover:border-zinc-400 hover:text-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-100',
+                        )}
                     >
                         {item.label}
                     </a>

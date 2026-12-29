@@ -24,6 +24,7 @@
         "@types/yaireo__tagify": "^4.27.0",
         "@yaireo/tagify": "^4.39.0",
         "ckeditor5": "^49.3.2",
+        "cn": "^0.5.2",
         "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2.2",
         "mermaid": "^12.4.1",

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { HTMLInputAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLInputAttributes {
         checked?: boolean;
@@ -18,7 +19,10 @@
 </script>
 
 <label
-    class={`flex cursor-pointer items-center space-x-4 select-none ${className}`}
+    class={cn(
+        'flex cursor-pointer items-center space-x-4 select-none',
+        className,
+    )}
     for={id}
 >
     <div class="relative flex">

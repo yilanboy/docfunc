@@ -77,6 +77,7 @@ export default defineConfig({
             'resources/js/wayfinder/**',
         ],
         sortTailwindcss: {
+            functions: ['cn'],
             entryPoint: 'resources/css/app.css',
         },
     },

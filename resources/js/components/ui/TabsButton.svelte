@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { HTMLButtonAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLButtonAttributes {
         active?: boolean;
@@ -25,7 +26,11 @@
 <button
     {type}
     data-tab-active={active ? 'true' : undefined}
-    class={`relative z-20 inline-flex cursor-pointer items-center justify-center gap-2 rounded-[calc(var(--radius-xl)-(--spacing(1)))] px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${stateClass} ${className}`}
+    class={cn(
+        'relative z-20 inline-flex cursor-pointer items-center justify-center gap-2 rounded-[calc(var(--radius-xl)-(--spacing(1)))] px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+        stateClass,
+        className,
+    )}
     {...rest}
 >
     {@render children?.()}

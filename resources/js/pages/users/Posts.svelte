@@ -9,6 +9,7 @@
     import { FileText } from '@lucide/svelte';
     import Card from '@/components/ui/Card.svelte';
     import GroupPostsByYear from '@/components/users/GroupPostsByYear.svelte';
+    import { cn } from '@/lib/utils';
     import type { UserPostsYearGroup } from '@/types';
 
     interface Props {
@@ -55,21 +56,23 @@
                     role="tab"
                     aria-selected={group.year === activeGroup.year}
                     onclick={() => selectYear(group.year)}
-                    class={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-1.5 text-base font-medium transition-colors ${
+                    class={cn(
+                        'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-1.5 text-base font-medium transition-colors',
                         group.year === activeGroup.year
                             ? 'dark:border-lividus-600 dark:bg-lividus-600 border-emerald-600 bg-emerald-600 text-white dark:text-zinc-50'
-                            : 'dark:hover:border-lividus-500 border-zinc-200/90 bg-white/80 text-zinc-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:text-zinc-100'
-                    }`}
+                            : 'dark:hover:border-lividus-500 border-zinc-200/90 bg-white/80 text-zinc-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:text-zinc-100',
+                    )}
                 >
                     <span class="font-jetbrains-mono tabular-nums">
                         {group.year}
                     </span>
                     <span
-                        class={`font-jetbrains-mono rounded-full px-2 py-0.5 text-sm leading-none tabular-nums ${
+                        class={cn(
+                            'font-jetbrains-mono rounded-full px-2 py-0.5 text-sm leading-none tabular-nums',
                             group.year === activeGroup.year
                                 ? 'bg-white/20 text-white'
-                                : 'bg-zinc-200/80 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300'
-                        }`}
+                                : 'bg-zinc-200/80 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300',
+                        )}
                     >
                         {group.posts.length}
                     </span>

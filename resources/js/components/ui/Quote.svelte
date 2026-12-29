@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { HTMLAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLAttributes<HTMLDivElement> {
         variant?: 'danger' | 'success';
@@ -22,7 +23,11 @@
 </script>
 
 <div
-    class={`relative ml-4 rounded-md border-none px-4 py-2 before:absolute before:top-0 before:-left-4 before:h-full before:w-1.5 before:rounded-sm before:contain-none ${variantClasses[variant]} ${className}`}
+    class={cn(
+        'relative ml-4 rounded-md border-none px-4 py-2 before:absolute before:top-0 before:-left-4 before:h-full before:w-1.5 before:rounded-sm before:contain-none',
+        variantClasses[variant],
+        className,
+    )}
     {...rest}
 >
     {@render children?.()}

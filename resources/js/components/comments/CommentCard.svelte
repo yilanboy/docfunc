@@ -4,6 +4,7 @@
     import type { Attachment } from 'svelte/attachments';
     import { getCommentsContext } from '@/components/comments/commentStore.svelte';
     import Card from '@/components/ui/Card.svelte';
+    import { cn } from '@/lib/utils';
     import type { AppPageProps, CommentItem } from '@/types';
 
     interface Props {
@@ -51,7 +52,7 @@
     };
 </script>
 
-<Card class={`mt-4 p-5 ${className}`} data-test-id="comments.card">
+<Card class={cn('mt-4 p-5', className)} data-test-id="comments.card">
     <div class="flex flex-col">
         <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">

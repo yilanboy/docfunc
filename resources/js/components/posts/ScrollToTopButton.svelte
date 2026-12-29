@@ -1,6 +1,7 @@
 <script lang="ts">
     import { ArrowUp } from '@lucide/svelte';
     import { onMount } from 'svelte';
+    import { cn } from '@/lib/utils';
 
     let visible = $state(false);
     let dockedToFooter = $state(false);
@@ -38,9 +39,11 @@
 </script>
 
 <button
-    class={`dark:bg-lividus-600 right-7 z-10 hidden h-16 w-16 cursor-pointer rounded-full bg-emerald-500 text-zinc-50 transition duration-150 ease-in hover:scale-110 ${
-        dockedToFooter ? 'absolute bottom-1' : 'fixed bottom-7'
-    } ${visible ? 'xl:flex' : ''}`}
+    class={cn(
+        'dark:bg-lividus-600 right-7 z-10 hidden h-16 w-16 cursor-pointer rounded-full bg-emerald-500 text-zinc-50 transition duration-150 ease-in hover:scale-110',
+        dockedToFooter ? 'absolute bottom-1' : 'fixed bottom-7',
+        visible && 'xl:flex',
+    )}
     id="scroll-to-top-btn"
     type="button"
     title="Go to top"

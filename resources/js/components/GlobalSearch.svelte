@@ -5,6 +5,7 @@
     import type { Attachment } from 'svelte/attachments';
     import SearchPostsController from '@/actions/App/Http/Controllers/Api/SearchPostsController';
     import Card from '@/components/ui/Card.svelte';
+    import { cn } from '@/lib/utils';
     import type { SearchPostResult } from '@/types';
 
     const searchHttp = useHttp<{ q: string }, SearchPostResult[]>({ q: '' });
@@ -311,12 +312,13 @@
                                             {#each posts as post, index (post.id)}
                                                 <li class="shrink-0">
                                                     <a
-                                                        class={`flex items-start rounded-md p-2 text-left transition duration-150 ${
+                                                        class={cn(
+                                                            'flex items-start rounded-md p-2 text-left transition duration-150',
                                                             selectedIndex ===
-                                                            index
+                                                                index
                                                                 ? 'bg-zinc-200 dark:bg-zinc-600'
-                                                                : 'hover:bg-zinc-200 dark:text-zinc-50 dark:hover:bg-zinc-600'
-                                                        }`}
+                                                                : 'hover:bg-zinc-200 dark:text-zinc-50 dark:hover:bg-zinc-600',
+                                                        )}
                                                         href={post.link_with_slug}
                                                         onclick={(event) =>
                                                             handleResultClick(

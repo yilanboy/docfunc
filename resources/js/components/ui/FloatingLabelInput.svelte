@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { HTMLInputAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLInputAttributes {
         value?: string;
@@ -16,7 +17,7 @@
     }: Props = $props();
 </script>
 
-<div class={`relative ${className}`}>
+<div class={cn('relative', className)}>
     <input
         {id}
         {placeholder}

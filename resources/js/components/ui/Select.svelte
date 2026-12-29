@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { HTMLSelectAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLSelectAttributes {
         value?: string | number;
@@ -26,7 +27,10 @@
         <select
             {id}
             bind:value
-            class={`dark:focus:outline-lividus-500 col-start-1 row-start-1 h-12 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-4 text-lg text-zinc-900 outline-1 -outline-offset-1 outline-zinc-300 focus:outline-2 focus:-outline-offset-2 focus:outline-emerald-500 dark:bg-zinc-700 dark:text-zinc-50 dark:outline-zinc-600 ${className}`}
+            class={cn(
+                'dark:focus:outline-lividus-500 col-start-1 row-start-1 h-12 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-4 text-lg text-zinc-900 outline-1 -outline-offset-1 outline-zinc-300 focus:outline-2 focus:-outline-offset-2 focus:outline-emerald-500 dark:bg-zinc-700 dark:text-zinc-50 dark:outline-zinc-600',
+                className,
+            )}
             {...rest}
         >
             {@render children?.()}

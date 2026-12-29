@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
+    import { cn } from '@/lib/utils';
 
     interface Props {
         href: string;
@@ -40,7 +41,11 @@
     aria-current={active ? 'page' : undefined}
     data-tab-active={isHighlighted ? 'true' : undefined}
     {onclick}
-    class={`relative z-20 inline-flex items-center justify-center gap-2 rounded-[calc(var(--radius-xl)-(--spacing(1)))] px-2 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-3 ${stateClass} ${className}`}
+    class={cn(
+        'relative z-20 inline-flex items-center justify-center gap-2 rounded-[calc(var(--radius-xl)-(--spacing(1)))] px-2 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-3',
+        stateClass,
+        className,
+    )}
 >
     {@render children?.()}
 </Link>

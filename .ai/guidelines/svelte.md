@@ -12,4 +12,4 @@
     - Render category icons through `resources/js/components/CategoryIcon.svelte` with explicit mapping (never `{@html}`).
     - Use `svelte-sonner` via `resources/js/lib/flashToast.ts` for toast notifications.
 - **File Naming**: Keep directories lowercase and `.svelte` filenames PascalCase (e.g., `resources/js/pages/posts/Index.svelte`, `resources/js/components/posts/PostList.svelte`).
-- **No Unapproved UI Libraries**: Keep components lightweight and styled directly with Tailwind CSS; do not install `shadcn-svelte`, `bits-ui`, `tw-animate-css`, or `cn`.
+- **No Unapproved UI Libraries**: Keep components lightweight and styled directly with Tailwind CSS (using `cn` via `@/lib/utils` for class merging); do not install `shadcn-svelte`, `bits-ui`, or `tw-animate-css`.

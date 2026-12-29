@@ -16,6 +16,7 @@
     import Button from '@/components/ui/Button.svelte';
     import Card from '@/components/ui/Card.svelte';
     import { showToast } from '@/lib/flashToast';
+    import { cn } from '@/lib/utils';
     import type { UserPasskeyItem } from '@/types';
 
     interface Props {
@@ -135,7 +136,7 @@
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <input
                     id="name"
-                    class={`${inputClass} flex-1`}
+                    class={cn(inputClass, 'flex-1')}
                     type="text"
                     placeholder="例如：MacBook Pro Touch ID"
                     bind:value={name}

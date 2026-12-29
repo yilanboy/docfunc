@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy, type Snippet } from 'svelte';
+    import { cn } from '@/lib/utils';
 
     type TooltipPosition = 'top' | 'left' | 'bottom' | 'right';
 
@@ -74,10 +75,13 @@
     });
 </script>
 
-<div class={`relative h-fit w-fit ${className}`}>
+<div class={cn('relative h-fit w-fit', className)}>
     {#if visible}
         <div
-            class={`absolute w-auto text-sm ${positionClasses[tooltipPosition]}`}
+            class={cn(
+                'absolute w-auto text-sm',
+                positionClasses[tooltipPosition],
+            )}
             role="tooltip"
         >
             <div
@@ -87,10 +91,16 @@
                     {displayedText}
                 </p>
                 <div
-                    class={`absolute inline-flex items-center justify-center overflow-hidden ${arrowPositionClasses[tooltipPosition]}`}
+                    class={cn(
+                        'absolute inline-flex items-center justify-center overflow-hidden',
+                        arrowPositionClasses[tooltipPosition],
+                    )}
                 >
                     <div
-                        class={`dark:bg-lividus-600/90 h-1.5 w-1.5 transform bg-emerald-500/90 ${arrowAngleClasses[tooltipPosition]}`}
+                        class={cn(
+                            'dark:bg-lividus-600/90 h-1.5 w-1.5 transform bg-emerald-500/90',
+                            arrowAngleClasses[tooltipPosition],
+                        )}
                     ></div>
                 </div>
             </div>

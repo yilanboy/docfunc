@@ -20,6 +20,7 @@
     import DropdownMenu from '@/components/ui/DropdownMenu.svelte';
     import SkewUnderlineLink from '@/components/ui/SkewUnderlineLink.svelte';
     import { toggleTheme } from '@/lib/theme.svelte';
+    import { cn } from '@/lib/utils';
     import type { AppPageProps } from '@/types';
 
     const props = $derived(page.props as unknown as AppPageProps);
@@ -297,11 +298,12 @@
                 href="/posts"
                 aria-current={isSelected('/posts') ? 'page' : undefined}
                 onclick={() => (mobileMenuOpen = false)}
-                class={`flex items-center rounded-md px-3 py-2 font-medium ${
+                class={cn(
+                    'flex items-center rounded-md px-3 py-2 font-medium',
                     isSelected('/posts')
                         ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-50'
-                        : 'text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-50'
-                }`}
+                        : 'text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-50',
+                )}
             >
                 <House class="size-4" aria-hidden="true" />
                 <span class="ml-2">全部文章</span>
@@ -314,11 +316,12 @@
                         ? 'page'
                         : undefined}
                     onclick={() => (mobileMenuOpen = false)}
-                    class={`flex items-center rounded-md px-3 py-2 font-medium ${
+                    class={cn(
+                        'flex items-center rounded-md px-3 py-2 font-medium',
                         isSelected(category.link_with_name)
                             ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-50'
-                            : 'text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-50'
-                    }`}
+                            : 'text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-50',
+                    )}
                 >
                     <CategoryIcon name={category.icon} class="size-4" />
                     <span class="ml-2">{category.name}</span>

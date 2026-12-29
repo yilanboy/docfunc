@@ -3,6 +3,7 @@
     import type { Attachment } from 'svelte/attachments';
     import type { HTMLAttributes } from 'svelte/elements';
     import TabsMarker from '@/components/ui/TabsMarker.svelte';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLAttributes<HTMLElement> {
         cols?: 2 | 3 | 4;
@@ -103,7 +104,11 @@
 
 <nav
     {@attach attachNav}
-    class={`relative z-0 inline-grid w-full select-none ${colsMap[cols]} items-center justify-center gap-1 rounded-xl bg-zinc-300/50 p-1 text-zinc-500 dark:bg-zinc-500/30 dark:text-zinc-50 ${className}`}
+    class={cn(
+        'relative z-0 inline-grid w-full items-center justify-center gap-1 rounded-xl bg-zinc-300/50 p-1 text-zinc-500 select-none dark:bg-zinc-500/30 dark:text-zinc-50',
+        colsMap[cols],
+        className,
+    )}
     {...rest}
 >
     {@render children?.()}

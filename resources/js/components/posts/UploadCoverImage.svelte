@@ -1,6 +1,7 @@
 <script lang="ts">
     import { useHttp } from '@inertiajs/svelte';
     import { CircleX, LoaderCircle, Upload } from '@lucide/svelte';
+    import { cn } from '@/lib/utils';
 
     interface Props {
         imageUrl?: string | null;
@@ -101,11 +102,12 @@
         </div>
     {:else}
         <div
-            class={`relative flex cursor-pointer flex-col items-center rounded-lg border-2 border-dashed bg-transparent px-4 py-6 tracking-wide transition-all duration-300 hover:border-emerald-600 hover:text-emerald-600 dark:hover:border-indigo-300 dark:hover:text-indigo-300 ${
+            class={cn(
+                'relative flex cursor-pointer flex-col items-center rounded-lg border-2 border-dashed bg-transparent px-4 py-6 tracking-wide transition-all duration-300 hover:border-emerald-600 hover:text-emerald-600 dark:hover:border-indigo-300 dark:hover:text-indigo-300',
                 isDragging
                     ? 'border-emerald-600 text-emerald-600 dark:border-indigo-300 dark:text-indigo-300'
-                    : 'border-emerald-500 text-emerald-500 dark:border-indigo-400 dark:text-indigo-400'
-            }`}
+                    : 'border-emerald-500 text-emerald-500 dark:border-indigo-400 dark:text-indigo-400',
+            )}
         >
             <input
                 class="absolute inset-0 z-50 m-0 h-full w-full cursor-pointer p-0 opacity-0 outline-hidden"

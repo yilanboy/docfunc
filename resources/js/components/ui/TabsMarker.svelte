@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { cn } from '@/lib/utils';
+
     interface Props {
         left: number;
         top: number;
@@ -13,13 +15,12 @@
 
 <div
     aria-hidden="true"
-    class={`pointer-events-none absolute top-0 left-0 z-10 ${
-        visible ? 'opacity-100' : 'opacity-0'
-    } ${
-        animated
-            ? 'transition-[transform,width,height] duration-300 ease-out motion-reduce:transition-none'
-            : ''
-    }`}
+    class={cn(
+        'pointer-events-none absolute top-0 left-0 z-10',
+        visible ? 'opacity-100' : 'opacity-0',
+        animated &&
+            'transition-[transform,width,height] duration-300 ease-out motion-reduce:transition-none',
+    )}
     style={`transform: translate3d(${left}px, ${top}px, 0); width: ${width}px; height: ${height}px;`}
 >
     <div

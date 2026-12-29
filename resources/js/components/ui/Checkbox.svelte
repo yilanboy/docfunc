@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { HTMLInputAttributes } from 'svelte/elements';
+    import { cn } from '@/lib/utils';
 
     interface Props extends HTMLInputAttributes {
         checked?: boolean;
@@ -17,7 +18,7 @@
     }: Props = $props();
 </script>
 
-<div class={`flex gap-3 ${className}`}>
+<div class={cn('flex gap-3', className)}>
     <div class="flex shrink-0 items-center">
         <div class="group grid size-5 grid-cols-1">
             <input

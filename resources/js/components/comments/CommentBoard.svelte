@@ -15,6 +15,7 @@
         CommentsController,
         setCommentsContext,
     } from '@/components/comments/commentStore.svelte';
+    import { cn } from '@/lib/utils';
     import type { AppPageProps, CommentOrder, CommentPageData } from '@/types';
 
     interface Props {
@@ -131,11 +132,12 @@
                                         data-order-value={option.value}
                                         data-test-id="comments.order.option"
                                         type="button"
-                                        class={`flex w-full cursor-pointer justify-start px-4 py-2 ${
+                                        class={cn(
+                                            'flex w-full cursor-pointer justify-start px-4 py-2',
                                             comments.order === option.value
                                                 ? 'bg-zinc-200 text-zinc-900 outline-hidden dark:bg-zinc-600 dark:text-zinc-50'
-                                                : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-700'
-                                        }`}
+                                                : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-700',
+                                        )}
                                         onclick={() =>
                                             selectOrder(option.value)}
                                     >
