@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\UserCommentResource;
 use App\Models\Comment;
 use App\Models\User;
-use App\Traits\MarkdownConverter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,8 +15,6 @@ use Laravel\Head\Facades\Head;
 
 class UserCommentController extends Controller
 {
-    use MarkdownConverter;
-
     public function index(Request $request, int $id): Response
     {
         $user = User::query()->findOrFail($id);
@@ -44,40 +42,12 @@ class UserCommentController extends Controller
             ->withQueryString()
             ->onEachSide(1);
 
-        $data = $paginator->getCollection()
-            ->map(fn (Comment $comment): array => [
-                'id'               => $comment->id,
-                'rendered_body'    => $this->convertToHtml($comment->body),
-                'created_at_date'  => $comment->created_at?->toDateString(),
-                'created_at_title' => $comment->created_at?->format('Y/m/d H:i'),
-                'created_at_human' => $comment->created_at?->diffForHumans(),
-                'post_title'       => $comment->post->title,
-                'comment_url'      => route('comments.show', ['id' => $comment->id]),
-            ])
-            ->values()
-            ->all();
-
-        $links = $paginator->linkCollection()
-            ->map(fn (array $link): array => [
-                'url'    => $link['url'],
-                'label'  => (string) $link['label'],
-                'active' => (bool) $link['active'],
-            ])
-            ->values()
-            ->all();
-
-        return Inertia::render('users/comments', [
+        return Inertia::render('users/Comments', [
             'profileUser' => [
                 'id'   => $user->id,
                 'name' => $user->name,
             ],
-            'comments' => [
-                'data'         => $data,
-                'current_page' => $paginator->currentPage(),
-                'last_page'    => $paginator->lastPage(),
-                'total'        => $paginator->total(),
-                'links'        => $links,
-            ],
+            'comments' => UserCommentResource::collection($paginator),
         ]);
     }
 }

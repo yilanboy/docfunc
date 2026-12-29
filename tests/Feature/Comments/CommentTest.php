@@ -18,7 +18,7 @@ describe('comment tests', function () {
         get($post->link_with_slug)
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->has('initialComments.comments', 10));
     });
 
@@ -30,7 +30,7 @@ describe('comment tests', function () {
         get($post->link_with_slug)
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->has('initialComments.comments', 10));
     });
 
@@ -48,7 +48,7 @@ describe('comment tests', function () {
         get($post->link_with_slug)
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('initialComments.comments.0.children_count', 2));
     });
 
@@ -65,7 +65,7 @@ describe('comment tests', function () {
         get($post->link_with_slug)
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('initialComments.comments.0.children_count', 2));
     });
 
@@ -79,7 +79,7 @@ describe('comment tests', function () {
             ->assertStatus(200)
             ->assertSee($comment->body)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('comments/show')
+                ->component('comments/Show')
                 ->where('comment.id', $comment->id)
                 ->where('comment.body', $comment->body));
     });
@@ -93,7 +93,7 @@ describe('comment tests', function () {
             ->assertStatus(200)
             ->assertSee($comment->body)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('comments/show')
+                ->component('comments/Show')
                 ->where('comment.id', $comment->id)
                 ->where('comment.user_name', null));
     });
@@ -112,7 +112,7 @@ describe('comment tests', function () {
         get(route('comments.show', $comment->id))
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('comments/show')
+                ->component('comments/Show')
                 ->where('comment.children_count', 2));
     });
 
@@ -129,7 +129,7 @@ describe('comment tests', function () {
         get(route('comments.show', $comment->id))
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('comments/show')
+                ->component('comments/Show')
                 ->where('comment.children_count', 2));
     });
 });
@@ -146,7 +146,7 @@ describe('comments show page behavior', function () {
         get(route('comments.show', $comment->id))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('comments/show')
+                ->component('comments/Show')
                 ->where('comment.parent_id', null)
                 ->has('comment.children_count'));
     });
@@ -162,7 +162,7 @@ describe('comments show page behavior', function () {
         get(route('comments.show', $child->id))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('comments/show')
+                ->component('comments/Show')
                 ->where('comment.parent_id', $parent->id)
                 ->where('comment.body', 'Standalone child comment body'));
     });

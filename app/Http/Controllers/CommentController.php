@@ -28,7 +28,7 @@ class CommentController extends Controller
 
         Head::title($authorName.'的留言');
 
-        return Inertia::render('comments/show', [
+        return Inertia::render('comments/Show', [
             'comment' => $commentService->formatComment(
                 $comment,
                 userName: $comment->user?->name,

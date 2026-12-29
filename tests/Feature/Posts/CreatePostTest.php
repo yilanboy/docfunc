@@ -26,7 +26,7 @@ describe('create post', function () {
             ->get(route('posts.create'))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/create')
+                ->component('posts/Create')
                 ->has('categories')
                 ->has('draft'));
     });
@@ -195,7 +195,7 @@ describe('create post', function () {
         get(route('posts.create'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/create')
+                ->component('posts/Create')
                 ->where('draft.title', $title)
                 ->where('draft.is_private', false)
                 ->where('draft.category_id', $categoryId)

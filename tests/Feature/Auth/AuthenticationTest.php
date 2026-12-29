@@ -16,7 +16,7 @@ test('login screen can be rendered', function () {
         ->assertSuccessful()
         ->assertSee('<title data-inertia="title">登入</title>', false)
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/login')
+            ->component('auth/Login')
             ->has('optionEndpoint')
             ->where('canResetPassword', true));
 });

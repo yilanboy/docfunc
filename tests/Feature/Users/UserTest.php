@@ -16,9 +16,9 @@ describe('user', function () {
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component($component));
     })->with([
-        ['users.show', 'users/show'],
-        ['users.posts', 'users/posts'],
-        ['users.comments', 'users/comments'],
+        ['users.show', 'users/Show'],
+        ['users.posts', 'users/Posts'],
+        ['users.comments', 'users/Comments'],
     ]);
 
     test('user can view own profile pages', function (string $routeName, string $component) {
@@ -30,9 +30,9 @@ describe('user', function () {
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component($component));
     })->with([
-        ['users.show', 'users/show'],
-        ['users.posts', 'users/posts'],
-        ['users.comments', 'users/comments'],
+        ['users.show', 'users/Show'],
+        ['users.posts', 'users/Posts'],
+        ['users.comments', 'users/Comments'],
     ]);
 
     test('user can see own posts in posts page', function () {
@@ -51,7 +51,7 @@ describe('user', function () {
         get(route('users.posts', ['id' => $user->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/posts')
+                ->component('users/Posts')
                 ->where('postsByYear', function (mixed $groups): bool {
                     if (! is_iterable($groups)) {
                         return false;
@@ -86,7 +86,7 @@ describe('user', function () {
         get(route('users.posts', ['id' => $post->user->id]))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/posts')
+                ->component('users/Posts')
                 ->where('postsByYear.0.posts.0.id', $post->id)
                 ->where('postsByYear.0.posts.0.is_trashed', true));
     });
@@ -99,7 +99,7 @@ describe('user', function () {
         get(route('users.posts', ['id' => $post->user->id]))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/posts')
+                ->component('users/Posts')
                 ->has('postsByYear', 0));
     });
 
@@ -119,7 +119,7 @@ describe('user', function () {
         get(route('users.comments', ['id' => $user->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/comments')
+                ->component('users/Comments')
                 ->where('comments.data', function (mixed $items): bool {
                     if (! is_iterable($items)) {
                         return false;
@@ -145,6 +145,6 @@ test('others cannot see private posts in posts page', function () {
     get(route('users.posts', ['id' => $post->user_id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('users/posts')
+            ->component('users/Posts')
             ->has('postsByYear', 0));
 });

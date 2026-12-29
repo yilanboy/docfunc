@@ -63,7 +63,7 @@ test('you will see unread indicator when there is a comment on your post', funct
     get(route('notifications.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('notifications/index')
+            ->component('notifications/Index')
             ->has('notifications.data', 1)
             ->where('hasUnreadNotifications', false));
 });
@@ -108,7 +108,7 @@ test('you can clear unread notifications if you visit the notification page', fu
     get(route('notifications.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('notifications/index')
+            ->component('notifications/Index')
             ->where('notifications.data.0.post_link', route('comments.show', ['id' => $comment->id])));
 
     $author->refresh();

@@ -45,18 +45,19 @@
         maxCharacters,
     }: Props = $props();
 
+    // eslint-disable-next-line svelte/no-unused-svelte-ignore
+    // svelte-ignore state_referenced_locally
     const form = useForm({
-        category_id: 1,
-        is_private: false,
-        cover_image_url: null as string | null,
-        title: '',
-        tags: '',
-        body: '',
+        category_id: post.category_id,
+        is_private: post.is_private,
+        cover_image_url: post.cover_image_url,
+        title: post.title,
+        tags: post.tags,
+        body: post.body,
     });
 
     let ckeditorReady = $state(false);
     let tagifyReady = $state(false);
-    let initializedPostId = $state<number | null>(null);
 
     const isReady = $derived(ckeditorReady && tagifyReady);
     const firstError = $derived(
@@ -66,19 +67,6 @@
             )[0] ??
             null,
     );
-
-    $effect(() => {
-        if (initializedPostId === post.id) {
-            return;
-        }
-        form.category_id = post.category_id;
-        form.is_private = post.is_private;
-        form.cover_image_url = post.cover_image_url;
-        form.title = post.title;
-        form.tags = post.tags;
-        form.body = post.body;
-        initializedPostId = post.id;
-    });
 
     function handleSubmit(event: SubmitEvent): void {
         event.preventDefault();
@@ -170,22 +158,25 @@
                                     />
                                 </div>
 
-                                <div class="col-span-2">
-                                    <Tagify
-                                        bind:value={form.tags}
-                                        {tagsListUrl}
-                                        onReady={() => (tagifyReady = true)}
-                                    />
-                                </div>
+                                {#key post.id}
+                                    <div class="col-span-2">
+                                        <Tagify
+                                            bind:value={form.tags}
+                                            {tagsListUrl}
+                                            onReady={() => (tagifyReady = true)}
+                                        />
+                                    </div>
 
-                                <div class="col-span-2 max-w-none">
-                                    <CKEditor
-                                        bind:value={form.body}
-                                        {maxCharacters}
-                                        {imageUploadUrl}
-                                        onReady={() => (ckeditorReady = true)}
-                                    />
-                                </div>
+                                    <div class="col-span-2 max-w-none">
+                                        <CKEditor
+                                            bind:value={form.body}
+                                            {maxCharacters}
+                                            {imageUploadUrl}
+                                            onReady={() =>
+                                                (ckeditorReady = true)}
+                                        />
+                                    </div>
+                                {/key}
                             </div>
 
                             <div

@@ -69,10 +69,7 @@
                     </Card>
                 {/each}
 
-                <Pagination
-                    links={notifications.links}
-                    lastPage={notifications.last_page}
-                />
+                <Pagination meta={notifications.meta} />
             </div>
         </div>
     </div>

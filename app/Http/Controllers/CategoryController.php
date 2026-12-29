@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\PostOrderOptions;
+use App\Http\Resources\PostListResource;
 use App\Models\Category;
 use App\Services\PostListService;
 use Illuminate\Http\RedirectResponse;
@@ -31,14 +32,14 @@ class CategoryController extends Controller
 
         $order = (PostOrderOptions::tryFrom($request->string('order')->value()) ?? PostOrderOptions::LATEST)->value;
 
-        return Inertia::render('categories/show', [
+        return Inertia::render('categories/Show', [
             'category' => [
                 'id'          => $category->id,
                 'name'        => $category->name,
                 'icon'        => $category->icon,
                 'description' => $category->description,
             ],
-            'posts'   => $postListService->getPaginatedPosts(categoryId: $category->id, order: $order),
+            'posts'   => PostListResource::collection($postListService->getPaginatedPosts(categoryId: $category->id, order: $order)),
             'order'   => $order,
             'badge'   => $category->name.'：'.$category->description,
             'sidebar' => $postListService->getSidebarData(),

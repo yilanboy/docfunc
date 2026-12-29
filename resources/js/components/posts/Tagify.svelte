@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
+
     interface Props {
         value?: string;
         tagsListUrl: string;
@@ -16,10 +18,10 @@
         }
 
         const endpoint = tagsListUrl;
-        const initialValue = value;
+        const initialValue = untrack(() => value);
+        const notifyReady = untrack(() => onReady);
 
         let disposed = false;
-        let timer: ReturnType<typeof setTimeout> | null = null;
         let instance: { destroy: () => void } | null = null;
         const controller = new AbortController();
 
@@ -43,6 +45,7 @@
                     return;
                 }
 
+                element.value = '';
                 const tagify = createTagify(element, tagsList);
                 instance = tagify;
 
@@ -57,16 +60,14 @@
                     }
                 }
 
-                timer = setTimeout(() => {
-                    if (disposed) {
-                        return;
+                tagify.on('change', (event) => {
+                    const next = event.detail.value;
+                    if (next !== untrack(() => value)) {
+                        value = next;
                     }
-                    tagify.on('change', (event) => {
-                        value = event.detail.value;
-                    });
-                }, 500);
+                });
 
-                onReady?.();
+                notifyReady?.();
             } catch (error) {
                 if (
                     error instanceof DOMException &&
@@ -76,7 +77,7 @@
                 }
                 console.error('Failed to initialize Tagify:', error);
                 if (!disposed) {
-                    onReady?.();
+                    notifyReady?.();
                 }
             }
         })();
@@ -84,13 +85,11 @@
         return () => {
             disposed = true;
             controller.abort();
-            if (timer !== null) {
-                clearTimeout(timer);
-            }
             if (instance) {
                 instance.destroy();
                 instance = null;
             }
+            element.value = '';
         };
     });
 </script>

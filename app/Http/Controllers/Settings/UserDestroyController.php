@@ -22,7 +22,7 @@ class UserDestroyController extends Controller
 
         Gate::authorize('update', $user);
 
-        return Inertia::render('settings/users/destroy', [
+        return Inertia::render('settings/users/Destroy', [
             'userId' => $user->id,
         ]);
     }

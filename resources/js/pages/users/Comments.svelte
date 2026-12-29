@@ -23,7 +23,7 @@
     $effect(() => {
         const container = commentsContainerRef;
         // Re-run highlighting when page changes
-        const currentPage = comments.current_page;
+        const currentPage = comments.meta.current_page;
 
         if (!container || currentPage < 1) {
             return;
@@ -116,10 +116,7 @@
                         </Card>
                     {/each}
 
-                    <Pagination
-                        links={comments.links}
-                        lastPage={comments.last_page}
-                    />
+                    <Pagination meta={comments.meta} />
                 </div>
             </div>
         </div>

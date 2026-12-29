@@ -72,16 +72,29 @@ export interface PaginationLink {
     active: boolean;
 }
 
-export interface PaginatedPosts {
-    data: PostListItem[];
+export interface PaginationMeta {
     current_page: number;
+    from: number | null;
     last_page: number;
-    per_page: number;
-    total: number;
-    prev_page_url: string | null;
-    next_page_url: string | null;
     links: PaginationLink[];
+    path: string;
+    per_page: number;
+    to: number | null;
+    total: number;
 }
+
+export interface PaginatedResource<T> {
+    data: T[];
+    links: {
+        first: string | null;
+        last: string | null;
+        prev: string | null;
+        next: string | null;
+    };
+    meta: PaginationMeta;
+}
+
+export type PaginatedPosts = PaginatedResource<PostListItem>;
 
 export interface PopularTag {
     id: number;
@@ -219,13 +232,7 @@ export interface UserCommentItem {
     comment_url: string;
 }
 
-export interface PaginatedUserComments {
-    data: UserCommentItem[];
-    current_page: number;
-    last_page: number;
-    total: number;
-    links: PaginationLink[];
-}
+export type PaginatedUserComments = PaginatedResource<UserCommentItem>;
 
 export interface UserPasskeyItem {
     id: number;
@@ -245,10 +252,4 @@ export interface NotificationItem {
     created_at_human: string;
 }
 
-export interface PaginatedNotifications {
-    data: NotificationItem[];
-    current_page: number;
-    last_page: number;
-    total: number;
-    links: PaginationLink[];
-}
+export type PaginatedNotifications = PaginatedResource<NotificationItem>;

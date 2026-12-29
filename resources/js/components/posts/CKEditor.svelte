@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
+
     interface Props {
         value?: string;
         maxCharacters: number;
@@ -23,10 +25,11 @@
             return;
         }
 
-        const initialData = value;
+        const initialData = untrack(() => value);
         const maxChars = maxCharacters;
         const uploadUrl = imageUploadUrl;
-        const wrapperClasses = [...classNames];
+        const wrapperClasses = untrack(() => [...classNames]);
+        const notifyReady = untrack(() => onReady);
 
         let disposed = false;
         let instance: { destroy: () => Promise<unknown> } | null = null;
@@ -67,7 +70,7 @@
                 parent.classList.add(...wrapperClasses);
             }
 
-            onReady?.();
+            notifyReady?.();
         })();
 
         return () => {

@@ -16,7 +16,7 @@ test('email verification screen can be rendered', function () {
     $this->actingAs($user)
         ->get('/verify-email')
         ->assertStatus(200)
-        ->assertInertia(fn (Assert $page) => $page->component('auth/verify-email'));
+        ->assertInertia(fn (Assert $page) => $page->component('auth/VerifyEmail'));
 });
 
 test('if user has already verified email, redirect user to previous page', function () {

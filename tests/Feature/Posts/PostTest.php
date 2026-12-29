@@ -26,7 +26,7 @@ describe('home page', function () {
         get(route('posts.index'))
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/index')
+                ->component('posts/Index')
                 ->has('posts.data', 10)
                 ->has('sidebar.popularTags')
                 ->has('sidebar.links'));
@@ -50,13 +50,13 @@ describe('home page', function () {
         get(route('categories.show', ['id' => 1, 'name' => '日常分享']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('categories/show')
+                ->component('categories/Show')
                 ->has('posts.data', 1));
 
         get(route('categories.show', ['id' => 2, 'name' => '程式技術']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('categories/show')
+                ->component('categories/Show')
                 ->has('posts.data', 0));
     });
 
@@ -76,13 +76,13 @@ describe('home page', function () {
         get(route('tags.show', ['id' => 1]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tags/show')
+                ->component('tags/Show')
                 ->has('posts.data', 1));
 
         get(route('tags.show', ['id' => 2]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tags/show')
+                ->component('tags/Show')
                 ->has('posts.data', 0));
     });
 
@@ -115,7 +115,7 @@ describe('home page', function () {
         get(route('posts.index', ['order' => $queryString]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/index')
+                ->component('posts/Index')
                 ->where('order', $queryString)
                 ->where('posts.data.0.title', $title));
     })->with([
@@ -153,7 +153,7 @@ describe('home page', function () {
         get(route('posts.index', ['order' => $order]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/index')
+                ->component('posts/Index')
                 ->where('order', $order)
                 ->where('posts.data.0.title', $title));
     })->with([
@@ -176,7 +176,7 @@ describe('home page', function () {
             ->get($post->link_with_slug)
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('post.title', $post->title)
                 ->where('post.body', $post->body)
                 ->where('canManage', true));
@@ -249,7 +249,7 @@ describe('home page', function () {
         get($post->link_with_slug)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('post.cover_image_url', ''));
     });
 
@@ -261,7 +261,7 @@ describe('home page', function () {
         get($post->link_with_slug)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('post.cover_image_url', 'https://example.com/preview.jpg'));
     });
 
@@ -286,13 +286,13 @@ describe('home page', function () {
         get(route('posts.index', ['order' => 'latest']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('posts.current_page', 1)
+                ->where('posts.meta.current_page', 1)
                 ->where('posts.data.0.title', $latestPost->title));
 
         get(route('posts.index', ['order' => 'recent']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('posts.current_page', 1)
+                ->where('posts.meta.current_page', 1)
                 ->where('posts.data.0.title', $latestUpdatedPost->title));
     });
 
@@ -305,7 +305,7 @@ describe('home page', function () {
         get($post->link_with_slug)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('post.is_revised', true)
                 ->where('post.updated_at_date', $post->updated_at->toDateString()));
     });
@@ -319,7 +319,7 @@ describe('home page', function () {
         get($post->link_with_slug)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('post.is_revised', false));
     });
 });

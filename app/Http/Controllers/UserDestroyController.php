@@ -17,7 +17,7 @@ class UserDestroyController extends Controller
     {
         $user = User::query()->findOrFail($id);
 
-        return Inertia::render('users/destroy', [
+        return Inertia::render('users/Destroy', [
             'userId'     => $user->id,
             'confirmUrl' => $request->fullUrl(),
         ]);

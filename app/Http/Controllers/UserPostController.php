@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\UserPostResource;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +34,7 @@ class UserPostController extends Controller
             ->latest()
             ->get();
 
-        /** @var array<string, list<array<string, mixed>>> $grouped */
+        /** @var array<string, list<Post>> $grouped */
         $grouped = [];
 
         foreach ($posts as $post) {
@@ -43,20 +44,7 @@ class UserPostController extends Controller
                 $grouped[$year] = [];
             }
 
-            $grouped[$year][] = [
-                'id'              => $post->id,
-                'title'           => $post->title,
-                'link_with_slug'  => $post->link_with_slug,
-                'is_private'      => $post->is_private,
-                'is_trashed'      => $post->trashed(),
-                'created_at_date' => $post->created_at?->toDateString(),
-                'created_at_md'   => $post->created_at?->format('m/d'),
-                'category'        => $post->category ? [
-                    'id'   => $post->category->id,
-                    'name' => $post->category->name,
-                    'icon' => $post->category->icon,
-                ] : null,
-            ];
+            $grouped[$year][] = $post;
         }
 
         $postsByYear = [];
@@ -64,7 +52,7 @@ class UserPostController extends Controller
         foreach ($grouped as $year => $yearPosts) {
             $postsByYear[] = [
                 'year'  => (string) $year,
-                'posts' => $yearPosts,
+                'posts' => UserPostResource::collection($yearPosts)->resolve($request),
             ];
         }
 
@@ -79,7 +67,7 @@ class UserPostController extends Controller
             ? $requestedYear
             : (isset($postsByYear[0]) ? $postsByYear[0]['year'] : '');
 
-        return Inertia::render('users/posts', [
+        return Inertia::render('users/Posts', [
             'profileUser' => [
                 'id'   => $user->id,
                 'name' => $user->name,

@@ -1,21 +1,28 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import { ChevronLeft, ChevronRight } from '@lucide/svelte';
-    import type { PaginationLink } from '@/types';
+    import type { PaginationMeta } from '@/types';
 
     interface Props {
-        links: PaginationLink[];
-        lastPage: number;
+        meta: PaginationMeta;
     }
 
-    let { links, lastPage }: Props = $props();
+    let { meta }: Props = $props();
 
     function formatPageLabel(raw: string): string {
-        if (raw.includes('Previous') || raw.includes('&laquo;')) {
+        if (
+            raw.includes('Previous') ||
+            raw.includes('&laquo;') ||
+            raw.includes('上一頁')
+        ) {
             return 'prev';
         }
 
-        if (raw.includes('Next') || raw.includes('&raquo;')) {
+        if (
+            raw.includes('Next') ||
+            raw.includes('&raquo;') ||
+            raw.includes('下一頁')
+        ) {
             return 'next';
         }
 
@@ -23,12 +30,12 @@
     }
 </script>
 
-{#if lastPage > 1}
+{#if meta.last_page > 1}
     <nav
         class="flex items-center justify-center gap-1 pt-2"
         aria-label="Pagination Navigation"
     >
-        {#each links as link, index (index)}
+        {#each meta.links as link, index (index)}
             {#if link.url === null}
                 <span
                     class="inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50/60 px-2.5 text-sm text-zinc-400 dark:border-zinc-700/60 dark:bg-zinc-800/60 dark:text-zinc-500"

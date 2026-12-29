@@ -10,11 +10,12 @@ use App\Enums\CommentOrderOptions;
 use App\Enums\PostOrderOptions;
 use App\Http\Requests\Posts\StorePostRequest;
 use App\Http\Requests\Posts\UpdatePostRequest;
+use App\Http\Resources\PostDetailResource;
+use App\Http\Resources\PostEditResource;
+use App\Http\Resources\PostListResource;
 use App\Models\Category;
 use App\Models\Post;
-use App\Models\Tag;
 use App\Services\CommentService;
-use App\Services\ContentService;
 use App\Services\PostListService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,8 +31,8 @@ class PostController extends Controller
     {
         $order = (PostOrderOptions::tryFrom($request->string('order')->value()) ?? PostOrderOptions::LATEST)->value;
 
-        return Inertia::render('posts/index', [
-            'posts'   => $postListService->getPaginatedPosts(order: $order),
+        return Inertia::render('posts/Index', [
+            'posts'   => PostListResource::collection($postListService->getPaginatedPosts(order: $order)),
             'order'   => $order,
             'badge'   => '全部文章',
             'sidebar' => $postListService->getSidebarData(),
@@ -75,7 +76,7 @@ class PostController extends Controller
             }
         }
 
-        return Inertia::render('posts/create', [
+        return Inertia::render('posts/Create', [
             'categories'     => $categories,
             'draft'          => $draft,
             'imageUploadUrl' => route('images.store'),
@@ -134,39 +135,8 @@ class PostController extends Controller
             Head::ogImage($post->cover_image_url);
         }
 
-        return Inertia::render('posts/show', [
-            'post' => [
-                'id'              => $post->id,
-                'title'           => $post->title,
-                'body'            => $post->body,
-                'excerpt'         => $post->excerpt,
-                'cover_image_url' => $post->cover_image_url,
-                'link_with_slug'  => $post->link_with_slug,
-                'created_at_date' => $post->created_at?->toDateString(),
-                'updated_at_date' => $post->updated_at?->toDateString(),
-                'is_revised'      => $post->isRevised(),
-                'read_time'       => ContentService::getReadTime($post->body),
-                'comments_count'  => (int) ($post->comments_count ?? 0),
-                'category'        => [
-                    'id'             => $post->category->id,
-                    'name'           => $post->category->name,
-                    'icon'           => $post->category->icon,
-                    'link_with_name' => $post->category->link_with_name,
-                ],
-                'user' => [
-                    'id'           => $post->user->id,
-                    'name'         => $post->user->name,
-                    'gravatar_url' => $post->user->gravatar_url,
-                    'introduction' => $post->user->introduction,
-                ],
-                'tags' => $post->tags
-                    ->map(fn (Tag $tag): array => [
-                        'id'   => $tag->id,
-                        'name' => $tag->name,
-                    ])
-                    ->values()
-                    ->all(),
-            ],
+        return Inertia::render('posts/Show', [
+            'post'            => PostDetailResource::make($post),
             'canManage'       => $request->user()?->id === $post->user_id,
             'initialComments' => $commentService->getRootCommentsPage($post->id, CommentOrderOptions::POPULAR),
         ]);
@@ -187,16 +157,8 @@ class PostController extends Controller
             ->values()
             ->all();
 
-        return Inertia::render('posts/edit', [
-            'post' => [
-                'id'              => $post->id,
-                'category_id'     => $post->category_id,
-                'is_private'      => $post->is_private,
-                'cover_image_url' => $post->cover_image_url,
-                'title'           => $post->title,
-                'tags'            => $post->tags_json,
-                'body'            => $post->body,
-            ],
+        return Inertia::render('posts/Edit', [
+            'post'           => PostEditResource::make($post),
             'categories'     => $categories,
             'imageUploadUrl' => route('images.store'),
             'tagsListUrl'    => route('api.tags'),

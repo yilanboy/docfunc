@@ -32,7 +32,7 @@ describe('user password', function () {
         get(route('settings.users.password.edit', ['id' => $user->id]))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/users/password/edit')
+                ->component('settings/users/password/Edit')
                 ->where('userId', $user->id));
     });
 

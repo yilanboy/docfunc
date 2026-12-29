@@ -26,7 +26,7 @@ class UserProfileController extends Controller
         $maskLength = (int) ceil($emailLength / 2);
         $maskedEmail = Str::mask($user->email, '*', $startToMask, $maskLength);
 
-        return Inertia::render('settings/users/edit', [
+        return Inertia::render('settings/users/Edit', [
             'profile' => [
                 'id'           => $user->id,
                 'name'         => $user->name,

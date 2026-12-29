@@ -24,7 +24,7 @@ describe('edit user', function () {
         get(route('settings.users.edit', ['id' => $user->id]))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/users/edit')
+                ->component('settings/users/Edit')
                 ->where('profile.id', $user->id)
                 ->where('profile.name', $user->name));
     });

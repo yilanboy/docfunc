@@ -31,7 +31,7 @@ describe('destroy user', function () {
         get(route('settings.users.destroy', ['id' => $user->id]))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/users/destroy')
+                ->component('settings/users/Destroy')
                 ->where('userId', $user->id));
     });
 
@@ -78,7 +78,7 @@ describe('destroy user', function () {
         get($destroyUserLink)
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/destroy')
+                ->component('users/Destroy')
                 ->where('userId', $user->id));
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);

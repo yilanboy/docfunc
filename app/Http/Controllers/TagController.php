@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\PostOrderOptions;
+use App\Http\Resources\PostListResource;
 use App\Models\Tag;
 use App\Services\PostListService;
 use Illuminate\Http\Request;
@@ -22,12 +23,12 @@ class TagController extends Controller
 
         $order = (PostOrderOptions::tryFrom($request->string('order')->value()) ?? PostOrderOptions::LATEST)->value;
 
-        return Inertia::render('tags/show', [
+        return Inertia::render('tags/Show', [
             'tag' => [
                 'id'   => $tag->id,
                 'name' => $tag->name,
             ],
-            'posts'   => $postListService->getPaginatedPosts(tagId: $tag->id, order: $order),
+            'posts'   => PostListResource::collection($postListService->getPaginatedPosts(tagId: $tag->id, order: $order)),
             'order'   => $order,
             'badge'   => '標籤：'.$tag->name,
             'sidebar' => $postListService->getSidebarData(),

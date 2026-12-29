@@ -46,18 +46,19 @@
         maxCharacters,
     }: Props = $props();
 
+    // eslint-disable-next-line svelte/no-unused-svelte-ignore
+    // svelte-ignore state_referenced_locally
     const form = useForm<DraftData>({
-        category_id: 1,
-        is_private: false,
-        cover_image_url: null,
-        title: '',
-        tags: '',
-        body: '',
+        category_id: draft.category_id,
+        is_private: draft.is_private,
+        cover_image_url: draft.cover_image_url,
+        title: draft.title,
+        tags: draft.tags,
+        body: draft.body,
     });
 
     let ckeditorReady = $state(false);
     let tagifyReady = $state(false);
-    let initialized = $state(false);
     let draftTimer: ReturnType<typeof setTimeout> | null = null;
 
     const isReady = $derived(ckeditorReady && tagifyReady);
@@ -68,19 +69,6 @@
             )[0] ??
             null,
     );
-
-    $effect(() => {
-        if (initialized) {
-            return;
-        }
-        form.category_id = draft.category_id;
-        form.is_private = draft.is_private;
-        form.cover_image_url = draft.cover_image_url;
-        form.title = draft.title;
-        form.tags = draft.tags;
-        form.body = draft.body;
-        initialized = true;
-    });
 
     $effect(() => {
         const snapshot = {

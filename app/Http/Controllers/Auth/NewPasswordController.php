@@ -20,7 +20,7 @@ class NewPasswordController extends Controller
 {
     public function create(Request $request, string $token): Response
     {
-        return Inertia::render('auth/reset-password', [
+        return Inertia::render('auth/ResetPassword', [
             'token' => $token,
             'email' => $request->string('email')->value(),
         ]);

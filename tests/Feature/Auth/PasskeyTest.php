@@ -84,7 +84,7 @@ test('passkey settings page displays detected authenticator name from aaguid', f
     get(route('settings.users.passkeys.edit', ['id' => $user->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/users/passkeys/edit')
+            ->component('settings/users/passkeys/Edit')
             ->where('passkeys.0.authenticator_name', $expectedName));
 })->with([
     'known lowercase' => ['d548826e-79b4-db40-a3d8-11116f7e8349', 'Bitwarden'],
@@ -105,7 +105,7 @@ test('passkey settings page omits transports when aaguid is unknown', function (
     get(route('settings.users.passkeys.edit', ['id' => $user->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/users/passkeys/edit')
+            ->component('settings/users/passkeys/Edit')
             ->where('passkeys.0.authenticator_name', null));
 });
 

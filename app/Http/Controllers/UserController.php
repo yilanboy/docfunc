@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\UserProfileResource;
 use App\Models\Category;
 use App\Models\Tag;
 use App\Models\User;
@@ -63,16 +64,9 @@ class UserController extends Controller
             ->values()
             ->all();
 
-        return Inertia::render('users/show', [
-            'profileUser' => [
-                'id'               => $user->id,
-                'name'             => $user->name,
-                'gravatar_url'     => $user->gravatar_url,
-                'introduction'     => $user->introduction,
-                'created_at_date'  => $user->created_at?->format('Y/m/d'),
-                'created_at_human' => $user->created_at?->diffForHumans(),
-            ],
-            'isOwner' => $request->user()?->id === $user->id,
+        return Inertia::render('users/Show', [
+            'profileUser' => UserProfileResource::make($user),
+            'isOwner'     => $request->user()?->id === $user->id,
             'stats'   => [
                 'public_posts_count'      => $publicPostsCount,
                 'posts_this_year_count'   => $stats['posts_this_year_count'],

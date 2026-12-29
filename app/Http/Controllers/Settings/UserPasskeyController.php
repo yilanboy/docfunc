@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\CreatePasskeyAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\StorePasskeyRequest;
-use App\Models\Passkey;
+use App\Http\Resources\PasskeyResource;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -23,24 +23,10 @@ class UserPasskeyController extends Controller
 
         Gate::authorize('update', $user);
 
-        $passkeys = $user->passkeys
-            ->map(fn (Passkey $passkey): array => [
-                'id'                 => $passkey->id,
-                'name'               => $passkey->name,
-                'created_at_human'   => $passkey->created_at?->diffForHumans(),
-                'last_used_at'       => $passkey->last_used_at?->toIso8601String(),
-                'last_used_at_human' => $passkey->last_used_at?->diffForHumans(),
-                'authenticator_name' => $passkey->authenticator_name,
-                'is_usb'             => is_array($passkey->data['transports'] ?? null)
-                    && in_array('usb', $passkey->data['transports'], true),
-            ])
-            ->values()
-            ->all();
-
-        return Inertia::render('settings/users/passkeys/edit', [
+        return Inertia::render('settings/users/passkeys/Edit', [
             'userId'         => $user->id,
             'optionEndpoint' => route('passkeys.register-options'),
-            'passkeys'       => $passkeys,
+            'passkeys'       => PasskeyResource::collection($user->passkeys),
         ]);
     }
 

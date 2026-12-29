@@ -20,7 +20,7 @@ class UserPasswordController extends Controller
 
         Gate::authorize('update', $user);
 
-        return Inertia::render('settings/users/password/edit', [
+        return Inertia::render('settings/users/password/Edit', [
             'userId' => $user->id,
         ]);
     }

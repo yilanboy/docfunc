@@ -16,7 +16,7 @@ describe('post comments list endpoint', function () {
         get($post->link_with_slug)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/show')
+                ->component('posts/Show')
                 ->where('post.comments_count', 7)
                 ->has('initialComments.comments', 7));
     });

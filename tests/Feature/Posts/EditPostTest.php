@@ -25,7 +25,7 @@ describe('edit post', function () {
         get(route('posts.edit', ['id' => $post->id]))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/edit')
+                ->component('posts/Edit')
                 ->where('post.id', $post->id)
                 ->where('post.title', $post->title));
     });
@@ -116,7 +116,7 @@ describe('edit post', function () {
         get(route('posts.edit', ['id' => $post->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('posts/edit')
+                ->component('posts/Edit')
                 ->where('post.title', $post->title)
                 ->where('post.body', $post->body));
 

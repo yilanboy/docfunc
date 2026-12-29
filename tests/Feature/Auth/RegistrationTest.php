@@ -27,7 +27,7 @@ test('registration screen can be rendered', function () {
 
     get('/register')
         ->assertStatus(200)
-        ->assertInertia(fn (Assert $page) => $page->component('auth/register'));
+        ->assertInertia(fn (Assert $page) => $page->component('auth/Register'));
 });
 
 test('guest can register', function () {

@@ -8,6 +8,7 @@ use App\Services\Serializer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Head\Enums\OgType;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict();
         Date::use(CarbonImmutable::class);
+        JsonResource::withoutWrapping();
 
         Head::defaults(function (HeadBuilder $head) {
             $head

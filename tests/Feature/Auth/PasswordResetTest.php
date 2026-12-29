@@ -15,7 +15,7 @@ use function Pest\Laravel\post;
 test('reset password link screen can be rendered', function () {
     get('/forgot-password')
         ->assertStatus(200)
-        ->assertInertia(fn (Assert $page) => $page->component('auth/forgot-password'));
+        ->assertInertia(fn (Assert $page) => $page->component('auth/ForgotPassword'));
 });
 
 test('reset password link can be requested', function () {
@@ -46,7 +46,7 @@ test('reset password screen can be rendered, but url must be correct', function 
         ]))
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component('auth/reset-password')
+                ->component('auth/ResetPassword')
                 ->where('token', $notification->token)
                 ->where('email', $user->email));
 

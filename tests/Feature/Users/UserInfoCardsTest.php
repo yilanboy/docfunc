@@ -96,7 +96,7 @@ describe('user profile bento info cards', function () {
         get(route('users.show', ['id' => $author->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/show')
+                ->component('users/Show')
                 ->where('stats.public_posts_count', 1)
                 ->where('stats.posts_this_year_count', 1)
                 ->where('stats.received_comments_count', 2)
@@ -121,7 +121,7 @@ describe('user profile bento info cards', function () {
         get(route('users.show', ['id' => $author->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/show')
+                ->component('users/Show')
                 ->where('isOwner', true)
                 ->where('stats.public_posts_count', 1)
                 ->where('stats.frequent_tags', function (mixed $tags): bool {
@@ -149,7 +149,7 @@ describe('user profile bento info cards', function () {
         get(route('users.show', ['id' => $newUser->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/show')
+                ->component('users/Show')
                 ->where('profileUser.name', 'fresh_member')
                 ->where('profileUser.introduction', null)
                 ->where('stats.public_posts_count', 0)
@@ -191,7 +191,7 @@ describe('user profile bento info cards', function () {
         get(route('users.comments', ['id' => $commenter->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/comments')
+                ->component('users/Comments')
                 ->has('comments.data', 1)
                 ->where('comments.data.0.post_title', '公開文章標題')
                 ->where('comments.data.0.rendered_body', fn (string $html) => str_contains($html, '公開文章上的留言內容')));
@@ -200,7 +200,7 @@ describe('user profile bento info cards', function () {
         get(route('users.comments', ['id' => $commenter->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/comments')
+                ->component('users/Comments')
                 ->has('comments.data', 1)
                 ->where('comments.data.0.post_title', '公開文章標題'));
 
@@ -208,7 +208,7 @@ describe('user profile bento info cards', function () {
         get(route('users.comments', ['id' => $commenter->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/comments')
+                ->component('users/Comments')
                 ->has('comments.data', 2)
                 ->where('comments.data', function (mixed $items): bool {
                     if (! is_iterable($items)) {
