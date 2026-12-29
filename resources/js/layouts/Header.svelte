@@ -2,7 +2,7 @@
     import { Link, page, router } from '@inertiajs/svelte';
     import {
         Bell,
-        Home,
+        House,
         Info,
         LogOut,
         Menu,
@@ -303,7 +303,7 @@
                         : 'text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-50'
                 }`}
             >
-                <Home class="size-4" aria-hidden="true" />
+                <House class="size-4" aria-hidden="true" />
                 <span class="ml-2">全部文章</span>
             </Link>
 

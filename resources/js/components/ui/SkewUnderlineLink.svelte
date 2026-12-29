@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
-    import { Home } from '@lucide/svelte';
+    import { House } from '@lucide/svelte';
     import type { Snippet } from 'svelte';
     import CategoryIcon from '@/components/CategoryIcon.svelte';
 
@@ -30,7 +30,7 @@
             {#if icon}
                 <CategoryIcon name={icon} class="size-5" />
             {:else}
-                <Home class="size-5" aria-hidden="true" />
+                <House class="size-5" aria-hidden="true" />
             {/if}
 
             <span class="ml-2">{@render children?.()}</span>

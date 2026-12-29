@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useHttp } from '@inertiajs/svelte';
     import { CircleX, LoaderCircle, Upload } from '@lucide/svelte';
 
     interface Props {
@@ -9,7 +10,13 @@
     let { imageUrl = $bindable<string | null>(null), uploadUrl }: Props =
         $props();
 
-    let uploading = $state(false);
+    const uploadHttp = useHttp<
+        { upload: File | null },
+        { url?: string; error?: { message?: string } }
+    >({
+        upload: null,
+    });
+
     let isDragging = $state(false);
     let errorMessage = $state<string | null>(null);
 
@@ -19,51 +26,48 @@
         }
     }
 
-    async function uploadImage(event: Event): Promise<void> {
+    function uploadImage(event: Event): void {
         const input = event.target as HTMLInputElement;
         const file = input.files?.[0];
         if (!file) {
             return;
         }
 
-        uploading = true;
         errorMessage = null;
 
-        const formData = new FormData();
-        formData.append('upload', file);
-
-        try {
-            const csrfToken =
-                document.querySelector<HTMLMetaElement>(
-                    'meta[name="csrf-token"]',
-                )?.content ?? '';
-
-            const response = await fetch(uploadUrl, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    Accept: 'application/json',
+        uploadHttp
+            .transform(() => ({ upload: file }))
+            .post(uploadUrl, {
+                onSuccess: (result) => {
+                    if (result?.url) {
+                        imageUrl = result.url;
+                    } else {
+                        errorMessage =
+                            result?.error?.message ?? '上傳失敗，請稍後再試';
+                    }
                 },
-                credentials: 'same-origin',
-            });
-
-            const result = (await response.json()) as {
-                url?: string;
-                error?: { message?: string };
-            };
-
-            if (response.ok && result.url) {
-                imageUrl = result.url;
-            } else {
-                errorMessage = result.error?.message ?? '上傳失敗，請稍後再試';
-            }
-        } catch {
-            errorMessage = '上傳過程發生錯誤';
-        } finally {
-            uploading = false;
-            input.value = '';
-        }
+                onError: (errors) => {
+                    errorMessage = errors.upload ?? '上傳失敗，請稍後再試';
+                },
+                onHttpException: (response) => {
+                    try {
+                        const result = JSON.parse(response.data) as {
+                            error?: { message?: string };
+                        };
+                        errorMessage =
+                            result.error?.message ?? '上傳失敗，請稍後再試';
+                    } catch {
+                        errorMessage = '上傳失敗，請稍後再試';
+                    }
+                },
+                onNetworkError: () => {
+                    errorMessage = '上傳過程發生錯誤';
+                },
+                onFinish: () => {
+                    input.value = '';
+                },
+            })
+            .catch(() => {});
     }
 </script>
 
@@ -116,7 +120,7 @@
             <div
                 class="flex flex-col items-center justify-center space-y-2 text-center"
             >
-                {#if uploading}
+                {#if uploadHttp.processing}
                     <LoaderCircle
                         class="size-10 animate-spin"
                         aria-hidden="true"

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
-    import { Pencil, Trash2 } from '@lucide/svelte';
+    import { Pencil, Trash } from '@lucide/svelte';
     import PostController from '@/actions/App/Http/Controllers/PostController';
 
     interface Props {
@@ -34,7 +34,7 @@
         type="button"
         onclick={handleDestroy}
     >
-        <Trash2 class="size-4" aria-hidden="true" />
+        <Trash class="size-4" aria-hidden="true" />
         <span class="ml-2">刪除</span>
     </button>
 </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Link, page, router } from '@inertiajs/svelte';
-    import { Home, Link2, SquarePen, Trash2 } from '@lucide/svelte';
+    import { House, LinkHorizontal, SquarePen, Trash } from '@lucide/svelte';
     import PostController from '@/actions/App/Http/Controllers/PostController';
     import Tooltip from '@/components/ui/Tooltip.svelte';
     import type { AppPageProps } from '@/types';
@@ -26,6 +26,42 @@
         }
     });
 
+    function openPopup(url: string): void {
+        const width = 600;
+        const height = 480;
+        const left = window.innerWidth / 2 - width / 2 + window.screenX;
+        const top = window.innerHeight / 2 - height / 2 + window.screenY;
+
+        window
+            .open(
+                url,
+                '',
+                `scrollbars=no,width=${width},height=${height},top=${top},left=${left}`,
+            )
+            ?.focus();
+    }
+
+    function shareFacebook(): void {
+        const params = new URLSearchParams({
+            u: postUrl,
+            hashtag: appName.startsWith('#') ? appName : `#${appName}`,
+        });
+        openPopup(`https://www.facebook.com/sharer/sharer.php?${params}`);
+    }
+
+    function shareX(): void {
+        const params = new URLSearchParams({
+            text: postTitle,
+            url: postUrl,
+            hashtags: appName,
+        });
+        openPopup(`https://x.com/intent/tweet/?${params}`);
+    }
+
+    function copyLink(): void {
+        void navigator.clipboard.writeText(decodedUrl);
+    }
+
     function handleDestroy(): void {
         if (!window.confirm('你確定要刪除文章嗎？（7 天之內可以還原）')) {
             return;
@@ -42,7 +78,7 @@
             href="/posts"
             aria-label="返回首頁"
         >
-            <Home
+            <House
                 class="size-6 transition duration-150 ease-in group-hover:scale-125 group-hover:rotate-12"
                 aria-hidden="true"
             />
@@ -52,11 +88,9 @@
     <Tooltip tooltipText="分享至 FB" clickText="好耶！" tooltipPosition="right">
         <button
             class="group flex h-14 w-14 cursor-pointer items-center justify-center text-zinc-500 dark:text-zinc-400"
-            data-sharer="facebook"
-            data-hashtag={appName}
-            data-url={postUrl}
             type="button"
             aria-label="分享至 Facebook"
+            onclick={shareFacebook}
         >
             <svg
                 class="size-6 transition duration-150 ease-in group-hover:scale-125 group-hover:rotate-12"
@@ -75,12 +109,9 @@
     <Tooltip tooltipText="分享至 X" clickText="稍等..." tooltipPosition="right">
         <button
             class="group flex h-14 w-14 cursor-pointer items-center justify-center text-zinc-500 dark:text-zinc-400"
-            data-sharer="x"
-            data-title={postTitle}
-            data-hashtags={appName}
-            data-url={postUrl}
             type="button"
             aria-label="分享至 X"
+            onclick={shareX}
         >
             <svg
                 class="size-6 transition duration-150 ease-in group-hover:scale-125 group-hover:rotate-12"
@@ -99,11 +130,11 @@
     <Tooltip tooltipText="複製連結" clickText="好囉！" tooltipPosition="right">
         <button
             class="group flex h-14 w-14 cursor-pointer items-center justify-center text-zinc-500 dark:text-zinc-400"
-            data-clipboard={decodedUrl}
             type="button"
             aria-label="複製連結"
+            onclick={copyLink}
         >
-            <Link2
+            <LinkHorizontal
                 class="size-6 transition duration-150 ease-in group-hover:scale-125 group-hover:rotate-12"
                 aria-hidden="true"
             />
@@ -134,7 +165,7 @@
                 aria-label="刪除文章"
                 onclick={handleDestroy}
             >
-                <Trash2
+                <Trash
                     class="size-6 transition duration-150 ease-in group-hover:scale-125 group-hover:rotate-12"
                     aria-hidden="true"
                 />

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { page, useForm } from '@inertiajs/svelte';
-    import { CircleHelp } from '@lucide/svelte';
+    import { CircleQuestionMark } from '@lucide/svelte';
     import NewPasswordController from '@/actions/App/Http/Controllers/Auth/NewPasswordController';
     import Button from '@/components/ui/Button.svelte';
     import Card from '@/components/ui/Card.svelte';
@@ -15,16 +15,12 @@
 
     let { token, email }: Props = $props();
 
+    // svelte-ignore state_referenced_locally
     const form = useForm({
-        token: '',
-        email: '',
+        token,
+        email,
         password: '',
         password_confirmation: '',
-    });
-
-    $effect(() => {
-        form.token = token;
-        form.email = email;
     });
 
     const firstError = $derived(
@@ -57,7 +53,7 @@
             <div
                 class="flex items-center fill-current text-2xl text-zinc-700 dark:text-zinc-50"
             >
-                <CircleHelp class="size-6" aria-hidden="true" />
+                <CircleQuestionMark class="size-6" aria-hidden="true" />
                 <span class="ml-4">重設密碼</span>
             </div>
 

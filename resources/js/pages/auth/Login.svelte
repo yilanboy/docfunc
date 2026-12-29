@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Link, page, router, useForm } from '@inertiajs/svelte';
-    import { ArrowLeft, DoorOpen, Fingerprint } from '@lucide/svelte';
+    import { ArrowLeft, DoorOpen, FingerprintPattern } from '@lucide/svelte';
     import {
         browserSupportsWebAuthn,
         startAuthentication,
@@ -132,7 +132,7 @@
                         disabled={passkeyProcessing}
                         onclick={handlePasskeyLogin}
                     >
-                        <Fingerprint class="size-5" aria-hidden="true" />
+                        <FingerprintPattern class="size-5" aria-hidden="true" />
                         <span>使用密碼金鑰</span>
                     </button>
                 </div>

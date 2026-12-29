@@ -1,4 +1,6 @@
 <script lang="ts">
+    import type { Attachment } from 'svelte/attachments';
+
     interface TurnstileApi {
         ready: (callback: () => void) => void;
         render: (
@@ -30,8 +32,7 @@
         onError,
     }: Props = $props();
 
-    let container: HTMLDivElement | undefined = $state();
-    let widgetId: string | undefined = $state();
+    let widgetId: string | undefined;
 
     function getTurnstile(): TurnstileApi | undefined {
         return (window as unknown as { turnstile?: TurnstileApi }).turnstile;
@@ -45,11 +46,10 @@
         }
     }
 
-    $effect(() => {
-        const el = container;
+    const attachTurnstile: Attachment<HTMLDivElement> = (el) => {
         const key = siteKey;
 
-        if (!el || !key) {
+        if (!key) {
             return;
         }
 
@@ -62,7 +62,7 @@
         let disposed = false;
 
         turnstile.ready(() => {
-            if (disposed || !el) {
+            if (disposed) {
                 return;
             }
 
@@ -82,7 +82,7 @@
                 widgetId = undefined;
             }
         };
-    });
+    };
 </script>
 
-<div bind:this={container} class={className}></div>
+<div {@attach attachTurnstile} class={className}></div>

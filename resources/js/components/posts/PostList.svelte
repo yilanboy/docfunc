@@ -2,6 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import {
         Calendar,
+        LoaderCircle,
         MessageSquareText,
         Sparkles,
         Tags,
@@ -37,15 +38,25 @@
 
     let { posts, order, badge }: Props = $props();
 
+    let pendingOrder = $state<PostOrder | null>(null);
+    const activeOrder = $derived(pendingOrder ?? order);
+
     function changeOrder(nextOrder: PostOrder): void {
-        if (nextOrder === order) {
+        if (nextOrder === activeOrder) {
             return;
         }
 
+        pendingOrder = nextOrder;
         router.get(
             window.location.pathname,
             { order: nextOrder },
-            { preserveState: true, preserveScroll: false },
+            {
+                preserveState: true,
+                preserveScroll: false,
+                onFinish: () => {
+                    pendingOrder = null;
+                },
+            },
         );
     }
 </script>
@@ -53,17 +64,25 @@
 <div class="space-y-6">
     <!-- Sort tabs & badge -->
     <div class="flex w-full text-sm md:flex-row md:justify-between">
-        <TabsNav class="md:w-fit" aria-label="文章排序">
+        <TabsNav activeKey={activeOrder} class="md:w-fit" aria-label="文章排序">
             {#each orderTabs as tab (tab.value)}
                 <TabsButton
                     id={`${tab.value}-tab-button`}
-                    class={tab.value === order
-                        ? 'rounded-[calc(var(--radius-xl)-(--spacing(1)))] bg-zinc-50 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-50'
-                        : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50'}
-                    aria-pressed={tab.value === order}
+                    active={tab.value === activeOrder}
+                    aria-pressed={tab.value === activeOrder}
                     onclick={() => changeOrder(tab.value)}
                 >
-                    <tab.icon class="size-3.5 shrink-0" aria-hidden="true" />
+                    {#if pendingOrder === tab.value}
+                        <LoaderCircle
+                            class="size-3.5 shrink-0 animate-spin"
+                            aria-hidden="true"
+                        />
+                    {:else}
+                        <tab.icon
+                            class="size-3.5 shrink-0"
+                            aria-hidden="true"
+                        />
+                    {/if}
                     <span>{tab.label}</span>
                 </TabsButton>
             {/each}

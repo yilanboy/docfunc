@@ -543,7 +543,7 @@ test('loads x widgets script when post contains an x oembed', function () {
     ]);
 
     Http::fake([
-        'https://publish.twitter.com/oembed*' => Http::response([
+        'https://publish.x.com/oembed*' => Http::response([
             'html' => '<blockquote class="twitter-tweet" data-dnt="true"><p>Hello X</p></blockquote>',
         ]),
     ]);

@@ -51,6 +51,9 @@ export default defineConfig({
             denyWarnings: true,
             typeAware: true,
         },
+        rules: {
+            'typescript/no-deprecated': 'error',
+        },
     },
     fmt: {
         printWidth: 80,

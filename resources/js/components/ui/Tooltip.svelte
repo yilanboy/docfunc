@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
+    import { onDestroy, type Snippet } from 'svelte';
 
     type TooltipPosition = 'top' | 'left' | 'bottom' | 'right';
 
@@ -67,12 +67,10 @@
         }, 2000);
     }
 
-    $effect(() => {
-        return () => {
-            if (resetTimer) {
-                clearTimeout(resetTimer);
-            }
-        };
+    onDestroy(() => {
+        if (resetTimer) {
+            clearTimeout(resetTimer);
+        }
     });
 </script>
 

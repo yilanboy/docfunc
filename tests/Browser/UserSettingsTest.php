@@ -39,7 +39,7 @@ test('user settings pages render cleanly across desktop and mobile with shared t
     );
 
     // Navigate via top segmented bar to password edit
-    $page->click('修改密碼')->assertSee('修改密碼')->assertNoJavaScriptErrors();
+    $page->click('修改密碼')->assertSee('目前密碼')->assertNoJavaScriptErrors();
     expect($page->script($activeTabText))->toBe('修改密碼');
 
     // Navigate to passkeys edit

@@ -62,12 +62,13 @@ class CommentController extends Controller
         Gate::authorize('update', $model);
 
         $model->update(['body' => $request->string('body')->value()]);
-        $model->refresh()->load('user');
+        $model->refresh()->load('user')->loadCount('children');
 
         $formatted = $commentService->formatComment(
             $model,
             userName: $model->user?->name,
             userEmail: $model->user?->email,
+            childrenCount: (int) ($model->getAttribute('children_count') ?? 0),
         );
 
         return $request->expectsJson()

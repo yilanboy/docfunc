@@ -6,22 +6,16 @@
         MessageCircle,
         MessageSquareText,
     } from '@lucide/svelte';
-    import CommentController from '@/actions/App/Http/Controllers/CommentController';
-    import PostCommentController from '@/actions/App/Http/Controllers/PostCommentController';
-    import CommentCard from '@/components/comments/CommentCard.svelte';
-    import CommentChildrenList from '@/components/comments/CommentChildrenList.svelte';
+    import { onDestroy } from 'svelte';
+    import type { Attachment } from 'svelte/attachments';
+    import CommentThread from '@/components/comments/CommentThread.svelte';
     import CreateCommentModal from '@/components/comments/CreateCommentModal.svelte';
     import EditCommentModal from '@/components/comments/EditCommentModal.svelte';
-    import { csrfFetch } from '@/lib/csrfFetch';
-    import { showToast } from '@/lib/flashToast';
-    import { highlightAllInElement, highlightObserver } from '@/shiki';
-    import type {
-        AppPageProps,
-        CommentItem,
-        CommentOrder,
-        CommentPageData,
-        ToastPayload,
-    } from '@/types';
+    import {
+        CommentsController,
+        setCommentsContext,
+    } from '@/components/comments/commentStore.svelte';
+    import type { AppPageProps, CommentOrder, CommentPageData } from '@/types';
 
     interface Props {
         postId: number;
@@ -38,77 +32,43 @@
 
     let { postId, postUserId, initialCount, initialComments }: Props = $props();
 
-    let commentCounts = $state(0);
-    let comments = $state<CommentItem[]>([]);
-    let hasMore = $state(false);
-    let order = $state<CommentOrder>('popular');
-    let isOrderDropdownOpen = $state(false);
-    let isLoadingMore = $state(false);
-    let isChangingOrder = $state(false);
+    // eslint-disable-next-line svelte/no-unused-svelte-ignore
+    // svelte-ignore state_referenced_locally
+    const comments = new CommentsController({
+        postId,
+        postUserId,
+        initialCount,
+        initialComments,
+    });
 
-    let boardRef: HTMLDivElement | undefined = $state();
+    setCommentsContext(comments);
+
+    $effect(() => {
+        comments.sync(postId, postUserId, initialCount, initialComments);
+    });
+
+    onDestroy(() => {
+        comments.destroy();
+    });
+
+    let isOrderDropdownOpen = $state(false);
     let orderDropdownRef: HTMLDivElement | undefined = $state();
-    let sentinelRef: HTMLDivElement | undefined = $state();
-    let createModalRef: CreateCommentModal | undefined = $state();
-    let editModalRef: EditCommentModal | undefined = $state();
-    const childrenRefs: Record<number, CommentChildrenList | undefined> = {};
 
     const currentUser = $derived(
         (page.props as unknown as AppPageProps).auth?.user ?? null,
     );
 
-    $effect(() => {
-        const _id = postId;
-        void _id;
-        commentCounts = initialCount;
-        comments = initialComments.comments;
-        hasMore = initialComments.hasMore;
-        order = 'popular';
-    });
-
-    $effect(() => {
-        const root = boardRef;
-        if (!root) {
-            return;
-        }
-
-        let cancelled = false;
-        let observer: MutationObserver | null = null;
-
-        void (async () => {
-            await highlightAllInElement(root);
-            if (cancelled) {
-                return;
-            }
-            observer = await highlightObserver(root);
-            if (cancelled) {
-                observer.disconnect();
-                observer = null;
-            }
-        })();
-
-        return () => {
-            cancelled = true;
-            observer?.disconnect();
-        };
-    });
-
-    $effect(() => {
-        const el = sentinelRef;
-        if (!el || !hasMore) {
-            return;
-        }
-
+    const observeSentinel: Attachment<HTMLDivElement> = (el) => {
         const observer = new IntersectionObserver((entries) => {
             if (entries.some((entry) => entry.isIntersecting)) {
-                void loadMoreComments();
+                void comments.loadMore();
             }
         });
 
         observer.observe(el);
 
         return () => observer.disconnect();
-    });
+    };
 
     function handleWindowClick(event: MouseEvent): void {
         if (
@@ -121,154 +81,21 @@
         }
     }
 
-    async function changeOrder(nextOrder: CommentOrder): Promise<void> {
+    function selectOrder(nextOrder: CommentOrder): void {
         isOrderDropdownOpen = false;
-
-        if (nextOrder === order || isChangingOrder) {
-            return;
-        }
-
-        isChangingOrder = true;
-        order = nextOrder;
-
-        try {
-            const url = PostCommentController.index.url(postId, {
-                query: { order: nextOrder },
-            });
-            const response = await csrfFetch(url);
-
-            if (!response.ok) {
-                throw new Error(`Order switch failed: ${response.status}`);
-            }
-
-            const data = (await response.json()) as CommentPageData;
-            comments = data.comments;
-            hasMore = data.hasMore;
-        } catch {
-            showToast('danger', '載入留言失敗，請稍後再試');
-        } finally {
-            isChangingOrder = false;
-        }
-    }
-
-    async function loadMoreComments(): Promise<void> {
-        if (isLoadingMore || !hasMore) {
-            return;
-        }
-
-        isLoadingMore = true;
-        const scrollY = window.scrollY;
-
-        try {
-            const exclude = comments.map((item) => item.id).join(',');
-            const url = PostCommentController.index.url(postId, {
-                query: {
-                    order,
-                    ...(exclude ? { exclude } : {}),
-                },
-            });
-            const response = await csrfFetch(url);
-
-            if (!response.ok) {
-                throw new Error(`Load more failed: ${response.status}`);
-            }
-
-            const data = (await response.json()) as CommentPageData;
-            const existingIds = new Set(comments.map((item) => item.id));
-            const nextItems = data.comments.filter(
-                (item) => !existingIds.has(item.id),
-            );
-
-            comments = [...comments, ...nextItems];
-            hasMore = data.hasMore;
-
-            requestAnimationFrame(() => {
-                window.scrollTo({ top: scrollY, behavior: 'instant' });
-            });
-        } catch {
-            showToast('danger', '載入留言失敗，請稍後再試');
-        } finally {
-            isLoadingMore = false;
-        }
-    }
-
-    function handleCreated(comment: CommentItem): void {
-        commentCounts += 1;
-
-        if (comment.parent_id === null) {
-            comments = [comment, ...comments];
-            return;
-        }
-
-        childrenRefs[comment.parent_id]?.prependReply(comment);
-        comments = comments.map((item) =>
-            item.id === comment.parent_id
-                ? { ...item, children_count: item.children_count + 1 }
-                : item,
-        );
-    }
-
-    function handleUpdated(comment: CommentItem): void {
-        if (comment.parent_id === null) {
-            comments = comments.map((item) =>
-                item.id === comment.id ? comment : item,
-            );
-            return;
-        }
-
-        childrenRefs[comment.parent_id]?.updateReply(comment);
-    }
-
-    async function handleDeleteRoot(comment: CommentItem): Promise<void> {
-        if (!window.confirm('你確定要刪除該留言？')) {
-            return;
-        }
-
-        try {
-            const response = await csrfFetch(
-                CommentController.destroy.url(comment.id),
-                { method: 'DELETE' },
-            );
-            const data = (await response.json().catch(() => ({}))) as {
-                toast?: ToastPayload;
-            };
-
-            if (response.status === 404) {
-                if (data.toast) {
-                    showToast(data.toast.status, data.toast.message);
-                }
-                comments = comments.filter((item) => item.id !== comment.id);
-                return;
-            }
-
-            if (!response.ok) {
-                showToast('danger', '刪除留言失敗，請稍後再試');
-                return;
-            }
-
-            comments = comments.filter((item) => item.id !== comment.id);
-            commentCounts = Math.max(
-                0,
-                commentCounts - 1 - comment.children_count,
-            );
-            if (data.toast) {
-                showToast(data.toast.status, data.toast.message);
-            }
-        } catch {
-            showToast('danger', '刪除留言失敗，請稍後再試');
-        }
+        void comments.changeOrder(nextOrder);
     }
 </script>
 
 <svelte:window onclick={handleWindowClick} />
 
-<div bind:this={boardRef} class="w-full">
+<div class="w-full">
     <div class="mt-6 w-full">
         <div class="flex justify-between">
             <div class="flex items-center justify-center gap-6">
                 <div class="flex items-center gap-2 dark:text-zinc-50">
                     <MessageSquareText class="size-5" aria-hidden="true" />
-                    <span>{commentCounts}</span>
+                    <span>{comments.totalCount}</span>
                     則留言
                 </div>
 
@@ -283,7 +110,7 @@
                         onclick={() =>
                             (isOrderDropdownOpen = !isOrderDropdownOpen)}
                     >
-                        {#if isChangingOrder}
+                        {#if comments.loadingOrder}
                             <LoaderCircle
                                 class="size-5 animate-spin"
                                 aria-hidden="true"
@@ -305,12 +132,12 @@
                                         data-test-id="comments.order.option"
                                         type="button"
                                         class={`flex w-full cursor-pointer justify-start px-4 py-2 ${
-                                            order === option.value
+                                            comments.order === option.value
                                                 ? 'bg-zinc-200 text-zinc-900 outline-hidden dark:bg-zinc-600 dark:text-zinc-50'
                                                 : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-700'
                                         }`}
                                         onclick={() =>
-                                            changeOrder(option.value)}
+                                            selectOrder(option.value)}
                                     >
                                         {option.label}
                                     </button>
@@ -324,8 +151,7 @@
             <button
                 class="before:bg-lividus-600 group dark:bg-lividus-700 relative transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-xl bg-emerald-600 px-6 py-2 before:absolute before:bottom-0 before:left-0 before:h-full before:w-full before:origin-bottom-right before:scale-x-0 before:transition before:duration-500 before:ease-in-out hover:before:origin-top-left hover:before:scale-x-100 dark:before:bg-emerald-700"
                 type="button"
-                onclick={() =>
-                    createModalRef?.open({ parentId: null, replyTo: '' })}
+                onclick={() => comments.openCreate(null)}
             >
                 <div
                     class="relative z-0 flex items-center text-lg text-zinc-200 transition duration-500 ease-in-out"
@@ -344,35 +170,13 @@
         id="root-comment-list"
         data-test-id="comments.root-list"
     >
-        {#each comments as comment (comment.id)}
-            <CommentCard
-                {comment}
-                {postUserId}
-                replyable={true}
-                onEdit={(item) => editModalRef?.open(item)}
-                onDelete={handleDeleteRoot}
-                onReply={(item) =>
-                    createModalRef?.open({
-                        parentId: item.id,
-                        replyTo: item.user_name ?? '訪客',
-                    })}
-            />
-
-            <CommentChildrenList
-                bind:this={childrenRefs[comment.id]}
-                parentId={comment.id}
-                {postUserId}
-                childrenCount={comment.children_count}
-                onEdit={(item) => editModalRef?.open(item)}
-                onDeleted={() => {
-                    commentCounts = Math.max(0, commentCounts - 1);
-                }}
-            />
+        {#each comments.threads as thread (thread.comment.id)}
+            <CommentThread {thread} />
         {/each}
 
-        {#if hasMore}
+        {#if comments.hasMore}
             <div
-                bind:this={sentinelRef}
+                {@attach observeSentinel}
                 class="mt-6 flex w-full items-center justify-center"
             >
                 <span
@@ -388,13 +192,9 @@
         {/if}
     </div>
 
-    <CreateCommentModal
-        bind:this={createModalRef}
-        {postId}
-        onCreated={handleCreated}
-    />
+    <CreateCommentModal />
 
     {#if currentUser !== null}
-        <EditCommentModal bind:this={editModalRef} onUpdated={handleUpdated} />
+        <EditCommentModal />
     {/if}
 </div>

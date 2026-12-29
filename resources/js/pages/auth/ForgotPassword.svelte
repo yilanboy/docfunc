@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Link, page, useForm } from '@inertiajs/svelte';
-    import { ArrowLeft, CircleHelp } from '@lucide/svelte';
+    import { ArrowLeft, CircleQuestionMark } from '@lucide/svelte';
     import AuthenticatedSessionController from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
     import PasswordResetLinkController from '@/actions/App/Http/Controllers/Auth/PasswordResetLinkController';
     import Button from '@/components/ui/Button.svelte';
@@ -56,7 +56,7 @@
             <div
                 class="flex items-center fill-current text-2xl text-zinc-700 dark:text-zinc-50"
             >
-                <CircleHelp class="size-6" aria-hidden="true" />
+                <CircleQuestionMark class="size-6" aria-hidden="true" />
                 <span class="ml-4">忘記密碼</span>
             </div>
 

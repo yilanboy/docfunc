@@ -24,6 +24,10 @@
         /* If your code runs in the DOM: */
         "lib": ["es2022", "dom", "dom.iterable"]
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.d.ts"],
+    "include": [
+        "resources/js/**/*.ts",
+        "resources/js/**/*.d.ts",
+        "resources/js/**/*.svelte"
+    ],
     "exclude": ["node_modules", "vendor"]
 }

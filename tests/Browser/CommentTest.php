@@ -200,7 +200,72 @@ test('replying to a root comment shows reply-to label and renders under that par
         ->assertSee('回覆 小明 的留言')
         ->fill('#create-comment-body', 'Hi 小明，我來回覆你了')
         ->click('#create-comment-submit-button')
-        ->assertSee('Hi 小明，我來回覆你了');
+        ->assertSee('Hi 小明，我來回覆你了')
+        ->assertMissing('[data-test-id="comments.children.load-more"]')
+        ->assertDontSee('1 則回覆');
+});
+
+test('replying to a root comment with unloaded replies only counts remaining replies', function () {
+    $author = loginAsUser();
+    $post = Post::factory()->create(['user_id' => $author->id]);
+
+    $parent = Comment::factory()->create([
+        'post_id' => $post->id,
+        'body'    => 'Parent with existing replies',
+    ]);
+
+    Comment::factory()->create([
+        'post_id'   => $post->id,
+        'parent_id' => $parent->id,
+        'body'      => 'Older reply #1',
+    ]);
+
+    Comment::factory()->create([
+        'post_id'   => $post->id,
+        'parent_id' => $parent->id,
+        'body'      => 'Older reply #2',
+    ]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertSee('2 則回覆')
+        ->click('回覆')
+        ->fill('#create-comment-body', 'Brand new reply')
+        ->click('#create-comment-submit-button')
+        ->waitForText('Brand new reply')
+        ->assertSee('2 則回覆')
+        ->assertDontSee('3 則回覆')
+        ->click('2 則回覆')
+        ->waitForText('Older reply #1')
+        ->assertSee('Older reply #2')
+        ->assertSee('Brand new reply')
+        ->assertMissing('[data-test-id="comments.children.load-more"]');
+});
+
+test('editing a root comment preserves its reply count button', function () {
+    $user = loginAsUser();
+    $post = Post::factory()->create(['user_id' => $user->id]);
+
+    $parent = Comment::factory()->create([
+        'post_id' => $post->id,
+        'user_id' => $user->id,
+        'body'    => 'Original parent comment',
+    ]);
+
+    Comment::factory()->count(2)->create([
+        'post_id'   => $post->id,
+        'parent_id' => $parent->id,
+    ]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertSee('2 則回覆')
+        ->click('[data-test-id="comments.card.edit"]')
+        ->fill('#edit-comment-body', 'Updated parent comment')
+        ->click('更新')
+        ->waitForText('Updated parent comment')
+        ->assertSee('(已編輯)')
+        ->assertSee('2 則回覆');
 });
 
 test('editing own comment updates content and shows edited flag', function () {

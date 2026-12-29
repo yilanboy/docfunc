@@ -135,3 +135,19 @@ test('successful update returns formatted comment with ISO timestamp', function 
         ->and($response->json('comment.body'))->toBe('updated comment')
         ->and($response->json('comment.updated_at'))->toBe($comment->fresh()->updated_at->toISOString());
 });
+
+test('updating a root comment preserves its children_count', function () {
+    $comment = Comment::factory()->create(['body' => 'old root comment']);
+    Comment::factory()->count(2)->create([
+        'post_id'   => $comment->post_id,
+        'parent_id' => $comment->id,
+    ]);
+
+    loginAsUser($comment->user_id);
+
+    patchJson(route('comments.update', $comment->id), [
+        'body' => 'updated root comment',
+    ])
+        ->assertOk()
+        ->assertJsonPath('comment.children_count', 2);
+});

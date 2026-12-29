@@ -1,6 +1,13 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
-    import { FileCode2, Link2, Pencil, Rss, Tags } from '@lucide/svelte';
+    import {
+        FileCodeCorner,
+        LinkHorizontal,
+        Pencil,
+        Rss,
+        Tags,
+    } from '@lucide/svelte';
+    import { onDestroy } from 'svelte';
     import Card from '@/components/ui/Card.svelte';
     import Tag from '@/components/ui/Tag.svelte';
     import type { SidebarData } from '@/types';
@@ -32,12 +39,10 @@
         }, 2000);
     }
 
-    $effect(() => {
-        return () => {
-            if (resetTimer) {
-                clearTimeout(resetTimer);
-            }
-        };
+    onDestroy(() => {
+        if (resetTimer) {
+            clearTimeout(resetTimer);
+        }
     });
 </script>
 
@@ -121,7 +126,7 @@
     {#if sidebar.links.length > 0}
         <Card class="p-4 dark:text-zinc-50">
             <div class="flex items-center justify-center">
-                <FileCode2 class="size-5" aria-hidden="true" />
+                <FileCodeCorner class="size-5" aria-hidden="true" />
                 <span class="ml-2">學習資源推薦</span>
             </div>
 
@@ -136,7 +141,7 @@
                         rel="nofollow noopener noreferrer"
                     >
                         <span class="mr-2 flex h-lh items-center">
-                            <Link2 class="size-5" aria-hidden="true" />
+                            <LinkHorizontal class="size-5" aria-hidden="true" />
                         </span>
                         {link.title}
                     </a>

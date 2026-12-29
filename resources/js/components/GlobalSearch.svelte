@@ -1,14 +1,17 @@
 <script lang="ts">
-    import { router } from '@inertiajs/svelte';
+    import { router, useHttp } from '@inertiajs/svelte';
     import { ChevronRight, LoaderCircle, Search } from '@lucide/svelte';
-    import { tick } from 'svelte';
+    import { onDestroy, tick } from 'svelte';
+    import type { Attachment } from 'svelte/attachments';
     import SearchPostsController from '@/actions/App/Http/Controllers/Api/SearchPostsController';
     import Card from '@/components/ui/Card.svelte';
     import type { SearchPostResult } from '@/types';
 
+    const searchHttp = useHttp<{ q: string }, SearchPostResult[]>({ q: '' });
+
     let isOpen = $state(false);
     let query = $state('');
-    let isLoading = $state(false);
+    let hasPendingDebounce = $state(false);
     let posts = $state<SearchPostResult[]>([]);
     let selectedIndex = $state(-1);
     let listMaxHeight = $state<number | null>(null);
@@ -17,7 +20,8 @@
     let resultListRef: HTMLUListElement | undefined = $state();
 
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-    let activeAbortController: AbortController | null = null;
+
+    const isLoading = $derived(hasPendingDebounce || searchHttp.processing);
 
     function openSearchBox(): void {
         isOpen = true;
@@ -25,55 +29,40 @@
         void tick().then(() => {
             searchInputRef?.focus();
             searchInputRef?.select();
-            updateListMaxHeight();
         });
     }
 
     function closeSearchBox(): void {
         isOpen = false;
         selectedIndex = -1;
+        hasPendingDebounce = false;
         if (debounceTimer) {
             clearTimeout(debounceTimer);
             debounceTimer = null;
         }
-        activeAbortController?.abort();
-        activeAbortController = null;
+        searchHttp.cancel();
     }
 
-    function updateListMaxHeight(): void {
-        const measure = (): boolean => {
-            if (!isOpen) {
-                return true;
-            }
+    function measureListHeight(ul: HTMLUListElement): void {
+        const items = ul.querySelectorAll('li');
 
-            const items = resultListRef?.querySelectorAll('li');
+        if (items.length <= 5) {
+            listMaxHeight = null;
+            return;
+        }
 
-            if (!items || items.length <= 5) {
-                listMaxHeight = null;
-                return true;
-            }
+        const first = items[0];
+        const fifth = items[4];
+        const height = fifth.offsetTop + fifth.offsetHeight - first.offsetTop;
 
-            const first = items[0];
-            const fifth = items[4];
-            const height =
-                fifth.offsetTop + fifth.offsetHeight - first.offsetTop;
-
-            if (height > 0) {
-                listMaxHeight = height;
-                return true;
-            }
-
-            return false;
-        };
-
-        queueMicrotask(() => {
-            requestAnimationFrame(() => {
-                if (!measure()) {
-                    void tick().then(() => requestAnimationFrame(measure));
-                }
-            });
-        });
+        listMaxHeight = height > 0 ? height : null;
     }
+
+    const attachResultList: Attachment<HTMLUListElement> = (ul) => {
+        void posts;
+        ul.scrollTop = 0;
+        measureListHeight(ul);
+    };
 
     function handleWindowKeydown(event: KeyboardEvent): void {
         if (
@@ -98,66 +87,43 @@
             debounceTimer = null;
         }
 
-        activeAbortController?.abort();
-        activeAbortController = null;
+        searchHttp.cancel();
 
         if (trimmed.length < 2) {
             posts = [];
-            isLoading = false;
+            hasPendingDebounce = false;
             selectedIndex = -1;
             listMaxHeight = null;
             return;
         }
 
-        isLoading = true;
+        hasPendingDebounce = true;
 
-        debounceTimer = setTimeout(async () => {
-            const controller = new AbortController();
-            activeAbortController = controller;
+        debounceTimer = setTimeout(() => {
+            debounceTimer = null;
+            hasPendingDebounce = false;
 
-            try {
-                const url = SearchPostsController.url({
-                    query: { q: trimmed },
-                });
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json' },
-                    signal: controller.signal,
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Search failed with ${response.status}`);
-                }
-
-                const data = (await response.json()) as SearchPostResult[];
-
-                if (query.trim() === trimmed) {
-                    posts = data;
-                    isLoading = false;
-                    selectedIndex = -1;
-                    updateListMaxHeight();
-                    void tick().then(() => {
-                        if (resultListRef) {
-                            resultListRef.scrollTop = 0;
+            searchHttp
+                .transform(() => ({ q: trimmed }))
+                .get(SearchPostsController.url(), {
+                    onSuccess: (data) => {
+                        if (query.trim() === trimmed) {
+                            posts = Array.isArray(data) ? data : [];
+                            selectedIndex = -1;
                         }
-                    });
-                }
-            } catch (error) {
-                if (
-                    error instanceof DOMException &&
-                    error.name === 'AbortError'
-                ) {
-                    return;
-                }
-
-                if (query.trim() === trimmed) {
-                    posts = [];
-                    isLoading = false;
-                }
-            } finally {
-                if (activeAbortController === controller) {
-                    activeAbortController = null;
-                }
-            }
+                    },
+                    onHttpException: () => {
+                        if (query.trim() === trimmed) {
+                            posts = [];
+                        }
+                    },
+                    onNetworkError: () => {
+                        if (query.trim() === trimmed) {
+                            posts = [];
+                        }
+                    },
+                })
+                .catch(() => {});
         }, 300);
     }
 
@@ -219,10 +185,6 @@
     }
 
     $effect(() => {
-        if (typeof document === 'undefined') {
-            return;
-        }
-
         if (!isOpen) {
             return;
         }
@@ -235,21 +197,19 @@
         };
     });
 
-    $effect(() => {
-        return () => {
-            if (debounceTimer) {
-                clearTimeout(debounceTimer);
-            }
-            activeAbortController?.abort();
-        };
+    onDestroy(() => {
+        if (debounceTimer) {
+            clearTimeout(debounceTimer);
+        }
+        searchHttp.cancel();
     });
 </script>
 
 <svelte:window
     onkeydown={handleWindowKeydown}
     onresize={() => {
-        if (isOpen) {
-            updateListMaxHeight();
+        if (isOpen && resultListRef) {
+            measureListHeight(resultListRef);
         }
     }}
 />
@@ -342,6 +302,7 @@
 
                                         <ul
                                             bind:this={resultListRef}
+                                            {@attach attachResultList}
                                             class="relative flex max-h-[calc(100vh-18rem)] flex-col gap-2 overflow-y-auto scroll-smooth"
                                             style={listMaxHeight
                                                 ? `max-height: min(${listMaxHeight}px, calc(100vh - 18rem))`

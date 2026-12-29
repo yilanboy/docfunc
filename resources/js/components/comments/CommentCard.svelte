@@ -1,40 +1,54 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
-    import { CircleHelp, Pencil, Reply, Trash2 } from '@lucide/svelte';
+    import { CircleQuestionMark, Pencil, Reply, Trash } from '@lucide/svelte';
+    import type { Attachment } from 'svelte/attachments';
+    import { getCommentsContext } from '@/components/comments/commentStore.svelte';
     import Card from '@/components/ui/Card.svelte';
     import type { AppPageProps, CommentItem } from '@/types';
 
     interface Props {
         comment: CommentItem;
-        postUserId: number;
-        replyable?: boolean;
         class?: string;
-        onEdit?: (comment: CommentItem) => void;
-        onDelete?: (comment: CommentItem) => void;
-        onReply?: (comment: CommentItem) => void;
     }
 
-    let {
-        comment,
-        postUserId,
-        replyable = false,
-        class: className = '',
-        onEdit,
-        onDelete,
-        onReply,
-    }: Props = $props();
+    let { comment, class: className = '' }: Props = $props();
+
+    const comments = getCommentsContext();
 
     const currentUser = $derived(
         (page.props as unknown as AppPageProps).auth?.user ?? null,
     );
     const isRegisteredUser = $derived(comment.user_id !== null);
     const authorName = $derived(comment.user_name ?? '訪客');
+    const replyable = $derived(comment.parent_id === null);
     const canEdit = $derived(
         currentUser !== null && currentUser.id === comment.user_id,
     );
     const canDelete = $derived(
-        currentUser !== null && (canEdit || currentUser.id === postUserId),
+        currentUser !== null &&
+            (canEdit || currentUser.id === comments.postUserId),
     );
+    const deleting = $derived(comments.isDeleting(comment.id));
+
+    const highlightCode: Attachment<HTMLDivElement> = (el) => {
+        void comment.rendered_body;
+
+        if (!el.querySelector('pre')) {
+            return;
+        }
+
+        let cancelled = false;
+
+        void import('@/shiki').then(({ highlightAllInElement }) => {
+            if (!cancelled) {
+                void highlightAllInElement(el);
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    };
 </script>
 
 <Card class={`mt-4 p-5 ${className}`} data-test-id="comments.card">
@@ -57,7 +71,7 @@
                         {authorName}
                     </Link>
                 {:else}
-                    <CircleHelp
+                    <CircleQuestionMark
                         class="size-9 shrink-0 text-zinc-400 dark:text-zinc-500"
                         aria-hidden="true"
                     />
@@ -86,7 +100,7 @@
             </time>
         </div>
 
-        <div class="rich-text mt-3">
+        <div {@attach highlightCode} class="rich-text mt-3">
             <!-- eslint-disable-next-line svelte/no-at-html-tags -->
             {@html comment.rendered_body}
         </div>
@@ -100,7 +114,7 @@
                         class="dark:hover:text-lividus-400 flex cursor-pointer items-center gap-1.5 transition-colors hover:text-emerald-600"
                         data-test-id="comments.card.edit"
                         type="button"
-                        onclick={() => onEdit?.(comment)}
+                        onclick={() => comments.openEdit(comment)}
                     >
                         <Pencil class="size-4" aria-hidden="true" />
                         <span>編輯</span>
@@ -109,12 +123,13 @@
 
                 {#if canDelete}
                     <button
-                        class="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-red-600 dark:hover:text-red-400"
+                        class="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-red-400"
                         data-test-id="comments.card.delete"
                         type="button"
-                        onclick={() => onDelete?.(comment)}
+                        disabled={deleting}
+                        onclick={() => void comments.deleteComment(comment)}
                     >
-                        <Trash2 class="size-4" aria-hidden="true" />
+                        <Trash class="size-4" aria-hidden="true" />
                         <span>刪除</span>
                     </button>
                 {/if}
@@ -124,7 +139,7 @@
                         class="dark:hover:text-lividus-400 flex cursor-pointer items-center gap-1.5 transition-colors hover:text-emerald-600"
                         data-test-id="comments.card.reply"
                         type="button"
-                        onclick={() => onReply?.(comment)}
+                        onclick={() => comments.openCreate(comment)}
                     >
                         <Reply class="size-4" aria-hidden="true" />
                         <span>回覆</span>

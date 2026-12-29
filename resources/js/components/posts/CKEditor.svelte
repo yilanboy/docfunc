@@ -1,5 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
+    import type { Attachment } from 'svelte/attachments';
 
     interface Props {
         value?: string;
@@ -17,14 +18,7 @@
         onReady,
     }: Props = $props();
 
-    let editorEl: HTMLDivElement | undefined = $state();
-
-    $effect(() => {
-        const element = editorEl;
-        if (!element) {
-            return;
-        }
-
+    const attachEditor: Attachment<HTMLDivElement> = (element) => {
         const initialData = untrack(() => value);
         const maxChars = maxCharacters;
         const uploadUrl = imageUploadUrl;
@@ -81,9 +75,9 @@
                 void toDestroy.destroy();
             }
         };
-    });
+    };
 </script>
 
 <div>
-    <div bind:this={editorEl}></div>
+    <div {@attach attachEditor}></div>
 </div>

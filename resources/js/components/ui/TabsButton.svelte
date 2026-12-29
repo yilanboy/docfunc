@@ -3,20 +3,29 @@
     import type { HTMLButtonAttributes } from 'svelte/elements';
 
     interface Props extends HTMLButtonAttributes {
+        active?: boolean;
         children?: Snippet;
     }
 
     let {
         type = 'button',
+        active = false,
         class: className = '',
         children,
         ...rest
     }: Props = $props();
+
+    const stateClass = $derived(
+        active
+            ? 'text-zinc-900 dark:text-zinc-50'
+            : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50',
+    );
 </script>
 
 <button
     {type}
-    class={`relative z-20 inline-flex cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap ${className}`}
+    data-tab-active={active ? 'true' : undefined}
+    class={`relative z-20 inline-flex cursor-pointer items-center justify-center gap-2 rounded-[calc(var(--radius-xl)-(--spacing(1)))] px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${stateClass} ${className}`}
     {...rest}
 >
     {@render children?.()}

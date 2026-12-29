@@ -96,28 +96,3 @@ export async function highlightAllInElement(
         await highlightElement(preElement, highlighter);
     }
 }
-
-export async function highlightObserver(
-    htmlElement: HTMLElement,
-): Promise<MutationObserver> {
-    const highlighter = await getHighlighter();
-
-    let observer = new MutationObserver(async () => {
-        let preElements = htmlElement.querySelectorAll(
-            'pre:not(.shiki-highlighted)',
-        ) as NodeListOf<HTMLPreElement>;
-
-        for (const preElement of preElements) {
-            await highlightElement(preElement, highlighter);
-        }
-    });
-
-    observer.observe(htmlElement, {
-        childList: true,
-        subtree: true,
-        attributes: false,
-        characterData: false,
-    });
-
-    return observer;
-}

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
+    import type { Attachment } from 'svelte/attachments';
 
     interface Props {
         value?: string;
@@ -9,14 +10,7 @@
 
     let { value = $bindable(''), tagsListUrl, onReady }: Props = $props();
 
-    let inputEl: HTMLInputElement | undefined = $state();
-
-    $effect(() => {
-        const element = inputEl;
-        if (!element) {
-            return;
-        }
-
+    const attachTagify: Attachment<HTMLInputElement> = (element) => {
         const endpoint = tagsListUrl;
         const initialValue = untrack(() => value);
         const notifyReady = untrack(() => onReady);
@@ -91,14 +85,14 @@
             }
             element.value = '';
         };
-    });
+    };
 </script>
 
 <div>
     <label class="hidden" for="tags">標籤 (最多 5 個)</label>
 
     <input
-        bind:this={inputEl}
+        {@attach attachTagify}
         class="tagify-custom-look inline-flex w-full items-center rounded-md border-zinc-300! bg-white dark:border-zinc-600! dark:bg-zinc-700"
         id="tags"
         type="text"
