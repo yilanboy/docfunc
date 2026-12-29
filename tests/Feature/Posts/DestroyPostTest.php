@@ -10,19 +10,16 @@ describe('destroy post', function () {
     test('author can soft delete own post in desktop show post page', function () {
         $post = Post::factory()->create();
 
-        $this->actingAs(User::find($post->user_id));
-
-        Livewire::test('posts.desktop-menu', [
-            'postId'    => $post->id,
-            'postTitle' => $post->title,
-            'authorId'  => $post->user_id,
-        ])
-            ->call('destroy', $post->id)
-            ->assertDispatched('toast', status: 'success', message: '成功刪除文章！')
+        $this->actingAs(User::find($post->user_id))
+            ->delete(route('posts.destroy', $post))
             ->assertRedirect(route('users.posts', [
                 'id'                 => $post->user_id,
                 'current-posts-year' => $post->created_at->format('Y'),
-            ]));
+            ]))
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '成功刪除文章！',
+            ]);
 
         $this->assertSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -30,13 +27,8 @@ describe('destroy post', function () {
     test('guest cannot delete others\' post in desktop show post page', function () {
         $post = Post::factory()->create();
 
-        Livewire::test('posts.desktop-menu', [
-            'postId'    => $post->id,
-            'postTitle' => $post->title,
-            'authorId'  => $post->user_id,
-        ])
-            ->call('destroy', $post->id)
-            ->assertForbidden();
+        $this->delete(route('posts.destroy', $post))
+            ->assertRedirect(route('login'));
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -47,12 +39,7 @@ describe('destroy post', function () {
         // Login as another user
         loginAsUser();
 
-        Livewire::test('posts.desktop-menu', [
-            'postId'    => $post->id,
-            'postTitle' => $post->title,
-            'authorId'  => $post->user_id,
-        ])
-            ->call('destroy', $post->id)
+        $this->delete(route('posts.destroy', $post))
             ->assertForbidden();
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
@@ -63,13 +50,15 @@ describe('destroy post', function () {
 
         loginAsUser(User::find($post->user_id));
 
-        Livewire::test('posts.mobile-menu', ['postId' => $post->id])
-            ->call('destroy', $post->id)
-            ->assertDispatched('toast', status: 'success', message: '成功刪除文章！')
+        $this->delete(route('posts.destroy', $post))
             ->assertRedirect(route('users.posts', [
                 'id'                 => $post->user_id,
                 'current-posts-year' => $post->created_at->format('Y'),
-            ]));
+            ]))
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '成功刪除文章！',
+            ]);
 
         $this->assertSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -77,9 +66,8 @@ describe('destroy post', function () {
     test('guest cannot delete others\' post in mobile show post page', function () {
         $post = Post::factory()->create();
 
-        Livewire::test('posts.mobile-menu', ['postId' => $post->id])
-            ->call('destroy', $post->id)
-            ->assertForbidden();
+        $this->delete(route('posts.destroy', $post))
+            ->assertRedirect(route('login'));
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -89,8 +77,7 @@ describe('destroy post', function () {
 
         loginAsUser();
 
-        Livewire::test('posts.mobile-menu', ['postId' => $post->id])
-            ->call('destroy', $post->id)
+        $this->delete(route('posts.destroy', $post))
             ->assertForbidden();
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
@@ -101,13 +88,11 @@ describe('destroy post', function () {
 
         loginAsUser(User::find($post->user_id));
 
-        Livewire::test('users.group-posts-by-year', [
-            'posts'  => [$post],
-            'userId' => $post->user_id,
-            'year'   => $post->created_at->format('Y'),
-        ])
-            ->call('destroy', $post->id)
-            ->assertDispatched('toast', status: 'success', message: '文章已刪除');
+        $this->delete(route('posts.destroy', ['post' => $post->id, 'stay' => 1]))
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '文章已刪除',
+            ]);
 
         $this->assertSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -115,13 +100,8 @@ describe('destroy post', function () {
     test('guest cannot delete others\' post in user information post card', function () {
         $post = Post::factory()->create();
 
-        Livewire::test('users.group-posts-by-year', [
-            'posts'  => [$post],
-            'userId' => $post->user_id,
-            'year'   => $post->created_at->format('Y'),
-        ])
-            ->call('destroy', $post->id)
-            ->assertForbidden();
+        $this->delete(route('posts.destroy', ['post' => $post->id, 'stay' => 1]))
+            ->assertRedirect(route('login'));
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -131,12 +111,7 @@ describe('destroy post', function () {
 
         loginAsUser();
 
-        Livewire::test('users.group-posts-by-year', [
-            'posts'  => [$post],
-            'userId' => $post->user_id,
-            'year'   => $post->created_at->format('Y'),
-        ])
-            ->call('destroy', $post->id)
+        $this->delete(route('posts.destroy', ['post' => $post->id, 'stay' => 1]))
             ->assertForbidden();
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
@@ -154,13 +129,11 @@ describe('destroy post', function () {
 
         $this->assertSoftDeleted('posts', ['id' => $post->id]);
 
-        Livewire::test('users.group-posts-by-year', [
-            'posts'  => [$post],
-            'userId' => $post->user_id,
-            'year'   => $post->created_at->format('Y'),
-        ])
-            ->call('restore', $post->id)
-            ->assertDispatched('toast', status: 'success', message: '文章已恢復');
+        $this->post(route('posts.restore', ['postId' => $post->id]))
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '文章已恢復',
+            ]);
 
         $this->assertNotSoftDeleted('posts', ['id' => $post->id]);
     });
@@ -177,12 +150,7 @@ describe('destroy post', function () {
 
         $oldUpdatedAt = $post->updated_at;
 
-        Livewire::test('users.group-posts-by-year', [
-            'posts'  => [$post],
-            'userId' => $post->user_id,
-            'year'   => $post->created_at->format('Y'),
-        ])
-            ->call('restore', $post->id);
+        $this->post(route('posts.restore', ['postId' => $post->id]));
 
         $post->refresh();
 
@@ -192,7 +160,7 @@ describe('destroy post', function () {
     });
 
     test('users cannot restore other users\' post', function () {
-        $user = loginAsUser();
+        loginAsUser();
 
         $author = User::factory()->create();
 
@@ -203,12 +171,7 @@ describe('destroy post', function () {
             'deleted_at'  => now(),
         ]);
 
-        Livewire::test('users.group-posts-by-year', [
-            'posts'  => [$post],
-            'userId' => $user->id,
-            'year'   => $post->created_at->format('Y'),
-        ])
-            ->call('restore', $post->id)
+        $this->post(route('posts.restore', ['postId' => $post->id]))
             ->assertForbidden();
 
         $this->assertSoftDeleted('posts', ['id' => $post->id]);

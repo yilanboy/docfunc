@@ -34,7 +34,9 @@ test('all migrations compile cleanly through DsqlSchemaGrammar without unsupport
             foreach ($migrationFiles as $file) {
                 $migration = require $file;
                 $migration->up();
-                $migration->down();
+                if (is_object($migration) && method_exists($migration, 'down')) {
+                    $migration->down();
+                }
             }
         });
     } finally {

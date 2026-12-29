@@ -8,20 +8,22 @@
         "resolveJsonModule": true,
         "moduleDetection": "force",
         "isolatedModules": true,
-        // "verbatimModuleSyntax": true,
+        "paths": {
+            "@/*": ["./resources/js/*"]
+        },
 
         /* Strictness */
         "strict": true,
-        // "noUncheckedIndexedAccess": true,
         "noImplicitOverride": true,
 
-        /* If transpiling with TypeScript: */
-        "module": "NodeNext",
-        "outDir": "dist",
-        "sourceMap": true,
+        /* Bundler / Type Check Only */
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "noEmit": true,
 
         /* If your code runs in the DOM: */
         "lib": ["es2022", "dom", "dom.iterable"]
     },
-    "include": ["resources/ts/**/*"]
+    "include": ["resources/js/**/*.ts", "resources/js/**/*.d.ts"],
+    "exclude": ["node_modules", "vendor"]
 }

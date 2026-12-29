@@ -2,13 +2,23 @@
 
 use App\Models\Passkey;
 use App\Models\User;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Uri;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 
 test('login screen can be rendered', function () {
     get('/login')
         ->assertSuccessful()
-        ->assertSee('<title>登入</title>', false);
+        ->assertSee('<title data-inertia="title">登入</title>', false)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/login')
+            ->has('optionEndpoint')
+            ->where('canResetPassword', true));
 });
 
 test('users can authenticate using the login screen', function () {
@@ -18,14 +28,15 @@ test('users can authenticate using the login screen', function () {
         'password' => bcrypt($password),
     ]);
 
-    // use request() will cause livewire tests fail
-    // https://github.com/livewire/livewire/issues/936
-    Livewire::test('pages::auth.login')
-        ->set('email', $user->email)
-        ->set('password', $password)
-        ->call('login')
-        ->assertDispatched('toast', status: 'success', message: '登入成功！')
-        ->assertRedirect('/');
+    post(route('login.store'), [
+        'email'    => $user->email,
+        'password' => $password,
+    ])
+        ->assertRedirect('/')
+        ->assertSessionHas('toast', [
+            'status'  => 'success',
+            'message' => '登入成功！',
+        ]);
 
     $this->assertAuthenticated();
 });
@@ -33,29 +44,29 @@ test('users can authenticate using the login screen', function () {
 test('email is required', function () {
     User::factory()->create();
 
-    Livewire::test('pages::auth.login')
-        ->set('email', '')
-        ->set('password', 'Password101')
-        ->call('login')
-        ->assertHasErrors(['email' => 'required']);
+    post(route('login.store'), [
+        'email'    => '',
+        'password' => 'Password101',
+    ])
+        ->assertSessionHasErrors('email');
 });
 
 test('password is required', function () {
     User::factory()->create();
 
-    Livewire::test('pages::auth.login')
-        ->set('email', 'email@examle.com')
-        ->set('password', '')
-        ->call('login')
-        ->assertHasErrors(['password' => 'required']);
+    post(route('login.store'), [
+        'email'    => 'email@examle.com',
+        'password' => '',
+    ])
+        ->assertSessionHasErrors('password');
 });
 
 test('email must be a valid email address', function () {
-    Livewire::test('pages::auth.login')
-        ->set('email', 'wrongEmail')
-        ->set('password', 'Password101')
-        ->call('login')
-        ->assertHasErrors(['email' => 'email']);
+    post(route('login.store'), [
+        'email'    => 'wrongEmail',
+        'password' => 'Password101',
+    ])
+        ->assertSessionHasErrors('email');
 });
 
 test('users cannot authenticate with an invalid password', function () {
@@ -63,10 +74,11 @@ test('users cannot authenticate with an invalid password', function () {
         'password' => bcrypt('correctPassword101'),
     ]);
 
-    Livewire::test('pages::auth.login')
-        ->set('email', $user->email)
-        ->set('password', 'wrongPassword101')
-        ->call('login');
+    post(route('login.store'), [
+        'email'    => $user->email,
+        'password' => 'wrongPassword101',
+    ])
+        ->assertSessionHasErrors('email');
 
     $this->assertGuest();
 });
@@ -74,14 +86,18 @@ test('users cannot authenticate with an invalid password', function () {
 test('a logged-in user can log out', function () {
     loginAsUser();
 
-    Livewire::test('layouts.header')
-        ->call('logout');
+    post(route('logout'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('toast', [
+            'status'  => 'success',
+            'message' => '成功登出！',
+        ]);
 
     $this->assertGuest();
 });
 
 test('users cannot log in if they have a passkey', function () {
-    Event::fake([Illuminate\Auth\Events\Login::class]);
+    Event::fake([Login::class]);
 
     $user = User::factory()->create([
         'password' => bcrypt('correctPassword101'),
@@ -90,13 +106,14 @@ test('users cannot log in if they have a passkey', function () {
     Passkey::factory()
         ->create(['owner_id' => $user->id]);
 
-    Livewire::test('pages::auth.login')
-        ->set('email', $user->email)
-        ->set('password', 'correctPassword101')
-        ->call('login')
-        ->assertSeeText('您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
+    post(route('login.store'), [
+        'email'    => $user->email,
+        'password' => 'correctPassword101',
+    ])
+        ->assertRedirect()
+        ->assertSessionHas('status', '您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
 
-    Event::assertNotDispatched(Illuminate\Auth\Events\Login::class);
+    Event::assertNotDispatched(Login::class);
     $this->assertGuest();
 });
 
@@ -108,12 +125,12 @@ test('wrong password for passkey user returns generic auth failed message', func
     Passkey::factory()
         ->create(['owner_id' => $user->id]);
 
-    Livewire::test('pages::auth.login')
-        ->set('email', $user->email)
-        ->set('password', 'wrongPassword101')
-        ->call('login')
-        ->assertHasErrors(['email' => __('auth.failed')])
-        ->assertDontSeeText('您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');
+    post(route('login.store'), [
+        'email'    => $user->email,
+        'password' => 'wrongPassword101',
+    ])
+        ->assertSessionHasErrors(['email' => __('auth.failed')])
+        ->assertSessionMissing('status');
 
     $this->assertGuest();
 });
@@ -148,7 +165,7 @@ test('users can authenticate using passkey', function () {
         'allowCredentials' => [],
     ]));
 
-    Livewire::test('pages::auth.login', [
+    post(route('login.passkey'), [
         'answer' => json_encode([
             'id'                      => 'VJzplgZvT6WiyhirG1BR0g',
             'rawId'                   => 'VJzplgZvT6WiyhirG1BR0g',
@@ -163,25 +180,30 @@ test('users can authenticate using passkey', function () {
             'authenticatorAttachment' => 'platform',
         ]),
     ])
-        ->call('loginWithPasskey')
-        ->assertDispatched('toast', status: 'success', message: '登入成功！');
-});
+        ->assertRedirect('/')
+        ->assertSessionHas('toast', [
+            'status'  => 'success',
+            'message' => '登入成功！',
+        ]);
 
+    $this->assertAuthenticatedAs($user);
+});
 
 test('users are locked out after 5 failed login attempts, even with the right password', function () {
     $user = User::factory()->create(['password' => bcrypt('correctPassword101')]);
 
-    $component = Livewire::test('pages::auth.login')
-        ->set('email', $user->email)
-        ->set('password', 'wrongPassword101');
-
     foreach (range(1, 5) as $attempt) {
-        $component->call('login');
+        post(route('login.store'), [
+            'email'    => $user->email,
+            'password' => 'wrongPassword101',
+        ]);
     }
 
-    $component->set('password', 'correctPassword101')
-        ->call('login')
-        ->assertHasErrors('email');
+    post(route('login.store'), [
+        'email'    => $user->email,
+        'password' => 'correctPassword101',
+    ])
+        ->assertSessionHasErrors('email');
 
     $this->assertGuest();
 });

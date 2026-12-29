@@ -3,9 +3,11 @@
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 
 beforeEach(function () {
     Setting::query()
@@ -23,18 +25,20 @@ test('registration screen can be rendered', function () {
 
     expect($registerSetting->value)->toBeTrue();
 
-    get('/register')->assertStatus(200);
+    get('/register')
+        ->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page->component('auth/register'));
 });
 
 test('guest can register', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Test User')
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertRedirect('/verify-email');
+    post(route('register.store'), [
+        'name'                  => 'Test User',
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertRedirect(route('verification.notice'));
 
     $this->assertAuthenticated();
 
@@ -45,14 +49,14 @@ test('guest can register', function () {
 });
 
 test('password will be hashed', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Test User')
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertRedirect('/verify-email');
+    post(route('register.store'), [
+        'name'                  => 'Test User',
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertRedirect(route('verification.notice'));
 
     $this->assertAuthenticated();
 
@@ -64,56 +68,54 @@ test('password will be hashed', function () {
 });
 
 test('name is required', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', '')
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['name' => 'required']);
+    post(route('register.store'), [
+        'name'                  => '',
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('name');
 });
 
-// name must be unique
 test('name must be unique', function () {
     $user = User::factory()->create([
         'name' => 'Test User',
     ]);
 
-    Livewire::test('pages::auth.register')
-        ->set('name', $user->name)
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['name' => 'unique']);
+    post(route('register.store'), [
+        'name'                  => $user->name,
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('name');
 });
 
 test('the number of characters in the name must be between 3 and 25.', function (string $name) {
-    Livewire::test('pages::auth.register')
-        ->set('name', $name)
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['name' => 'between']);
+    post(route('register.store'), [
+        'name'                  => $name,
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('name');
 })->with([
     'ya',
     'ThisIsAVeryLongNameThatExceedsTheMaximumNumberOfCharacters',
 ]);
 
-// the name must be alphanumeric, '-' and '_'
 test('name must be alphanumeric, \'-\' and \'_\'', function (string $name) {
-    Livewire::test('pages::auth.register')
-        ->set('name', $name)
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['name' => 'regex']);
+    post(route('register.store'), [
+        'name'                  => $name,
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('name');
 })->with([
     'Allen@', 'Allen$', 'Allen#', 'Allen%', 'Allen^',
     'Allen&', 'Allen*', 'Allen(', 'Allen)', 'Allen=',
@@ -123,15 +125,15 @@ test('name must be alphanumeric, \'-\' and \'_\'', function (string $name) {
     'Allen?', 'Allen/', 'Allen~', 'Allen`', 'Allen!',
 ]);
 
-// name input will be trimmed
 test('name input will be trimmed', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', ' Test User ')
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register');
+    post(route('register.store'), [
+        'name'                  => ' Test User ',
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertRedirect(route('verification.notice'));
 
     $this->assertDatabaseHas('users', [
         'name' => 'Test User',
@@ -139,25 +141,25 @@ test('name input will be trimmed', function () {
 });
 
 test('email is required', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Test User')
-        ->set('email', '')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['email' => 'required']);
+    post(route('register.store'), [
+        'name'                  => 'Test User',
+        'email'                 => '',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('email');
 });
 
 test('email must be valid', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Test User')
-        ->set('email', 'wrongEmail')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['email' => 'email']);
+    post(route('register.store'), [
+        'name'                  => 'Test User',
+        'email'                 => 'wrongEmail',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('email');
 });
 
 test('email must be unique', function () {
@@ -166,47 +168,47 @@ test('email must be unique', function () {
         'email' => 'test@example.com',
     ]);
 
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Test User 2')
-        ->set('email', $user->email)
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['email' => 'unique']);
+    post(route('register.store'), [
+        'name'                  => 'Test User 2',
+        'email'                 => $user->email,
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('email');
 });
 
 test('password is required', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Test User')
-        ->set('email', 'test@example.com')
-        ->set('password', '')
-        ->set('password_confirmation', 'Password101')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['password' => 'required']);
+    post(route('register.store'), [
+        'name'                  => 'Test User',
+        'email'                 => 'test@example.com',
+        'password'              => '',
+        'password_confirmation' => 'Password101',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('password');
 });
 
 test('password must be confirmed', function () {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Allen')
-        ->set('email', 'test@example.com')
-        ->set('password', 'Password101')
-        ->set('password_confirmation', 'Password102')
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors(['password' => 'confirmed']);
+    post(route('register.store'), [
+        'name'                  => 'Allen',
+        'email'                 => 'test@example.com',
+        'password'              => 'Password101',
+        'password_confirmation' => 'Password102',
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('password');
 });
 
 test('password must be at least 8 characters, mixed case, numbers and letters', function (string $password) {
-    Livewire::test('pages::auth.register')
-        ->set('name', 'Allen')
-        ->set('email', 'test@example.com')
-        ->set('password', $password)
-        ->set('password_confirmation', $password)
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('register')
-        ->assertHasErrors();
+    post(route('register.store'), [
+        'name'                  => 'Allen',
+        'email'                 => 'test@example.com',
+        'password'              => $password,
+        'password_confirmation' => $password,
+        'captchaToken'          => 'fake-captcha-response',
+    ])
+        ->assertSessionHasErrors('password');
 })->with([
     'password', 'PASSWORD', 'Password', 'password101',
     'PASSWORD101', '12345678', 'abcdefgh',
@@ -231,5 +233,6 @@ test('guests cannot see the register button', function () {
 
     Cache::forget('setting:allow_register');
 
-    Livewire::test('layouts.header')->assertDontSeeText('註冊');
+    get('/login')
+        ->assertInertia(fn (Assert $page) => $page->where('allowRegister', false));
 });

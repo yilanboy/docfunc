@@ -4,7 +4,7 @@ use App\Models\User;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('header checks unread notifications with an exists query instead of loading them', function () {
     $user = User::factory()->create();
@@ -24,10 +24,15 @@ test('header checks unread notifications with an exists query instead of loading
 
     DB::enableQueryLog();
 
-    Livewire::test('layouts.header');
+    $this->get(route('root'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hasUnreadNotifications', true));
 
     $queries = collect(DB::getQueryLog())->map(fn (array $query): string => strtolower($query['query']));
 
-    expect($queries->count())->toBeLessThanOrEqual(3)
-        ->and($queries->contains(fn (string $query): bool => str_contains($query, 'exists')))->toBeTrue();
+    $notificationQueries = $queries->filter(fn (string $query): bool => str_contains($query, 'notifications'));
+
+    expect($notificationQueries)->toHaveCount(1)
+        ->and($notificationQueries->first())->toContain('exists');
 });

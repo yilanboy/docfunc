@@ -3,8 +3,9 @@
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia as Assert;
 
+use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\get;
 
 describe('comment tests', function () {
@@ -15,7 +16,10 @@ describe('comment tests', function () {
         Comment::factory(10)->create(['post_id' => $post->id, 'user_id' => $user->id]);
 
         get($post->link_with_slug)
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->has('initialComments.comments', 10));
     });
 
     test('guest can view a post with anonymous comments', function () {
@@ -24,7 +28,10 @@ describe('comment tests', function () {
         Comment::factory(10)->create(['post_id' => $post->id, 'user_id' => null]);
 
         get($post->link_with_slug)
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->has('initialComments.comments', 10));
     });
 
     test('user can view a post with comments and their replies', function () {
@@ -33,13 +40,16 @@ describe('comment tests', function () {
 
         $comment = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $user->id]);
         Comment::factory(2)->create([
-            'post_id' => $post->id,
-            'user_id' => $user->id,
+            'post_id'   => $post->id,
+            'user_id'   => $user->id,
             'parent_id' => $comment->id,
         ]);
 
         get($post->link_with_slug)
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('initialComments.comments.0.children_count', 2));
     });
 
     test('guest can view a post with comments and their replies', function () {
@@ -47,13 +57,16 @@ describe('comment tests', function () {
 
         $comment = Comment::factory()->create(['post_id' => $post->id, 'user_id' => null]);
         Comment::factory(2)->create([
-            'post_id' => $post->id,
-            'user_id' => null,
+            'post_id'   => $post->id,
+            'user_id'   => null,
             'parent_id' => $comment->id,
         ]);
 
         get($post->link_with_slug)
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('initialComments.comments.0.children_count', 2));
     });
 
     test('a user can visit the comment show page', function () {
@@ -64,7 +77,11 @@ describe('comment tests', function () {
 
         get(route('comments.show', $comment->id))
             ->assertStatus(200)
-            ->assertSee($comment->body);
+            ->assertSee($comment->body)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('comments/show')
+                ->where('comment.id', $comment->id)
+                ->where('comment.body', $comment->body));
     });
 
     test('a user can visit the comment show page anonymously', function () {
@@ -74,7 +91,11 @@ describe('comment tests', function () {
 
         get(route('comments.show', $comment->id))
             ->assertStatus(200)
-            ->assertSee($comment->body);
+            ->assertSee($comment->body)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('comments/show')
+                ->where('comment.id', $comment->id)
+                ->where('comment.user_name', null));
     });
 
     test('user can visit comments show page with its children', function () {
@@ -83,14 +104,16 @@ describe('comment tests', function () {
 
         $comment = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $user->id]);
         Comment::factory(2)->create([
-            'post_id' => $post->id,
-            'user_id' => $user->id,
+            'post_id'   => $post->id,
+            'user_id'   => $user->id,
             'parent_id' => $comment->id,
         ]);
 
         get(route('comments.show', $comment->id))
             ->assertStatus(200)
-            ->assertSee($comment->body);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('comments/show')
+                ->where('comment.children_count', 2));
     });
 
     test('guest can visit comments show page with its children', function () {
@@ -98,14 +121,16 @@ describe('comment tests', function () {
 
         $comment = Comment::factory()->create(['post_id' => $post->id, 'user_id' => null]);
         Comment::factory(2)->create([
-            'post_id' => $post->id,
-            'user_id' => null,
+            'post_id'   => $post->id,
+            'user_id'   => null,
             'parent_id' => $comment->id,
         ]);
 
         get(route('comments.show', $comment->id))
             ->assertStatus(200)
-            ->assertSee($comment->body);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('comments/show')
+                ->where('comment.children_count', 2));
     });
 });
 
@@ -115,17 +140,18 @@ describe('comments show page behavior', function () {
             ->assertNotFound();
     });
 
-    test('root comment page renders reply button, children list, and create modal', function () {
+    test('root comment page exposes parent_id null and children_count', function () {
         $comment = Comment::factory()->create();
 
-        Livewire::test('pages::comments.show', ['id' => $comment->id])
+        get(route('comments.show', $comment->id))
             ->assertOk()
-            ->assertSeeHtml('data-test-id="comments.card.reply"')
-            ->assertSeeHtml('data-test-id="comments.children-list"')
-            ->assertSeeHtml('id="create-comment-body"');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('comments/show')
+                ->where('comment.parent_id', null)
+                ->has('comment.children_count'));
     });
 
-    test('child comment page hides reply button, children list, and create modal', function () {
+    test('child comment page exposes parent_id so UI hides reply and children list', function () {
         $parent = Comment::factory()->create();
         $child = Comment::factory()->create([
             'post_id'   => $parent->post_id,
@@ -133,81 +159,32 @@ describe('comments show page behavior', function () {
             'body'      => 'Standalone child comment body',
         ]);
 
-        Livewire::test('pages::comments.show', ['id' => $child->id])
+        get(route('comments.show', $child->id))
             ->assertOk()
-            ->assertSee('Standalone child comment body')
-            ->assertDontSeeHtml('data-test-id="comments.card.reply"')
-            ->assertDontSeeHtml('data-test-id="comments.children-list"')
-            ->assertDontSeeHtml('id="create-comment-body"');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('comments/show')
+                ->where('comment.parent_id', $parent->id)
+                ->where('comment.body', 'Standalone child comment body'));
     });
 
-    test('renders edit, delete, and edit-modal according to viewer role', function () {
-        $postAuthor = User::factory()->create();
-        $commentAuthor = User::factory()->create();
-        $otherUser = User::factory()->create();
-        $post = Post::factory()->create(['user_id' => $postAuthor->id]);
-        $comment = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $commentAuthor->id]);
-
-        // Guest
-        Livewire::test('pages::comments.show', ['id' => $comment->id])
-            ->assertDontSeeHtml('data-test-id="comments.card.edit"')
-            ->assertDontSeeHtml('data-test-id="comments.card.delete"')
-            ->assertDontSeeHtml('id="edit-comment-body"');
-
-        // Unrelated user
-        loginAsUser($otherUser);
-        Livewire::test('pages::comments.show', ['id' => $comment->id])
-            ->assertDontSeeHtml('data-test-id="comments.card.edit"')
-            ->assertDontSeeHtml('data-test-id="comments.card.delete"')
-            ->assertSeeHtml('id="edit-comment-body"');
-
-        // Post author
-        loginAsUser($postAuthor);
-        Livewire::test('pages::comments.show', ['id' => $comment->id])
-            ->assertDontSeeHtml('data-test-id="comments.card.edit"')
-            ->assertSeeHtml('data-test-id="comments.card.delete"');
-
-        // Comment author
-        loginAsUser($commentAuthor);
-        Livewire::test('pages::comments.show', ['id' => $comment->id])
-            ->assertSeeHtml('data-test-id="comments.card.edit"')
-            ->assertSeeHtml('data-test-id="comments.card.delete"');
-    });
-
-    test('updates comment on matching event id and ignores mismatched id', function () {
-        $comment = Comment::factory()->create(['body' => 'Initial body']);
-        $updatedAt = now()->addMinute()->startOfSecond()->toISOString();
-
-        $component = Livewire::test('pages::comments.show', ['id' => $comment->id])
-            ->dispatch('update-comment-in-comments-show-page', id: 999999, body: 'Wrong comment', updatedAt: $updatedAt);
-
-        expect($component->get('comment')->body)->toBe('Initial body');
-
-        $component->dispatch('update-comment-in-comments-show-page', id: $comment->id, body: 'Updated body', updatedAt: $updatedAt);
-
-        expect($component->get('comment')->id)->toBe($comment->id)
-            ->and($component->get('comment')->body)->toBe('Updated body')
-            ->and($component->get('comment')->updated_at->toISOString())->toBe($updatedAt);
-    });
-
-    test('allows comment author and post author to delete and redirects to root', function () {
+    test('allows comment author and post author to delete and redirects or returns toast', function () {
         $authorComment = Comment::factory()->create();
         loginAsUser($authorComment->user_id);
 
-        Livewire::test('pages::comments.show', ['id' => $authorComment->id])
-            ->call('destroyComment', id: $authorComment->id)
-            ->assertDispatched('toast', status: 'success', message: '成功刪除留言！')
-            ->assertRedirect(route('root'));
+        deleteJson(route('comments.destroy', $authorComment->id))
+            ->assertOk()
+            ->assertJsonPath('toast.status', 'success')
+            ->assertJsonPath('toast.message', '成功刪除留言！');
 
         $this->assertModelMissing($authorComment);
 
         $postAuthorComment = Comment::factory()->create();
         loginAsUser($postAuthorComment->post->user_id);
 
-        Livewire::test('pages::comments.show', ['id' => $postAuthorComment->id])
-            ->call('destroyComment', id: $postAuthorComment->id)
-            ->assertDispatched('toast', status: 'success', message: '成功刪除留言！')
-            ->assertRedirect(route('root'));
+        deleteJson(route('comments.destroy', $postAuthorComment->id))
+            ->assertOk()
+            ->assertJsonPath('toast.status', 'success')
+            ->assertJsonPath('toast.message', '成功刪除留言！');
 
         $this->assertModelMissing($postAuthorComment);
     });
@@ -215,30 +192,27 @@ describe('comments show page behavior', function () {
     test('forbids guests and unrelated users from deleting and handles already-deleted comment', function () {
         $guestComment = Comment::factory()->create(['user_id' => null]);
 
-        Livewire::test('pages::comments.show', ['id' => $guestComment->id])
-            ->call('destroyComment', id: $guestComment->id)
+        deleteJson(route('comments.destroy', $guestComment->id))
             ->assertForbidden();
 
         $this->assertModelExists($guestComment);
 
         $otherUserComment = Comment::factory()->create();
-        loginAsUser();
+        loginAsUser(User::factory()->create());
 
-        Livewire::test('pages::comments.show', ['id' => $otherUserComment->id])
-            ->call('destroyComment', id: $otherUserComment->id)
+        deleteJson(route('comments.destroy', $otherUserComment->id))
             ->assertForbidden();
 
         $this->assertModelExists($otherUserComment);
 
         $deletedComment = Comment::factory()->create();
         $deletedId = $deletedComment->id;
-
-        $component = Livewire::test('pages::comments.show', ['id' => $deletedId]);
         $deletedComment->delete();
 
-        $component
-            ->call('destroyComment', id: $deletedId)
-            ->assertDispatched('toast', status: 'danger', message: '該留言已被刪除！')
-            ->assertRedirect(route('root'));
+        deleteJson(route('comments.destroy', $deletedId))
+            ->assertNotFound()
+            ->assertJsonPath('toast.status', 'danger')
+            ->assertJsonPath('toast.message', '該留言已被刪除！')
+            ->assertJsonPath('redirect', route('root'));
     });
 });

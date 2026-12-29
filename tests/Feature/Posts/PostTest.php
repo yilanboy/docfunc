@@ -1,17 +1,14 @@
 <?php
 
-use App\Enums\PostOrderOptions;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\FormatTransferService;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Faker\fake;
 use function Pest\Laravel\get;
-
-// covers(Posts::class);
 
 describe('home page', function () {
     test('user can access the home page ', function () {
@@ -28,8 +25,11 @@ describe('home page', function () {
 
         get(route('posts.index'))
             ->assertStatus(200)
-            // @phpstan-ignore method.notFound
-            ->assertSeeLivewire('posts.list');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/index')
+                ->has('posts.data', 10)
+                ->has('sidebar.popularTags')
+                ->has('sidebar.links'));
     });
 
     it('will be redirected if the slug is not in the URL', function () {
@@ -47,17 +47,17 @@ describe('home page', function () {
             'category_id' => 1,
         ]);
 
-        Livewire::test('posts.list', [
-            'categoryId' => 1,
-        ])->assertViewHas('posts', function ($posts) {
-            return $posts->count() === 1;
-        });
+        get(route('categories.show', ['id' => 1, 'name' => '日常分享']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('categories/show')
+                ->has('posts.data', 1));
 
-        Livewire::test('posts.list', [
-            'categoryId' => 2,
-        ])->assertViewHas('posts', function ($posts) {
-            return $posts->count() === 0;
-        });
+        get(route('categories.show', ['id' => 2, 'name' => '程式技術']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('categories/show')
+                ->has('posts.data', 0));
     });
 
     test('tag can filter posts', function () {
@@ -73,17 +73,17 @@ describe('home page', function () {
             app(FormatTransferService::class)->tagsJsonToTagIdsArray($tagOneJsonString)
         );
 
-        Livewire::test('posts.list', [
-            'tagId' => 1,
-        ])->assertViewHas('posts', function ($posts) {
-            return $posts->count() === 1;
-        });
+        get(route('tags.show', ['id' => 1]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tags/show')
+                ->has('posts.data', 1));
 
-        Livewire::test('posts.list', [
-            'tagId' => 2,
-        ])->assertViewHas('posts', function ($posts) {
-            return $posts->count() === 0;
-        });
+        get(route('tags.show', ['id' => 2]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tags/show')
+                ->has('posts.data', 0));
     });
 
     test('order query string filters correctly', function (string $queryString, string $title) {
@@ -112,11 +112,12 @@ describe('home page', function () {
                 'updated_at' => now()->subDays(15),
             ]);
 
-        Livewire::withQueryParams(['order' => $queryString])
-            ->test('posts.list')
-            ->assertViewHas('posts', function ($posts) use ($title) {
-                return $posts->first()->title === $title;
-            });
+        get(route('posts.index', ['order' => $queryString]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/index')
+                ->where('order', $queryString)
+                ->where('posts.data.0.title', $title));
     })->with([
         ['latest', 'this post is the latest'],
         ['recent', 'this post is updated recently'],
@@ -149,11 +150,12 @@ describe('home page', function () {
                 'updated_at' => now()->subDays(15),
             ]);
 
-        Livewire::test('posts.list', ['categoryId' => 0, 'tagId' => 0])
-            ->call('changeOrder', $order)
-            ->assertViewHas('posts', function ($posts) use ($title) {
-                return $posts->first()->title === $title;
-            });
+        get(route('posts.index', ['order' => $order]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/index')
+                ->where('order', $order)
+                ->where('posts.data.0.title', $title));
     })->with([
         ['latest', 'this post is the latest'],
         ['recent', 'this post is updated recently'],
@@ -173,8 +175,11 @@ describe('home page', function () {
         $this->actingAs($user)
             ->get($post->link_with_slug)
             ->assertStatus(200)
-            ->assertSee($post->title)
-            ->assertSee($post->body);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('post.title', $post->title)
+                ->where('post.body', $post->body)
+                ->where('canManage', true));
     });
 
     test('the private post don\'t show in home page', function () {
@@ -186,11 +191,11 @@ describe('home page', function () {
 
         get(route('root'))
             ->assertStatus(200)
-            ->assertDontSee($post->title);
+            ->assertInertia(fn (Assert $page) => $page->has('posts.data', 0));
 
         get(route('posts.index'))
             ->assertStatus(200)
-            ->assertDontSee($post->title);
+            ->assertInertia(fn (Assert $page) => $page->has('posts.data', 0));
     });
 
     test('guest can\'t visit the private post', function () {
@@ -243,7 +248,9 @@ describe('home page', function () {
 
         get($post->link_with_slug)
             ->assertOk()
-            ->assertDontSee('post-cover-image');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('post.cover_image_url', ''));
     });
 
     it('displays the cover image on top of the post', function () {
@@ -253,8 +260,9 @@ describe('home page', function () {
 
         get($post->link_with_slug)
             ->assertOk()
-            ->assertSee('post-cover-image')
-            ->assertSee($post->cover_image_url);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('post.cover_image_url', 'https://example.com/preview.jpg'));
     });
 
     it('reset the page if order is changed', function () {
@@ -264,22 +272,28 @@ describe('home page', function () {
         ]);
 
         $latestPost = Post::factory()->create([
+            'title'      => 'Newest created post',
             'created_at' => now(),
             'updated_at' => now()->subDays(30),
         ]);
 
         $latestUpdatedPost = Post::factory()->create([
+            'title'      => 'Newest updated post',
             'created_at' => now()->subDays(30),
             'updated_at' => now(),
         ]);
 
-        Livewire::test('posts.list')
-            ->set('order', PostOrderOptions::LATEST->value)
-            ->assertSee($latestPost->title)
-            ->assertDontSee($latestUpdatedPost->title)
-            ->call('changeOrder', PostOrderOptions::RECENT->value)
-            ->assertSee($latestUpdatedPost->title)
-            ->assertDontSee($latestPost->title);
+        get(route('posts.index', ['order' => 'latest']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('posts.current_page', 1)
+                ->where('posts.data.0.title', $latestPost->title));
+
+        get(route('posts.index', ['order' => 'recent']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('posts.current_page', 1)
+                ->where('posts.data.0.title', $latestUpdatedPost->title));
     });
 
     it('shows revised date when post is substantially updated', function () {
@@ -290,7 +304,10 @@ describe('home page', function () {
 
         get($post->link_with_slug)
             ->assertOk()
-            ->assertSee('更新於 '.$post->updated_at->toDateString());
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('post.is_revised', true)
+                ->where('post.updated_at_date', $post->updated_at->toDateString()));
     });
 
     it('does not show revised date when post is not substantially updated', function () {
@@ -301,6 +318,8 @@ describe('home page', function () {
 
         get($post->link_with_slug)
             ->assertOk()
-            ->assertDontSee('更新於');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/show')
+                ->where('post.is_revised', false));
     });
 });

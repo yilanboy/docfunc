@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\put;
 
 describe('user password', function () {
     test('non-logged-in users cannot access the update password page', function () {
@@ -28,7 +30,10 @@ describe('user password', function () {
         $this->actingAs($user);
 
         get(route('settings.users.password.edit', ['id' => $user->id]))
-            ->assertSuccessful();
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/users/password/edit')
+                ->where('userId', $user->id));
     });
 
     test('users can update their passwords', function () {
@@ -39,12 +44,16 @@ describe('user password', function () {
 
         $this->actingAs($user);
 
-        Livewire::test('pages::settings.users.password.edit', ['id' => $user->id])
-            ->set('current_password', $oldPassword)
-            ->set('new_password', $newPassword)
-            ->set('new_password_confirmation', $newPassword)
-            ->call('update', user: $user)
-            ->assertDispatched('toast', status: 'success', message: '密碼更新成功！');
+        put(route('settings.users.password.update', $user), [
+            'current_password'          => $oldPassword,
+            'new_password'              => $newPassword,
+            'new_password_confirmation' => $newPassword,
+        ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '密碼更新成功！',
+            ]);
 
         $user->refresh();
 
@@ -60,12 +69,11 @@ describe('user password', function () {
 
         $this->actingAs($user);
 
-        Livewire::test('pages::settings.users.password.edit', ['id' => $user->id])
-            ->set('current_password', $wrongPassword)
-            ->set('new_password', $newPassword)
-            ->set('new_password_confirmation', $newPassword)
-            ->call('update', user: $user)
-            ->assertHasErrors('current_password');
+        put(route('settings.users.password.update', $user), [
+            'current_password'          => $wrongPassword,
+            'new_password'              => $newPassword,
+            'new_password_confirmation' => $newPassword,
+        ])->assertSessionHasErrors('current_password');
 
         $user->refresh();
 
@@ -81,12 +89,11 @@ describe('user password', function () {
 
         $this->actingAs($user);
 
-        Livewire::test('pages::settings.users.password.edit', ['id' => $user->id])
-            ->set('current_password', $oldPassword)
-            ->set('new_password', $newPassword)
-            ->set('new_password_confirmation', $wrongNewPasswordConfirmation)
-            ->call('update', user: $user)
-            ->assertHasErrors('new_password');
+        put(route('settings.users.password.update', $user), [
+            'current_password'          => $oldPassword,
+            'new_password'              => $newPassword,
+            'new_password_confirmation' => $wrongNewPasswordConfirmation,
+        ])->assertSessionHasErrors('new_password');
 
         $user->refresh();
 

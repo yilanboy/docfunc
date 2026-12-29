@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\GeneratePasskeyAuthenticationOptionsController;
 use App\Http\Controllers\Api\GeneratePasskeyRegisterOptionsController;
+use App\Http\Controllers\Api\SearchPostsController;
 use App\Http\Controllers\Api\ShowAllTagsController;
 use App\Http\Controllers\Api\TwitterOembedController;
 use App\Http\Controllers\Api\UploadImageController;
@@ -35,6 +36,10 @@ Route::get('/passkeys/authentication-options', GeneratePasskeyAuthenticationOpti
 Route::middleware(['auth:sanctum', 'verified', 'throttle:30,1'])
     ->post('images/upload', UploadImageController::class)
     ->name('images.store');
+
+Route::get('posts/search', SearchPostsController::class)
+    ->middleware('throttle:60,1')
+    ->name('api.posts.search');
 
 Route::get('tags', ShowAllTagsController::class)->name('api.tags');
 

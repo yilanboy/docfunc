@@ -30,7 +30,7 @@ test('user settings pages render cleanly across desktop and mobile with shared t
 
     expect($page->script($activeTabText))->toBe('個人資料');
 
-    // Trigger a Livewire update request and verify active tab stays highlighted
+    // Submit Inertia form update and verify active tab stays highlighted
     $page->click('儲存變更')->assertSee('個人資料更新成功')->assertNoJavaScriptErrors();
     expect($page->script($activeTabText))->toBe('個人資料');
 

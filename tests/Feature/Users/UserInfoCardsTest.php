@@ -6,7 +6,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\UserProfileStatsService;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
 
@@ -92,28 +92,52 @@ describe('user profile bento info cards', function () {
             ->and($stats['total_words'])->toBe(9)
             ->and($stats['frequent_tags']->pluck('name')->all())->toBe(['LaravelVisibleTag']);
 
-        // Both guest and owner info-cards exclude private/deleted posts and removed sections
+        // Both guest and owner info-cards exclude private/deleted posts
         get(route('users.show', ['id' => $author->id]))
             ->assertOk()
-            ->assertSeeText('LaravelVisibleTag')
-            ->assertDontSeeText('私密草稿不應計入公開統計')
-            ->assertDontSeeText('已刪除文章不應計入公開統計')
-            ->assertDontSeeText('SecretHiddenTag')
-            ->assertDontSeeText('寫作工作台')
-            ->assertDontSeeText('成就徽章')
-            ->assertDontSeeText('近一年創作活躍度')
-            ->assertDontSeeText('熱門代表作');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/show')
+                ->where('stats.public_posts_count', 1)
+                ->where('stats.posts_this_year_count', 1)
+                ->where('stats.received_comments_count', 2)
+                ->where('stats.sent_comments_count', 1)
+                ->where('stats.total_words', 9)
+                ->where('stats.frequent_tags', function (mixed $tags): bool {
+                    if (! is_iterable($tags)) {
+                        return false;
+                    }
+
+                    $names = [];
+                    foreach ($tags as $tag) {
+                        if (is_array($tag) && is_string($tag['name'] ?? null)) {
+                            $names[] = $tag['name'];
+                        }
+                    }
+
+                    return $names === ['LaravelVisibleTag'];
+                }));
 
         $this->actingAs($author);
-        Livewire::test('pages::users.show', ['id' => $author->id])
-            ->assertSeeText('LaravelVisibleTag')
-            ->assertDontSeeText('寫作工作台')
-            ->assertDontSeeText('成就徽章')
-            ->assertDontSeeText('近一年創作活躍度')
-            ->assertDontSeeText('熱門代表作')
-            ->assertDontSeeText('私密草稿不應計入公開統計')
-            ->assertDontSeeText('已刪除文章不應計入公開統計')
-            ->assertDontSeeText('SecretHiddenTag');
+        get(route('users.show', ['id' => $author->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/show')
+                ->where('isOwner', true)
+                ->where('stats.public_posts_count', 1)
+                ->where('stats.frequent_tags', function (mixed $tags): bool {
+                    if (! is_iterable($tags)) {
+                        return false;
+                    }
+
+                    $names = [];
+                    foreach ($tags as $tag) {
+                        if (is_array($tag) && is_string($tag['name'] ?? null)) {
+                            $names[] = $tag['name'];
+                        }
+                    }
+
+                    return $names === ['LaravelVisibleTag'];
+                }));
     });
 
     test('renders streamlined bento cards and zero-data empty states cleanly', function () {
@@ -124,33 +148,17 @@ describe('user profile bento info cards', function () {
 
         get(route('users.show', ['id' => $newUser->id]))
             ->assertOk()
-            ->assertSeeText([
-                'fresh_member',
-                '關於作者',
-                '這位作者很低調，目前還沒有留下個人簡介。',
-                '文章總數',
-                '今年創作',
-                '獲得留言',
-                '參與討論',
-                '累計字數',
-                '最近活躍',
-                '各類文章分布',
-                '常用標籤',
-                '目前尚未標記任何標籤',
-            ])
-            ->assertDontSeeText([
-                '已完成信箱驗證',
-                '寫作工作台',
-                '成就徽章',
-                '近一年創作活躍度',
-                '熱門代表作',
-                '近期發布',
-                '已公開發布文章',
-                '公開文章收到的回覆',
-                '送出的公開留言',
-                '共 0 篇',
-                'Top',
-            ]);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/show')
+                ->where('profileUser.name', 'fresh_member')
+                ->where('profileUser.introduction', null)
+                ->where('stats.public_posts_count', 0)
+                ->where('stats.posts_this_year_count', 0)
+                ->where('stats.received_comments_count', 0)
+                ->where('stats.sent_comments_count', 0)
+                ->where('stats.total_words', 0)
+                ->where('stats.latest_activity_label', '尚無紀錄')
+                ->has('stats.frequent_tags', 0));
     });
 
     test('users comments tab hides comments made on private posts from guests and non-owners', function () {
@@ -180,20 +188,40 @@ describe('user profile bento info cards', function () {
             'body'    => '私密文章上的留言不應外洩',
         ]);
 
-        Livewire::test('pages::users.comments', ['id' => $commenter->id])
-            ->assertSeeText('公開文章標題')
-            ->assertSeeText('公開文章上的留言內容')
-            ->assertDontSeeText('私密文章標題不應外洩')
-            ->assertDontSeeText('私密文章上的留言不應外洩');
+        get(route('users.comments', ['id' => $commenter->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/comments')
+                ->has('comments.data', 1)
+                ->where('comments.data.0.post_title', '公開文章標題')
+                ->where('comments.data.0.rendered_body', fn (string $html) => str_contains($html, '公開文章上的留言內容')));
 
         $this->actingAs($thirdParty);
-        Livewire::test('pages::users.comments', ['id' => $commenter->id])
-            ->assertDontSeeText('私密文章標題不應外洩')
-            ->assertDontSeeText('私密文章上的留言不應外洩');
+        get(route('users.comments', ['id' => $commenter->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/comments')
+                ->has('comments.data', 1)
+                ->where('comments.data.0.post_title', '公開文章標題'));
 
         $this->actingAs($postOwner);
-        Livewire::test('pages::users.comments', ['id' => $commenter->id])
-            ->assertSeeText('私密文章標題不應外洩')
-            ->assertSeeText('私密文章上的留言不應外洩');
+        get(route('users.comments', ['id' => $commenter->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/comments')
+                ->has('comments.data', 2)
+                ->where('comments.data', function (mixed $items): bool {
+                    if (! is_iterable($items)) {
+                        return false;
+                    }
+
+                    foreach ($items as $item) {
+                        if (is_array($item) && ($item['post_title'] ?? null) === '私密文章標題不應外洩') {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }));
     });
 });

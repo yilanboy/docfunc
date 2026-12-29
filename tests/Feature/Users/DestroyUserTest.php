@@ -4,10 +4,11 @@ use App\Mail\DestroyUserMail;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
+use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
-
-// covers(DestroyUserPage::class);
+use function Pest\Laravel\post;
 
 describe('destroy user', function () {
     beforeEach(function () {
@@ -28,7 +29,10 @@ describe('destroy user', function () {
         $this->actingAs($user);
 
         get(route('settings.users.destroy', ['id' => $user->id]))
-            ->assertSuccessful();
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/users/destroy')
+                ->where('userId', $user->id));
     });
 
     test('Users cannot access other users\' destroy user pages', function () {
@@ -48,9 +52,11 @@ describe('destroy user', function () {
 
         $this->actingAs($user);
 
-        Livewire::test('pages::settings.users.destroy', ['id' => $user->id])
-            ->call('sendDestroyEmail', user: $user)
-            ->assertDispatched('toast', status: 'success', message: '已寄出信件！');
+        post(route('settings.users.destroy.send', $user))
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '已寄出信件！',
+            ]);
 
         Mail::assertQueued(DestroyUserMail::class);
     });
@@ -69,13 +75,20 @@ describe('destroy user', function () {
         );
 
         // opening the link (what mail scanners do) must not delete the account
-        get($destroyUserLink)->assertSuccessful();
+        get($destroyUserLink)
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/destroy')
+                ->where('userId', $user->id));
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);
 
-        Livewire::test('pages::users.destroy', ['id' => $user->id])
-            ->call('destroy')
-            ->assertRedirect(route('posts.index'));
+        delete($destroyUserLink)
+            ->assertRedirect(route('posts.index'))
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '帳號已刪除！',
+            ]);
 
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
     });
@@ -97,6 +110,7 @@ describe('destroy user', function () {
         $this->travel(6)->minutes();
 
         get($destroyUserLink)->assertForbidden();
+        delete($destroyUserLink)->assertForbidden();
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);
     });

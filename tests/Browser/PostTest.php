@@ -59,7 +59,7 @@ test('post outline stays within viewport and scrolls active heading into view wh
         new Promise((resolve) => {
             const deadline = Date.now() + 5000;
             const check = () => {
-                const outline = document.querySelector('[x-ref="postOutline"]');
+                const outline = document.querySelector('[data-test-id="post-outline"]');
                 const list = outline?.querySelector('.post-outline-list');
                 if (outline && list && list.scrollHeight > list.clientHeight) {
                     const rect = outline.getBoundingClientRect();
@@ -486,8 +486,6 @@ test('does not load x or youtube embeds when post has no oembed elements', funct
                 .filter((name) => /platform\.twitter\.com|publish\.(twitter|x)\.com|\/api\/oembed\/twitter|youtube\.com|youtube-nocookie\.com/i.test(name));
 
             return {
-                hasTwitterProcessor: typeof window.processTwitterOembeds === 'function',
-                hasYoutubeProcessor: typeof window.processYoutubeOembeds === 'function',
                 hasTwttrGlobal: typeof window.twttr !== 'undefined',
                 matchingResources: resources,
             };
@@ -495,8 +493,6 @@ test('does not load x or youtube embeds when post has no oembed elements', funct
     JS);
 
     expect($result)->toMatchArray([
-        'hasTwitterProcessor' => true,
-        'hasYoutubeProcessor' => true,
         'hasTwttrGlobal' => false,
         'matchingResources' => [],
     ]);
@@ -543,7 +539,13 @@ test('renders youtube oembed using youtube-nocookie iframe without loading x wid
 
 test('loads x widgets script when post contains an x oembed', function () {
     $post = Post::factory()->create([
-        'body' => '<h2>Heading</h2><p>Post body</p>',
+        'body' => '<h2>Heading</h2><figure class="media"><oembed url="https://x.com/TwitterDev/status/1603823063690199040"></oembed></figure>',
+    ]);
+
+    Http::fake([
+        'https://publish.twitter.com/oembed*' => Http::response([
+            'html' => '<blockquote class="twitter-tweet" data-dnt="true"><p>Hello X</p></blockquote>',
+        ]),
     ]);
 
     $page = visit($post->link_with_slug);
@@ -551,42 +553,19 @@ test('loads x widgets script when post contains an x oembed', function () {
     $page->assertNoJavaScriptErrors()
         ->assertSee($post->title)
         ->assertSee('目錄')
-        ->assertNotPresent('#twitter-wjs');
+        ->assertPresent('#twitter-wjs');
 
     $result = $page->script(<<<'JS'
-        (async () => {
-            const originalFetch = window.fetch.bind(window);
-            window.fetch = async (input, init) => {
-                if (typeof input === 'string' && input === '/api/oembed/twitter') {
-                    return new Response(JSON.stringify({
-                        html: '<blockquote class="twitter-tweet" data-dnt="true"><p>Hello X</p></blockquote>',
-                    }), {
-                        status: 200,
-                        headers: { 'Content-Type': 'application/json' },
-                    });
-                }
-
-                return originalFetch(input, init);
-            };
-
-            const postBody = document.querySelector('.rich-text');
-            const figure = document.createElement('figure');
-            figure.className = 'media';
-            const oembed = document.createElement('oembed');
-            oembed.setAttribute('url', 'https://x.com/TwitterDev/status/1603823063690199040');
-            figure.appendChild(oembed);
-            postBody.appendChild(figure);
-
-            await window.processTwitterOembeds(postBody);
-
+        () => {
             const script = document.getElementById('twitter-wjs');
+            const oembed = document.querySelector('figure.media oembed');
 
             return {
                 scriptSrc: script?.getAttribute('src') ?? null,
-                processed: oembed.classList.contains('oembed-processed'),
+                processed: oembed?.classList.contains('oembed-processed') ?? false,
                 hasTwttr: typeof window.twttr === 'object',
             };
-        })()
+        }
     JS);
 
     expect($result)->toMatchArray([

@@ -13,8 +13,8 @@ use Illuminate\Support\Collection;
 
 /**
  * @property Post $post
- * @property User $user
- * @property Comment $parent
+ * @property User|null $user
+ * @property Comment|null $parent
  * @property Collection<int, Comment> $children
  */
 class Comment extends Model

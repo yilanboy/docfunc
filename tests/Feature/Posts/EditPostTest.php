@@ -4,8 +4,10 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Services\ContentService;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\put;
 
 describe('edit post', function () {
     test('visitors cannot access the edit pages of other people\'s post', function () {
@@ -21,7 +23,11 @@ describe('edit post', function () {
         loginAsUser($post->user);
 
         get(route('posts.edit', ['id' => $post->id]))
-            ->assertSuccessful();
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/edit')
+                ->where('post.id', $post->id)
+                ->where('post.title', $post->title));
     });
 
     test('users cannot access the edit page of other people\'s post', function () {
@@ -48,14 +54,18 @@ describe('edit post', function () {
             ->map(fn ($item) => ['id' => $item->id, 'name' => $item->name])
             ->toJson();
 
-        Livewire::test('pages::posts.edit', ['id' => $post->id])
-            ->set('form.title', $newTitle)
-            ->set('form.category_id', $categoryId)
-            ->set('form.tags', $newTagsJson)
-            ->set('form.body', $newBody)
-            ->set('form.is_private', $newPrivateStatus)
-            ->call('save', post: $post)
-            ->assertHasNoErrors();
+        put(route('posts.update', $post), [
+            'title'       => $newTitle,
+            'category_id' => $categoryId,
+            'tags'        => $newTagsJson,
+            'body'        => $newBody,
+            'is_private'  => $newPrivateStatus,
+        ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '成功更新文章！',
+            ]);
 
         $post->refresh();
 
@@ -83,20 +93,12 @@ describe('edit post', function () {
 
         loginAsUser($post->user);
 
-        Livewire::test('users.group-posts-by-year', [
-            'year'   => now()->year,
-            'userId' => $post->user_id,
-            'posts'  => $post->all(),
-        ])
-            ->call('privateStatusToggle', $post->id)
-            ->assertHasNoErrors()
-            ->assertDispatched(
-                'toast',
-                status: 'success',
-                // if the original status is true, then the message should be '文章狀態已切換為公開'
-                // because the status is toggled to false
-                message: $privateStatus ? '文章狀態已切換為公開' : '文章狀態已切換為私人',
-            );
+        $this->patch(route('posts.privacy.toggle', ['postId' => $post->id]))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => $privateStatus ? '文章狀態已切換為公開' : '文章狀態已切換為私人',
+            ]);
 
         $post->refresh();
 
@@ -111,10 +113,12 @@ describe('edit post', function () {
         $autoSaveKey = 'auto_save_user_'.$post->user_id.'_edit_post_'.$post->id;
         Cache::put($autoSaveKey, json_encode(['title' => 'Stale Cache Title']), now()->addMonth());
 
-        Livewire::test('pages::posts.edit', ['id' => $post->id])
-            ->assertSet('form.title', $post->title)
-            ->assertSet('form.body', $post->body)
-            ->set('form.title', 'Updated Title Without Cache');
+        get(route('posts.edit', ['id' => $post->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/edit')
+                ->where('post.title', $post->title)
+                ->where('post.body', $post->body));
 
         expect(json_decode(Cache::get($autoSaveKey), true)['title'])->toBe('Stale Cache Title');
     });
@@ -129,12 +133,7 @@ describe('edit post', function () {
 
         loginAsUser($post->user);
 
-        Livewire::test('users.group-posts-by-year', [
-            'year'   => now()->year,
-            'userId' => $post->user_id,
-            'posts'  => $post->all(),
-        ])
-            ->call('privateStatusToggle', $post->id);
+        $this->patch(route('posts.privacy.toggle', ['postId' => $post->id]));
 
         $post->refresh();
 

@@ -1,152 +1,84 @@
 <?php
 
 use App\Models\Comment;
-use App\Models\User;
 
+use function Pest\Laravel\patchJson;
 
-test('edit comment modal part will throw an error if not logged in', function () {
-    Livewire::test('comments.edit-modal');
-})->throws(Exception::class);
+test('guests cannot update comments', function () {
+    $comment = Comment::factory()->create(['body' => 'old comment']);
 
-test('edit comment modal part can be rendered by logged in users', function () {
-    loginAsUser();
-    Livewire::test('comments.edit-modal');
-})->throwsNoExceptions();
+    patchJson(route('comments.update', $comment->id), [
+        'body' => 'new comment',
+    ])->assertUnauthorized();
+});
 
 test('logged-in users can update their comments', function () {
-    $oldBody = 'old comment';
-    $commentListName = 'root-list';
-
-    $comment = Comment::factory()->create(['body' => $oldBody]);
-
-    $this->assertDatabaseHas('comments', ['body' => $oldBody]);
+    $comment = Comment::factory()->create(['body' => 'old comment']);
 
     loginAsUser($comment->user_id);
 
     $body = 'new comment';
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', $commentListName)
-        ->set('form.body', $body)
-        ->call('save')
-        ->assertDispatched('update-comment-in-'.$commentListName);
+    patchJson(route('comments.update', $comment->id), [
+        'body' => $body,
+    ])
+        ->assertOk()
+        ->assertJsonPath('comment.id', $comment->id)
+        ->assertJsonPath('comment.body', $body);
 
-    $this->assertDatabaseHas('comments', ['body' => $body]);
+    $this->assertDatabaseHas('comments', ['id' => $comment->id, 'body' => $body]);
 });
 
 test('the updated message must be at least 5 characters long', function () {
-    $oldBody = 'old comment';
-    $commentListName = 'comment-1-children-list';
-
-    $comment = Comment::factory()->create(['body' => $oldBody]);
-
-    $this->assertDatabaseHas('comments', ['body' => $oldBody]);
+    $comment = Comment::factory()->create(['body' => 'old comment']);
 
     loginAsUser($comment->user_id);
 
-    $body = str()->random(4);
+    patchJson(route('comments.update', $comment->id), [
+        'body' => str()->random(4),
+    ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.body.0', '留言內容至少 5 個字元');
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', $commentListName)
-        ->set('form.body', $body)
-        ->call('save')
-        ->assertHasErrors(['form.body' => 'min:5'])
-        ->assertSeeText('留言內容至少 5 個字元');
-
-    $this->assertDatabaseHas('comments', ['body' => $oldBody]);
+    $this->assertDatabaseHas('comments', ['id' => $comment->id, 'body' => 'old comment']);
 });
 
 test('the updated message must be less than 2000 characters', function () {
-    $oldBody = 'old comment';
-    $commentListName = 'comment-1-children-list';
-
-    $comment = Comment::factory()->create(['body' => $oldBody]);
-
-    $this->assertDatabaseHas('comments', ['body' => $oldBody]);
+    $comment = Comment::factory()->create(['body' => 'old comment']);
 
     loginAsUser($comment->user_id);
 
-    $body = str()->random(2001);
+    patchJson(route('comments.update', $comment->id), [
+        'body' => str()->random(2001),
+    ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.body.0', '留言內容最多 2000 個字元');
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', $commentListName)
-        ->set('form.body', $body)
-        ->call('save')
-        ->assertHasErrors(['form.body' => 'max:2000'])
-        ->assertSeeText('留言內容最多 2000 個字元');
-
-    $this->assertDatabaseHas('comments', ['body' => $oldBody]);
+    $this->assertDatabaseHas('comments', ['id' => $comment->id, 'body' => 'old comment']);
 });
 
 test('users can\'t update others\' comments', function () {
-    $comment = Comment::factory()->create();
-    $commentListName = 'comment-1-children-list';
+    $comment = Comment::factory()->create(['body' => 'old comment']);
 
     loginAsUser();
 
-    $body = 'new comment';
+    patchJson(route('comments.update', $comment->id), [
+        'body' => 'new comment',
+    ])->assertForbidden();
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', $commentListName)
-        ->set('form.body', $body)
-        ->call('save')
-        ->assertForbidden();
-
-    expect(Comment::find($comment->id, ['body']))
-        ->body->not->toBe($body);
+    expect($comment->fresh()->body)->toBe('old comment');
 });
 
 test('logged-in users can\'t update anonymous comments', function () {
-    $comment = Comment::factory()->create(['user_id' => null]);
+    $comment = Comment::factory()->create(['user_id' => null, 'body' => 'anon comment']);
 
     loginAsUser();
 
-    $body = 'new comment';
+    patchJson(route('comments.update', $comment->id), [
+        'body' => 'new comment',
+    ])->assertForbidden();
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', 'root-list')
-        ->set('form.body', $body)
-        ->call('save')
-        ->assertForbidden();
-
-    expect(Comment::find($comment->id, ['body']))
-        ->body->not->toBe($body);
-});
-
-it('can see the comment preview', function () {
-    $comment = Comment::factory()->create();
-
-    Livewire::actingAs(User::find($comment->user_id));
-
-    $body = <<<'MARKDOWN'
-    # Title
-
-    This is a **comment**
-
-    Show a list
-
-    - item 1
-    - item 2
-    - item 3
-    MARKDOWN;
-
-    Livewire::test('comments.edit-modal')
-        ->set('form.body', $body)
-        ->assertSeeHtmlInOrder([
-            '<p>Title</p>',
-            '<p>This is a <strong>comment</strong></p>',
-            '<p>Show a list</p>',
-            '<ul>',
-            '<li>item 1</li>',
-            '<li>item 2</li>',
-            '<li>item 3</li>',
-            '</ul>',
-        ]);
+    expect($comment->fresh()->body)->toBe('anon comment');
 });
 
 test('the updated message cannot be empty', function () {
@@ -154,13 +86,11 @@ test('the updated message cannot be empty', function () {
 
     loginAsUser($comment->user_id);
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', 'root-list')
-        ->set('form.body', '')
-        ->call('save')
-        ->assertHasErrors(['form.body' => 'required'])
-        ->assertSeeText('請填寫留言內容');
+    patchJson(route('comments.update', $comment->id), [
+        'body' => '',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.body.0', '請填寫留言內容');
 
     expect($comment->fresh()->body)->toBe('old comment');
 });
@@ -170,48 +100,38 @@ test('post author cannot update another users comment', function () {
 
     loginAsUser($comment->post->user_id);
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', 'root-list')
-        ->set('form.body', 'tampered comment')
-        ->call('save')
-        ->assertForbidden();
+    patchJson(route('comments.update', $comment->id), [
+        'body' => 'tampered comment',
+    ])->assertForbidden();
 
     expect($comment->fresh()->body)->toBe('original comment');
 });
 
-test('editing a deleted comment dispatches a danger toast without updating', function () {
+test('editing a deleted comment returns 404 danger toast without updating', function () {
     $comment = Comment::factory()->create();
     $commentId = $comment->id;
 
     loginAsUser($comment->user_id);
     $comment->delete();
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $commentId)
-        ->set('comment.list_name', 'root-list')
-        ->set('form.body', 'updated body')
-        ->call('save')
-        ->assertDispatched('toast', status: 'danger', message: '該留言已被刪除！')
-        ->assertNotDispatched('update-comment-in-root-list');
+    patchJson(route('comments.update', $commentId), [
+        'body' => 'updated body',
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('toast.status', 'danger')
+        ->assertJsonPath('toast.message', '該留言已被刪除！');
 });
 
-test('successful update resets preview state and dispatches ISO timestamp', function () {
+test('successful update returns formatted comment with ISO timestamp', function () {
     $comment = Comment::factory()->create(['body' => 'old comment']);
 
     loginAsUser($comment->user_id);
 
-    Livewire::test('comments.edit-modal')
-        ->set('comment.id', $comment->id)
-        ->set('comment.list_name', 'root-list')
-        ->set('form.body', 'updated comment')
-        ->set('isPreviewEnabled', true)
-        ->call('save')
-        ->assertSet('isPreviewEnabled', false)
-        ->assertDispatched(
-            'update-comment-in-root-list',
-            id: $comment->id,
-            body: 'updated comment',
-            updatedAt: $comment->fresh()->updated_at->toISOString(),
-        );
+    $response = patchJson(route('comments.update', $comment->id), [
+        'body' => 'updated comment',
+    ])->assertOk();
+
+    expect($response->json('comment.id'))->toBe($comment->id)
+        ->and($response->json('comment.body'))->toBe('updated comment')
+        ->and($response->json('comment.updated_at'))->toBe($comment->fresh()->updated_at->toISOString());
 });

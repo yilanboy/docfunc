@@ -29,7 +29,7 @@ yarn-error.log
 /.zed
 
 # Laravel Boost
-/.ai
+/.ai/mcp
 /.agent
 /.agents
 /.claude

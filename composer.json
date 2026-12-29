@@ -18,6 +18,7 @@
         "bref/laravel-bridge": "^3.0",
         "bref/laravel-dsql": "^1.0",
         "guzzlehttp/guzzle": "^8.3",
+        "inertiajs/inertia-laravel": "^3.0",
         "intervention/image": "^4.0",
         "laravel/framework": "^13.0",
         "laravel/head": "^0.3.0",
@@ -25,9 +26,8 @@
         "laravel/sanctum": "^4.0",
         "laravel/scout": "^11.9",
         "laravel/tinker": "^3.0",
+        "laravel/wayfinder": "^0.1",
         "league/flysystem-aws-s3-v3": "^3.0",
-        "livewire/blaze": "^1.0",
-        "livewire/livewire": "^v4.0",
         "spatie/laravel-feed": "^4.1",
         "symfony/html-sanitizer": "^8.0",
         "web-auth/webauthn-lib": "^5.2"
@@ -88,6 +88,8 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "pnpm run check",
+            "pnpm run types:check",
             "@test"
         ],
         "types:check": [

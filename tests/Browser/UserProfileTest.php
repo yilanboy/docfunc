@@ -94,7 +94,7 @@ test('user profile pages render cleanly and navigate via shared top nav across d
         ->assertNoJavaScriptErrors();
     expect($page->script($activeTabText))->toBe('發布文章');
 
-    // Switch year pill to previous year (triggers Livewire update + ?year= URL parameter)
+    // Switch year pill to previous year (updates ?year= URL parameter)
     $lastYear = (string) now()->subYear()->year;
     $page->click($lastYear)->assertSee('去年的技術回顧文章')->assertNoJavaScriptErrors();
     expect($page->script($activeTabText))->toBe('發布文章');

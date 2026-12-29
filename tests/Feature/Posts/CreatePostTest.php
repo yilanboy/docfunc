@@ -6,10 +6,11 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\ContentService;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
-
-// covers(CreatePostPage::class);
+use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
 
 describe('create post', function () {
     test('guest cannot visit create post page', function () {
@@ -23,7 +24,11 @@ describe('create post', function () {
 
         $this->actingAs($user)
             ->get(route('posts.create'))
-            ->assertSuccessful();
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/create')
+                ->has('categories')
+                ->has('draft'));
     });
 
     test('authenticated user can create post', function ($categoryId) {
@@ -41,21 +46,22 @@ describe('create post', function () {
 
         $contentService = app(ContentService::class);
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
+        post(route('posts.store'), [
+            'title'       => $title,
+            'category_id' => $categoryId,
+            'tags'        => $tagsJson,
+            'body'        => $body,
+            'is_private'  => $privateStatus,
         ])
-            ->set('form.title', $title)
-            ->set('form.category_id', $categoryId)
-            ->set('form.tags', $tagsJson)
-            ->set('form.body', $body)
-            ->set('form.is_private', $privateStatus)
-            ->call('save')
-            ->assertHasNoErrors()
+            ->assertSessionHasNoErrors()
             ->assertRedirect(route('posts.show', [
                 'id'   => 1,
                 'slug' => $contentService->getSlug($title),
             ]))
-            ->assertDispatched('toast', status: 'success', message: '成功新增文章！');
+            ->assertSessionHas('toast', [
+                'status'  => 'success',
+                'message' => '成功新增文章！',
+            ]);
 
         $post = Post::latest()->first();
 
@@ -78,74 +84,52 @@ describe('create post', function () {
     test('title at least 4 characters', function () {
         loginAsUser();
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
+        post(route('posts.store'), [
+            'title'       => str()->random(3),
+            'category_id' => Category::pluck('id')->random(),
+            'body'        => str()->random(500),
         ])
-            ->set('form.title', str()->random(3))
-            ->set('form.category_id', Category::pluck('id')->random())
-            ->set('form.body', str()->random(500))
-            ->call('save')
-            ->assertHasErrors(['title' => 'min:4']);
+            ->assertSessionHasErrors('title');
     });
 
     test('title at most 50 characters', function () {
         loginAsUser();
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
+        post(route('posts.store'), [
+            'title'       => str()->random(51),
+            'category_id' => Category::pluck('id')->random(),
+            'body'        => str()->random(500),
         ])
-            ->set('form.title', str()->random(51))
-            ->set('form.category_id', Category::pluck('id')->random())
-            ->set('form.body', str()->random(500))
-            ->call('save')
-            ->assertHasErrors(['title' => 'max:100']);
+            ->assertSessionHasErrors('title');
     });
 
     test('body at least 500 characters', function () {
         loginAsUser();
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
+        post(route('posts.store'), [
+            'title'       => str()->random(4),
+            'category_id' => Category::pluck('id')->random(),
+            'body'        => str()->random(499),
         ])
-            ->set('form.title', str()->random(4))
-            ->set('form.category_id', Category::pluck('id')->random())
-            ->set('form.body', str()->random(499))
-            ->call('save')
-            ->assertHasErrors(['body' => 'min:500']);
+            ->assertSessionHasErrors('body');
     });
 
     test('body at most 20000 characters', function () {
         loginAsUser();
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
+        post(route('posts.store'), [
+            'title'       => str()->random(4),
+            'category_id' => Category::pluck('id')->random(),
+            'body'        => str()->random(20001),
         ])
-            ->set('form.title', str()->random(4))
-            ->set('form.category_id', Category::pluck('id')->random())
-            ->set('form.body', str()->random(20001))
-            ->call('save')
-            ->assertHasErrors(['body' => 'max:20000']);
-    });
-
-    it('can get auto save key property', function () {
-        $user = loginAsUser();
-
-        $this->actingAs($user);
-
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
-        ])->assertSet('autoSaveKey', 'auto_save_user_'.$user->id.'_create_post');
+            ->assertSessionHasErrors('body');
     });
 
     it('can auto save the post to cache', function () {
         $user = loginAsUser();
 
         $autoSaveKey = 'auto_save_user_'.$user->id.'_create_post';
-
-        // clean the redis data, like a refresh database
-        if (Cache::has($autoSaveKey)) {
-            Cache::pull($autoSaveKey);
-        }
+        Cache::forget($autoSaveKey);
 
         expect(Cache::has($autoSaveKey))->toBeFalse();
 
@@ -158,40 +142,33 @@ describe('create post', function () {
             ->toJson(JSON_UNESCAPED_UNICODE);
         $body = str()->random(500);
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
-        ])
-            ->set('form.title', $title)
-            ->set('form.category_id', $categoryId)
-            ->set('form.tags', $tags)
-            ->set('form.body', $body);
+        postJson(route('posts.draft.save'), [
+            'category_id'     => $categoryId,
+            'is_private'      => false,
+            'cover_image_url' => null,
+            'title'           => $title,
+            'tags'            => $tags,
+            'body'            => $body,
+        ])->assertOk()->assertJson(['saved' => true]);
 
         expect(Cache::has($autoSaveKey))
             ->toBeTrue()
             ->and(json_decode(Cache::get($autoSaveKey), true))
-            // it will compare the order of the arrangement
             ->toBe([
-                'category_id' => $categoryId,
-                'is_private'  => false, // default value
+                'category_id'     => $categoryId,
+                'is_private'      => false,
                 'cover_image_url' => null,
-                'title'       => $title,
-                'tags'        => $tags,
-                'body'        => $body,
+                'title'           => $title,
+                'tags'            => $tags,
+                'body'            => $body,
             ]);
     });
-
 
     it('can get data from cache', function () {
         $user = loginAsUser();
 
         $autoSaveKey = 'auto_save_user_'.$user->id.'_create_post';
-
-        // clean the redis data, like a refresh database
-        if (Cache::has($autoSaveKey)) {
-            Cache::pull($autoSaveKey);
-        }
-
-        expect(Cache::has($autoSaveKey))->toBeFalse();
+        Cache::forget($autoSaveKey);
 
         $title = str()->random(4);
         $categoryId = Category::pluck('id')->random();
@@ -205,24 +182,25 @@ describe('create post', function () {
         Cache::put(
             $autoSaveKey,
             json_encode([
-                'category_id' => $categoryId,
-                'is_private'  => false,
+                'category_id'     => $categoryId,
+                'is_private'      => false,
                 'cover_image_url' => null,
-                'title'       => $title,
-                'tags'        => $tags,
-                'body'        => $body,
+                'title'           => $title,
+                'tags'            => $tags,
+                'body'            => $body,
             ], JSON_UNESCAPED_UNICODE),
-            now()->addMonth()
+            now()->addMonth(),
         );
 
-        Livewire::test('pages::posts.create', [
-            'categories' => Category::all(['id', 'name']),
-        ])
-            ->assertSet('form.title', $title)
-            ->assertSet('form.is_private', false)
-            ->assertSet('form.category_id', $categoryId)
-            ->assertSet('form.tags', $tags)
-            ->assertSet('form.body', $body);
+        get(route('posts.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('posts/create')
+                ->where('draft.title', $title)
+                ->where('draft.is_private', false)
+                ->where('draft.category_id', $categoryId)
+                ->where('draft.tags', $tags)
+                ->where('draft.body', $body));
     });
 });
 
@@ -230,13 +208,12 @@ test('users cannot create a post on behalf of another user', function () {
     $user = loginAsUser();
     $anotherUser = User::factory()->create();
 
-    Livewire::test('pages::posts.create')
-        ->set('form.user_id', $anotherUser->id)
-        ->set('form.title', 'impersonation')
-        ->set('form.category_id', 1)
-        ->set('form.body', str()->random(500))
-        ->call('save')
-        ->assertHasNoErrors();
+    post(route('posts.store'), [
+        'user_id'     => $anotherUser->id,
+        'title'       => 'impersonation',
+        'category_id' => 1,
+        'body'        => str()->random(500),
+    ])->assertSessionHasNoErrors();
 
     expect(Post::latest('id')->first()->user_id)->toBe($user->id);
 });

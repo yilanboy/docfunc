@@ -4,6 +4,11 @@ use App\Mail\CreatePasskeyMail;
 use App\Models\Passkey;
 use App\Models\User;
 use Illuminate\Support\Uri;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\delete;
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 
 test('passkey can be registered', function () {
     Mail::fake();
@@ -33,8 +38,7 @@ test('passkey can be registered', function () {
         'excludeCredentials'     => [],
     ]));
 
-    Livewire::test('pages::settings.users.passkeys.edit', [
-        'id'      => $user->id,
+    post(route('settings.users.passkeys.store', $user), [
         'name'    => 'passkey-1',
         'passkey' => json_encode([
             'id'                      => 'VJzplgZvT6WiyhirG1BR0g',
@@ -55,9 +59,11 @@ test('passkey can be registered', function () {
             'authenticatorAttachment' => 'platform',
         ]),
     ])
-        ->call('store')
-        ->assertDispatched('toast', status: 'success', message: '成功建立密碼金鑰！')
-        ->assertDispatched('reset-passkey-name');
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('toast', [
+            'status'  => 'success',
+            'message' => '成功建立密碼金鑰！',
+        ]);
 
     expect($user->passkeys)->toHaveCount(1);
 
@@ -75,9 +81,11 @@ test('passkey settings page displays detected authenticator name from aaguid', f
         ],
     ]);
 
-    Livewire::test('pages::settings.users.passkeys.edit', ['id' => $user->id])
-        ->assertSee($expectedName)
-        ->assertDontSee('INTERNAL / HYBRID');
+    get(route('settings.users.passkeys.edit', ['id' => $user->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('settings/users/passkeys/edit')
+            ->where('passkeys.0.authenticator_name', $expectedName));
 })->with([
     'known lowercase' => ['d548826e-79b4-db40-a3d8-11116f7e8349', 'Bitwarden'],
     'known uppercase' => ['FBFC3007-154E-4ECC-8C0B-6E020557D7BD', 'Apple Passwords'],
@@ -94,8 +102,11 @@ test('passkey settings page omits transports when aaguid is unknown', function (
         ],
     ]);
 
-    Livewire::test('pages::settings.users.passkeys.edit', ['id' => $user->id])
-        ->assertDontSee('INTERNAL / HYBRID');
+    get(route('settings.users.passkeys.edit', ['id' => $user->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('settings/users/passkeys/edit')
+            ->where('passkeys.0.authenticator_name', null));
 });
 
 test('passkey authenticator name returns null when aaguid is missing, zero, or unknown', function (array $data) {
@@ -113,9 +124,11 @@ test('users can delete their own passkey', function () {
     $user = loginAsUser();
     $passkey = Passkey::factory()->create(['owner_id' => $user->id]);
 
-    Livewire::test('pages::settings.users.passkeys.edit', ['id' => $user->id])
-        ->call('destroy', $passkey->id)
-        ->assertDispatched('toast', status: 'success', message: '成功刪除密碼金鑰！');
+    delete(route('settings.users.passkeys.destroy', ['user' => $user->id, 'passkeyId' => $passkey->id]))
+        ->assertSessionHas('toast', [
+            'status'  => 'success',
+            'message' => '成功刪除密碼金鑰！',
+        ]);
 
     expect(Passkey::find($passkey->id))->toBeNull();
 });
@@ -124,8 +137,7 @@ test('users cannot delete passkeys of other users', function () {
     $user = loginAsUser();
     $passkey = Passkey::factory()->create(['owner_id' => User::factory()->create()->id]);
 
-    Livewire::test('pages::settings.users.passkeys.edit', ['id' => $user->id])
-        ->call('destroy', $passkey->id)
+    delete(route('settings.users.passkeys.destroy', ['user' => $user->id, 'passkeyId' => $passkey->id]))
         ->assertNotFound();
 
     expect(Passkey::find($passkey->id))->not->toBeNull();

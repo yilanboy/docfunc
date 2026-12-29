@@ -2,9 +2,11 @@
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
-
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('email verification screen can be rendered', function () {
     $user = User::factory()->create([
@@ -13,7 +15,8 @@ test('email verification screen can be rendered', function () {
 
     $this->actingAs($user)
         ->get('/verify-email')
-        ->assertStatus(200);
+        ->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page->component('auth/verify-email'));
 });
 
 test('if user has already verified email, redirect user to previous page', function () {
@@ -86,15 +89,17 @@ test('if user has already verified email, verified link will redirect user to pr
 
 test('user can ask to resend verified email', function () {
     Event::fake();
+    Notification::fake();
 
     $user = User::factory()->create([
         'email_verified_at' => null,
     ]);
 
-    $this->actingAs($user);
+    $this->actingAs($user)
+        ->post(route('verification.send'))
+        ->assertRedirect()
+        ->assertSessionHas('status', 'verification-link-sent');
 
-    Livewire::test('pages::auth.verify-email')
-        ->call('sendVerification');
-
+    Notification::assertSentTo($user, VerifyEmail::class);
     Event::assertNotDispatched(Verified::class);
 });

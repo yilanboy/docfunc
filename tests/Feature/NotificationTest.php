@@ -3,9 +3,11 @@
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\NewComment;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Faker\fake;
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 
 test('guests cannot visit the notifications page', function () {
     get(route('notifications.index'))->assertRedirectToRoute('login');
@@ -20,10 +22,10 @@ test('you will receive a notification when there is a comment on your post', fun
 
     $this->actingAs($user);
 
-    Livewire::test('comments.create-modal', ['postId' => $post->id])
-        ->set('form.body', fake()->realText(100))
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('save');
+    postJson(route('posts.comments.store', $post->id), [
+        'body'         => fake()->realText(100),
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertCreated();
 
     $author = User::find($post->user_id);
 
@@ -32,7 +34,7 @@ test('you will receive a notification when there is a comment on your post', fun
     );
 });
 
-test('you will see a red ping animation on notification icon when there is a comment on your post', function () {
+test('you will see unread indicator when there is a comment on your post', function () {
     config()->set('queue.default', 'sync');
 
     $post = Post::factory()->create();
@@ -41,10 +43,10 @@ test('you will see a red ping animation on notification icon when there is a com
 
     $this->actingAs($user);
 
-    Livewire::test('comments.create-modal', ['postId' => $post->id])
-        ->set('form.body', fake()->realText(100))
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('save');
+    postJson(route('posts.comments.store', $post->id), [
+        'body'         => fake()->realText(100),
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertCreated();
 
     $author = User::find($post->user_id);
 
@@ -53,16 +55,17 @@ test('you will see a red ping animation on notification icon when there is a com
 
     $this->actingAs($author);
 
-    // assert user can see notification button has a red ping animation
     get(route('root'))
-        ->assertDontSee(<<<'HTML'
-            <span class="absolute flex w-3 h-3 -mt-1 -mr-1 top-2 right-2">
-                <span class="absolute inline-flex w-full h-full bg-red-400 rounded-full opacity-75 animate-ping"></span>
-                <span class="relative inline-flex w-3 h-3 bg-red-500 rounded-full"></span>
-            </span>
-        HTML, false);
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hasUnreadNotifications', true));
 
-    get(route('notifications.index'))->assertDontSeeText('沒有消息通知！');
+    get(route('notifications.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('notifications/index')
+            ->has('notifications.data', 1)
+            ->where('hasUnreadNotifications', false));
 });
 
 test('if you reply to your own post, there will be no notification', function () {
@@ -74,10 +77,10 @@ test('if you reply to your own post, there will be no notification', function ()
 
     $this->actingAs($author);
 
-    Livewire::test('comments.create-modal', ['postId' => $post->id])
-        ->set('form.body', fake()->realText(100))
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('save');
+    postJson(route('posts.comments.store', $post->id), [
+        'body'         => fake()->realText(100),
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertCreated();
 
     Notification::assertNothingSent();
 });
@@ -91,10 +94,10 @@ test('you can clear unread notifications if you visit the notification page', fu
 
     $this->actingAs($user);
 
-    Livewire::test('comments.create-modal', ['postId' => $post->id])
-        ->set('form.body', fake()->realText(100))
-        ->set('captchaToken', 'fake-captcha-response')
-        ->call('save');
+    postJson(route('posts.comments.store', $post->id), [
+        'body'         => fake()->realText(100),
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertCreated();
 
     $author = User::find($post->user_id);
 
@@ -102,8 +105,11 @@ test('you can clear unread notifications if you visit the notification page', fu
 
     $comment = $post->comments->first();
 
-    Livewire::test('pages::notifications.index')
-        ->assertSee(route('comments.show', ['id' => $comment->id]));
+    get(route('notifications.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('notifications/index')
+            ->where('notifications.data.0.post_link', route('comments.show', ['id' => $comment->id])));
 
     $author->refresh();
 
