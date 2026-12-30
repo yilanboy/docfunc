@@ -206,3 +206,33 @@ test('users are locked out after 5 failed login attempts, even with the right pa
 
     $this->assertGuest();
 });
+
+test('inertia enables history encryption and clears history after login and logout', function () {
+    $password = 'Password101';
+    $user = User::factory()->create([
+        'password' => bcrypt($password),
+    ]);
+
+    get('/login')
+        ->assertSuccessful()
+        ->assertInertia(function (Assert $page): void {
+            expect($page->toArray()['encryptHistory'] ?? false)->toBeTrue();
+        });
+
+    $this->followingRedirects()
+        ->post(route('login.store'), [
+            'email'    => $user->email,
+            'password' => $password,
+        ])
+        ->assertSuccessful()
+        ->assertInertia(function (Assert $page): void {
+            expect($page->toArray()['clearHistory'] ?? false)->toBeTrue();
+        });
+
+    $this->followingRedirects()
+        ->post(route('logout'))
+        ->assertSuccessful()
+        ->assertInertia(function (Assert $page): void {
+            expect($page->toArray()['clearHistory'] ?? false)->toBeTrue();
+        });
+});

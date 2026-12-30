@@ -61,6 +61,7 @@ class AuthenticatedSessionController extends Controller
 
         RateLimiter::clear($request->throttleKey());
         $request->session()->regenerate();
+        Inertia::clearHistory();
 
         return redirect()->intended(route('root', absolute: false))->with('toast', [
             'status'  => 'success',

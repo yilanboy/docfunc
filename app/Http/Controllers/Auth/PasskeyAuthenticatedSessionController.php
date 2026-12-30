@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class PasskeyAuthenticatedSessionController extends Controller
 {
@@ -54,6 +55,7 @@ class PasskeyAuthenticatedSessionController extends Controller
 
         RateLimiter::clear($request->throttleKey());
         $request->session()->regenerate();
+        Inertia::clearHistory();
 
         return redirect()->intended(route('root', absolute: false))->with('toast', [
             'status'  => 'success',

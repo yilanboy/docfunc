@@ -33,6 +33,9 @@ class UserDestroyController extends Controller
 
         $request->session()->regenerateToken();
 
+        // Must run after session invalidation so the clear flag survives into the redirect response
+        Inertia::clearHistory();
+
         $user->delete();
 
         return redirect()->route('posts.index')->with('toast', [

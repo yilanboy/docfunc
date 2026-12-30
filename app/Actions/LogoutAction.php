@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Inertia\Inertia;
 
 final readonly class LogoutAction
 {
@@ -18,5 +19,8 @@ final readonly class LogoutAction
 
         Session::invalidate();
         Session::regenerateToken();
+
+        // Must run after Session::invalidate() so the clear flag survives into the redirect response
+        Inertia::clearHistory();
     }
 }

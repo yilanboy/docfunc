@@ -1,6 +1,5 @@
 <script lang="ts">
     import { type Snippet, untrack } from 'svelte';
-    import type { Attachment } from 'svelte/attachments';
     import type { HTMLAttributes } from 'svelte/elements';
     import TabsMarker from '@/components/ui/TabsMarker.svelte';
     import { cn } from '@/lib/utils';
@@ -25,6 +24,7 @@
         ...rest
     }: Props = $props();
 
+    let navEl = $state<HTMLElement | undefined>();
     let left = $state(0);
     let top = $state(0);
     let width = $state(0);
@@ -32,29 +32,34 @@
     let positioned = $state(false);
     let animated = $state(false);
 
-    const attachNav: Attachment<HTMLElement> = (element) => {
-        function syncMarker(): boolean {
-            const activeEl = element.querySelector<HTMLElement>(
-                '[data-tab-active="true"]',
-            );
+    function syncMarker(): boolean {
+        const activeEl = navEl?.querySelector<HTMLElement>(
+            '[data-tab-active="true"]',
+        );
 
-            if (!activeEl) {
-                return false;
-            }
+        if (!activeEl) {
+            return false;
+        }
 
-            left = activeEl.offsetLeft;
-            top = activeEl.offsetTop;
-            width = activeEl.offsetWidth;
-            height = activeEl.offsetHeight;
+        left = activeEl.offsetLeft;
+        top = activeEl.offsetTop;
+        width = activeEl.offsetWidth;
+        height = activeEl.offsetHeight;
 
-            return true;
+        return true;
+    }
+
+    $effect(() => {
+        const element = navEl;
+        if (!element) {
+            return;
         }
 
         let rafId1: number | null = null;
         let rafId2: number | null = null;
         let cancelled = false;
 
-        if (syncMarker()) {
+        if (untrack(syncMarker)) {
             positioned = true;
             rafId1 = requestAnimationFrame(() => {
                 if (cancelled) {
@@ -68,9 +73,7 @@
             });
         }
 
-        const resizeObserver = new ResizeObserver(() => {
-            syncMarker();
-        });
+        const resizeObserver = new ResizeObserver(syncMarker);
         resizeObserver.observe(element);
 
         if (document.fonts?.ready) {
@@ -80,14 +83,6 @@
                 }
             });
         }
-
-        $effect(() => {
-            void activeKey;
-
-            if (syncMarker() && !untrack(() => positioned)) {
-                positioned = true;
-            }
-        });
 
         return () => {
             cancelled = true;
@@ -99,11 +94,20 @@
                 cancelAnimationFrame(rafId2);
             }
         };
-    };
+    });
+
+    $effect(() => {
+        void activeKey;
+        void navEl;
+
+        if (untrack(syncMarker) && !untrack(() => positioned)) {
+            positioned = true;
+        }
+    });
 </script>
 
 <nav
-    {@attach attachNav}
+    bind:this={navEl}
     class={cn(
         'relative z-0 inline-grid w-full items-center justify-center gap-1 rounded-xl bg-zinc-300/50 p-1 text-zinc-500 select-none dark:bg-zinc-500/30 dark:text-zinc-50',
         colsMap[cols],

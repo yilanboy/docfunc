@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { cn } from '@/lib/utils';
 
     interface Props {
@@ -16,6 +17,9 @@
     let items = $state<OutlineItem[]>([]);
     let activeId = $state<string | null>(null);
     let listContainerRef = $state<HTMLDivElement | undefined>();
+
+    let headings: HTMLHeadingElement[] = [];
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
     function scrollActiveLinkIntoView(id: string): void {
         const container = listContainerRef;
@@ -50,6 +54,64 @@
         });
     }
 
+    function updateActive(): void {
+        const body = bodyEl;
+        if (!body || headings.length === 0) {
+            return;
+        }
+
+        const postRect = body.getBoundingClientRect();
+
+        if (postRect.top > window.innerHeight * 0.5 || postRect.bottom < 50) {
+            activeId = null;
+            return;
+        }
+
+        const isAtBottom =
+            window.innerHeight + window.scrollY >=
+            document.documentElement.scrollHeight - 50;
+
+        let activeHeading: HTMLHeadingElement | null = null;
+
+        if (isAtBottom) {
+            activeHeading = headings[headings.length - 1];
+        } else {
+            const activationOffset = 120;
+            for (let i = headings.length - 1; i >= 0; i--) {
+                if (
+                    headings[i].getBoundingClientRect().top <= activationOffset
+                ) {
+                    activeHeading = headings[i];
+                    break;
+                }
+            }
+            if (!activeHeading) {
+                activeHeading = headings[0];
+            }
+        }
+
+        const nextId = activeHeading?.id ?? null;
+        if (nextId === activeId) {
+            return;
+        }
+
+        activeId = nextId;
+        if (nextId) {
+            requestAnimationFrame(() => scrollActiveLinkIntoView(nextId));
+        }
+    }
+
+    function scheduleUpdateActive(): void {
+        if (headings.length === 0) {
+            return;
+        }
+
+        if (scrollTimer !== null) {
+            clearTimeout(scrollTimer);
+        }
+        scrollTimer = setTimeout(updateActive, 50);
+    }
+
     function handleLinkClick(event: MouseEvent, id: string): void {
         const target = document.getElementById(id);
         if (!target) {
@@ -58,19 +120,20 @@
 
         event.preventDefault();
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        history.replaceState(null, '', `#${id}`);
+        history.replaceState(window.history.state, '', `#${id}`);
     }
 
     $effect(() => {
         const body = bodyEl;
 
         if (!body) {
+            headings = [];
             items = [];
             activeId = null;
             return;
         }
 
-        const headings = Array.from(
+        headings = Array.from(
             body.querySelectorAll<HTMLHeadingElement>('h2, h3'),
         );
 
@@ -91,77 +154,25 @@
             };
         });
 
-        let timer: ReturnType<typeof setTimeout> | null = null;
-
-        const updateActive = (): void => {
-            const postRect = body.getBoundingClientRect();
-
-            if (
-                postRect.top > window.innerHeight * 0.5 ||
-                postRect.bottom < 50
-            ) {
-                activeId = null;
-                return;
-            }
-
-            const isAtBottom =
-                window.innerHeight + window.scrollY >=
-                document.documentElement.scrollHeight - 50;
-
-            let activeHeading: HTMLHeadingElement | null = null;
-
-            if (isAtBottom) {
-                activeHeading = headings[headings.length - 1];
-            } else {
-                const activationOffset = 120;
-                for (let i = headings.length - 1; i >= 0; i--) {
-                    if (
-                        headings[i].getBoundingClientRect().top <=
-                        activationOffset
-                    ) {
-                        activeHeading = headings[i];
-                        break;
-                    }
-                }
-                if (!activeHeading) {
-                    activeHeading = headings[0];
-                }
-            }
-
-            const nextId = activeHeading?.id ?? null;
-            if (nextId === activeId) {
-                return;
-            }
-
-            activeId = nextId;
-            if (nextId) {
-                requestAnimationFrame(() => scrollActiveLinkIntoView(nextId));
-            }
-        };
-
-        const debouncedUpdate = (): void => {
-            if (timer !== null) {
-                clearTimeout(timer);
-            }
-            timer = setTimeout(updateActive, 50);
-        };
-
         const resizeObserver = new ResizeObserver(updateActive);
         resizeObserver.observe(body);
-        window.addEventListener('scroll', debouncedUpdate, { passive: true });
-        window.addEventListener('resize', debouncedUpdate, { passive: true });
-        updateActive();
+        untrack(updateActive);
 
         return () => {
-            if (timer !== null) {
-                clearTimeout(timer);
-            }
             resizeObserver.disconnect();
-            window.removeEventListener('scroll', debouncedUpdate);
-            window.removeEventListener('resize', debouncedUpdate);
+            if (scrollTimer !== null) {
+                clearTimeout(scrollTimer);
+                scrollTimer = null;
+            }
+            headings = [];
         };
     });
 </script>
+
+<svelte:window
+    onscroll={scheduleUpdateActive}
+    onresize={scheduleUpdateActive}
+/>
 
 <div
     data-test-id="post-outline"
