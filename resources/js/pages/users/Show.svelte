@@ -19,6 +19,8 @@
         MessageSquareText,
         Tags,
     } from '@lucide/svelte';
+    import UserProfileController from '@/actions/App/Http/Controllers/Settings/UserProfileController';
+    import TagController from '@/actions/App/Http/Controllers/TagController';
     import CategoryIcon from '@/components/CategoryIcon.svelte';
     import Card from '@/components/ui/Card.svelte';
     import CountUp from '@/components/ui/CountUp.svelte';
@@ -97,7 +99,9 @@
                     {#if isOwner}
                         <Link
                             class="dark:text-lividus-400 inline-flex items-center gap-1 font-medium text-emerald-600 hover:underline"
-                            href={`/settings/users/${profileUser.id}/edit`}
+                            href={UserProfileController.edit.url(
+                                profileUser.id,
+                            )}
                         >
                             <span>前往補充</span>
                             <ArrowRight class="size-3.5" aria-hidden="true" />
@@ -313,7 +317,7 @@
             {#if stats.frequent_tags.length > 0}
                 <div class="-m-1 flex flex-wrap">
                     {#each stats.frequent_tags as tag (tag.id)}
-                        <Tag href={`/tags/${tag.id}`}>
+                        <Tag href={TagController.show.url(tag.id)}>
                             {tag.name}
                         </Tag>
                     {/each}

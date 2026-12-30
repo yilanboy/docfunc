@@ -13,8 +13,8 @@ describe('destroy post', function () {
         $this->actingAs(User::find($post->user_id))
             ->delete(route('posts.destroy', $post))
             ->assertRedirect(route('users.posts', [
-                'id'                 => $post->user_id,
-                'current-posts-year' => $post->created_at->format('Y'),
+                'id'   => $post->user_id,
+                'year' => $post->created_at->format('Y'),
             ]))
             ->assertSessionHas('toast', [
                 'status'  => 'success',
@@ -52,8 +52,8 @@ describe('destroy post', function () {
 
         $this->delete(route('posts.destroy', $post))
             ->assertRedirect(route('users.posts', [
-                'id'                 => $post->user_id,
-                'current-posts-year' => $post->created_at->format('Y'),
+                'id'   => $post->user_id,
+                'year' => $post->created_at->format('Y'),
             ]))
             ->assertSessionHas('toast', [
                 'status'  => 'success',

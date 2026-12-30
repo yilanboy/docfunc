@@ -24,7 +24,7 @@ class BackfillCategoryIconsCommand extends Command
     {
         $mappings = [
             ['name' => '日常分享', 'legacy' => 'bi-chat-dots-fill', 'icon' => 'message-circle'],
-            ['name' => '程式技術', 'legacy' => 'bi-terminal-fill', 'icon' => 'terminal'],
+            ['name' => '程式技術', 'legacy' => 'bi-terminal-fill', 'icon' => 'square-terminal'],
             ['name' => '電玩遊戲', 'legacy' => 'bi-dpad-fill', 'icon' => 'gamepad-2'],
         ];
 

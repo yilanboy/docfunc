@@ -1,13 +1,16 @@
 <script lang="ts">
-    import { page } from '@inertiajs/svelte';
+    import { usePage } from '@inertiajs/svelte';
     import {
         ListFilter,
         LoaderCircle,
         MessageCircle,
         MessageSquareText,
     } from '@lucide/svelte';
-    import { onDestroy } from 'svelte';
+    import { onDestroy, tick } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
+    import { cubicIn, cubicOut } from 'svelte/easing';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { scale } from 'svelte/transition';
     import CommentThread from '@/components/comments/CommentThread.svelte';
     import CreateCommentModal from '@/components/comments/CreateCommentModal.svelte';
     import EditCommentModal from '@/components/comments/EditCommentModal.svelte';
@@ -44,31 +47,61 @@
 
     setCommentsContext(comments);
 
-    $effect(() => {
-        comments.sync(postId, postUserId, initialCount, initialComments);
-    });
-
     onDestroy(() => {
         comments.destroy();
     });
 
+    const SENTINEL_MARGIN_PX = 200;
+
     let isOrderDropdownOpen = $state(false);
     let orderDropdownRef: HTMLDivElement | undefined = $state();
+    let sentinelEl = $state<HTMLDivElement | undefined>();
 
-    const currentUser = $derived(
-        (page.props as unknown as AppPageProps).auth?.user ?? null,
-    );
+    const page = usePage<AppPageProps>();
+    const currentUser = $derived(page.props.auth?.user ?? null);
+
+    function isSentinelNearViewport(): boolean {
+        if (!sentinelEl) {
+            return false;
+        }
+
+        const rect = sentinelEl.getBoundingClientRect();
+
+        return (
+            rect.top <= window.innerHeight + SENTINEL_MARGIN_PX &&
+            rect.bottom >= 0
+        );
+    }
+
+    async function loadMoreUntilFilled(): Promise<void> {
+        while (comments.hasMore && isSentinelNearViewport()) {
+            const loaded = await comments.loadMore();
+            if (!loaded) {
+                break;
+            }
+        }
+    }
 
     const observeSentinel: Attachment<HTMLDivElement> = (el) => {
-        const observer = new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-                void comments.loadMore();
-            }
-        });
+        sentinelEl = el;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    void loadMoreUntilFilled();
+                }
+            },
+            { rootMargin: `0px 0px ${SENTINEL_MARGIN_PX}px 0px` },
+        );
 
         observer.observe(el);
 
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            if (sentinelEl === el) {
+                sentinelEl = undefined;
+            }
+        };
     };
 
     function handleWindowClick(event: MouseEvent): void {
@@ -82,9 +115,11 @@
         }
     }
 
-    function selectOrder(nextOrder: CommentOrder): void {
+    async function selectOrder(nextOrder: CommentOrder): Promise<void> {
         isOrderDropdownOpen = false;
-        void comments.changeOrder(nextOrder);
+        await comments.changeOrder(nextOrder);
+        await tick();
+        void loadMoreUntilFilled();
     }
 </script>
 
@@ -125,6 +160,18 @@
                     {#if isOrderDropdownOpen}
                         <div
                             class="absolute right-0 z-10 mt-2 w-32 origin-top-right rounded-xl border border-zinc-300 bg-zinc-50/95 shadow-lg focus:outline-hidden dark:border-zinc-700/70 dark:bg-zinc-800/95"
+                            in:scale={{
+                                start: 0.95,
+                                duration: prefersReducedMotion.current
+                                    ? 0
+                                    : 100,
+                                easing: cubicOut,
+                            }}
+                            out:scale={{
+                                start: 0.95,
+                                duration: prefersReducedMotion.current ? 0 : 75,
+                                easing: cubicIn,
+                            }}
                         >
                             <div class="w-full py-1">
                                 {#each orderOptions as option (option.value)}
@@ -179,7 +226,7 @@
         {#if comments.hasMore}
             <div
                 {@attach observeSentinel}
-                class="mt-6 flex w-full items-center justify-center"
+                class="mt-6 flex w-full items-center justify-center [overflow-anchor:none]"
             >
                 <span
                     class="flex gap-2 text-sm text-emerald-600 dark:text-zinc-50"

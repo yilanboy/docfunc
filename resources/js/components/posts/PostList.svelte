@@ -10,6 +10,7 @@
         Wrench,
     } from '@lucide/svelte';
     import type { Component } from 'svelte';
+    import TagController from '@/actions/App/Http/Controllers/TagController';
     import CategoryIcon from '@/components/CategoryIcon.svelte';
     import Card from '@/components/ui/Card.svelte';
     import Pagination from '@/components/ui/Pagination.svelte';
@@ -51,6 +52,7 @@
             window.location.pathname,
             { order: nextOrder },
             {
+                only: ['posts', 'order'],
                 preserveState: true,
                 preserveScroll: false,
                 onFinish: () => {
@@ -142,7 +144,9 @@
                         />
 
                         {#each post.tags as tag (tag.id)}
-                            <Tag href={`/tags/${tag.id}`}>{tag.name}</Tag>
+                            <Tag href={TagController.show.url(tag.id)}>
+                                {tag.name}
+                            </Tag>
                         {/each}
                     </div>
                 {/if}

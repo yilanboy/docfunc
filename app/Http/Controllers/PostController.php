@@ -13,7 +13,6 @@ use App\Http\Requests\Posts\UpdatePostRequest;
 use App\Http\Resources\PostDetailResource;
 use App\Http\Resources\PostEditResource;
 use App\Http\Resources\PostListResource;
-use App\Models\Category;
 use App\Models\Post;
 use App\Services\CommentService;
 use App\Services\PostListService;
@@ -35,21 +34,12 @@ class PostController extends Controller
             'posts'   => PostListResource::collection($postListService->getPaginatedPosts(order: $order)),
             'order'   => $order,
             'badge'   => '全部文章',
-            'sidebar' => $postListService->getSidebarData(),
+            'sidebar' => Inertia::once(fn (): array => $postListService->getSidebarData()),
         ]);
     }
 
     public function create(Request $request): Response
     {
-        $categories = Category::query()
-            ->get(['id', 'name'])
-            ->map(fn (Category $category): array => [
-                'id'   => $category->id,
-                'name' => $category->name,
-            ])
-            ->values()
-            ->all();
-
         $draft = [
             'category_id'     => 1,
             'is_private'      => false,
@@ -77,11 +67,8 @@ class PostController extends Controller
         }
 
         return Inertia::render('posts/Create', [
-            'categories'     => $categories,
-            'draft'          => $draft,
-            'imageUploadUrl' => route('images.store'),
-            'tagsListUrl'    => route('api.tags'),
-            'maxCharacters'  => StorePostRequest::BODY_MAX_CHARACTER,
+            'draft'         => $draft,
+            'maxCharacters' => StorePostRequest::BODY_MAX_CHARACTER,
         ]);
     }
 
@@ -148,21 +135,9 @@ class PostController extends Controller
 
         Gate::authorize('update', $post);
 
-        $categories = Category::query()
-            ->get(['id', 'name'])
-            ->map(fn (Category $category): array => [
-                'id'   => $category->id,
-                'name' => $category->name,
-            ])
-            ->values()
-            ->all();
-
         return Inertia::render('posts/Edit', [
-            'post'           => PostEditResource::make($post),
-            'categories'     => $categories,
-            'imageUploadUrl' => route('images.store'),
-            'tagsListUrl'    => route('api.tags'),
-            'maxCharacters'  => UpdatePostRequest::BODY_MAX_CHARACTER,
+            'post'          => PostEditResource::make($post),
+            'maxCharacters' => UpdatePostRequest::BODY_MAX_CHARACTER,
         ]);
     }
 
@@ -201,8 +176,8 @@ class PostController extends Controller
         }
 
         return redirect()->route('users.posts', [
-            'id'                 => $request->user()->id,
-            'current-posts-year' => $post->created_at->format('Y'),
+            'id'   => $request->user()->id,
+            'year' => $post->created_at->format('Y'),
         ])->with('toast', [
             'status'  => 'success',
             'message' => '成功刪除文章！',

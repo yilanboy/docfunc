@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page, router, useHttp } from '@inertiajs/svelte';
+    import { router, useHttp, usePage } from '@inertiajs/svelte';
     import { LoaderCircle, Reply } from '@lucide/svelte';
     import PostCommentController from '@/actions/App/Http/Controllers/PostCommentController';
     import CommentComposerSheet from '@/components/comments/CommentComposerSheet.svelte';
@@ -24,9 +24,8 @@
     let captchaToken = $state('');
     let turnstileRef: Turnstile | undefined = $state();
 
-    const captchaSiteKey = $derived(
-        (page.props as unknown as AppPageProps).captchaSiteKey ?? null,
-    );
+    const page = usePage<AppPageProps>();
+    const captchaSiteKey = $derived(page.props.captchaSiteKey ?? null);
     const isSubmitEnabled = $derived(
         captchaToken !== '' && !submitHttp.processing,
     );
@@ -104,9 +103,16 @@
     }
 </script>
 
+<Turnstile
+    bind:this={turnstileRef}
+    siteKey={captchaSiteKey}
+    onVerify={(token) => (captchaToken = token)}
+    onExpire={() => resetCaptcha()}
+    onError={() => (captchaToken = '')}
+/>
+
 <CommentComposerSheet
     open={comments.createModalOpen}
-    keepMounted={true}
     title="新增留言"
     textareaId="create-comment-body"
     previewToggleId="create-comment-modal-preview"
@@ -124,16 +130,6 @@
                 回覆 {comments.replyToName} 的留言
             </div>
         {/if}
-    {/snippet}
-
-    {#snippet extra()}
-        <Turnstile
-            bind:this={turnstileRef}
-            siteKey={captchaSiteKey}
-            onVerify={(token) => (captchaToken = token)}
-            onExpire={() => resetCaptcha()}
-            onError={() => (captchaToken = '')}
-        />
     {/snippet}
 
     {#snippet submitButton()}

@@ -21,7 +21,6 @@ class AuthenticatedSessionController extends Controller
     public function create(): Response
     {
         return Inertia::render('auth/Login', [
-            'optionEndpoint'   => route('passkeys.authentication-options'),
             'canResetPassword' => Route::has('password.request'),
         ]);
     }

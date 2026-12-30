@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\SettingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -47,15 +48,15 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn (): mixed => $request->session()->get('status'),
                 'toast'  => fn (): mixed => $request->session()->get('toast'),
             ],
-            'categories' => fn (): array => Cache::remember('categories', now()->addDay(), fn (): array => Category::all(['id', 'name', 'icon'])
+            'categories' => Inertia::once(fn (): array => Cache::remember('categories', now()->addDay(), fn (): array => Category::all(['id', 'name', 'icon'])
                 ->map(fn (Category $category): array => [
                     'id'             => $category->id,
                     'name'           => $category->name,
                     'icon'           => $category->icon,
                     'link_with_name' => $category->link_with_name,
-                ])->toArray()),
+                ])->toArray())),
             'allowRegister'  => fn (): bool => SettingService::isRegisterAllowed(),
-            'captchaSiteKey' => fn (): ?string => is_string(config('services.captcha.site_key')) ? config('services.captcha.site_key') : null,
+            'captchaSiteKey' => Inertia::once(fn (): ?string => is_string(config('services.captcha.site_key')) ? config('services.captcha.site_key') : null),
         ];
     }
 }

@@ -1,17 +1,16 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
+    import ShowAllTagsController from '@/actions/App/Http/Controllers/Api/ShowAllTagsController';
 
     interface Props {
         value?: string;
-        tagsListUrl: string;
         onReady?: () => void;
     }
 
-    let { value = $bindable(''), tagsListUrl, onReady }: Props = $props();
+    let { value = $bindable(''), onReady }: Props = $props();
 
     const attachTagify: Attachment<HTMLInputElement> = (element) => {
-        const endpoint = tagsListUrl;
         const initialValue = untrack(() => value);
         const notifyReady = untrack(() => onReady);
 
@@ -23,7 +22,7 @@
             try {
                 const [{ createTagify }, response] = await Promise.all([
                     import('@/tagify'),
-                    fetch(endpoint, {
+                    fetch(ShowAllTagsController.url(), {
                         headers: { Accept: 'application/json' },
                         signal: controller.signal,
                     }),

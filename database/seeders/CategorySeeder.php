@@ -21,7 +21,7 @@ class CategorySeeder extends Seeder
             ],
             [
                 'name'        => '程式技術',
-                'icon'        => 'terminal',
+                'icon'        => 'square-terminal',
                 'description' => '程式技術交流與分享',
                 'is_default'  => true,
             ],

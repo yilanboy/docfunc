@@ -8,6 +8,8 @@
         Tags,
     } from '@lucide/svelte';
     import { onDestroy } from 'svelte';
+    import PostController from '@/actions/App/Http/Controllers/PostController';
+    import TagController from '@/actions/App/Http/Controllers/TagController';
     import Card from '@/components/ui/Card.svelte';
     import Tag from '@/components/ui/Tag.svelte';
     import type { SidebarData } from '@/types';
@@ -65,7 +67,7 @@
         <div class="mt-8 flex items-center justify-center">
             <Link
                 class="before:bg-lividus-600 group dark:bg-lividus-700 relative flex w-full transform-[translateZ(0)] items-center justify-center overflow-hidden rounded-lg bg-emerald-600 px-4 py-2 before:absolute before:top-1/2 before:left-1/2 before:size-8 before:-translate-x-1/2 before:-translate-y-1/2 before:scale-0 before:rounded-full before:opacity-0 before:transition before:duration-700 before:ease-in-out hover:before:scale-[10] hover:before:opacity-100 dark:before:bg-emerald-700"
-                href="/posts/create"
+                href={PostController.create.url()}
             >
                 <div
                     class="relative z-0 flex items-center text-zinc-200 transition duration-500 ease-in-out"
@@ -114,7 +116,7 @@
 
             <div class="flex flex-wrap">
                 {#each sidebar.popularTags as popularTag (popularTag.id)}
-                    <Tag href={`/tags/${popularTag.id}`}>
+                    <Tag href={TagController.show.url(popularTag.id)}>
                         {popularTag.name}
                     </Tag>
                 {/each}

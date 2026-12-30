@@ -38,6 +38,7 @@
 
 <Link
     {href}
+    prefetch
     aria-current={active ? 'page' : undefined}
     data-tab-active={isHighlighted ? 'true' : undefined}
     {onclick}

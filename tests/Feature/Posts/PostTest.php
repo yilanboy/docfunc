@@ -50,13 +50,13 @@ describe('home page', function () {
         get(route('categories.show', ['id' => 1, 'name' => '日常分享']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('categories/Show')
+                ->component('posts/Index')
                 ->has('posts.data', 1));
 
         get(route('categories.show', ['id' => 2, 'name' => '程式技術']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('categories/Show')
+                ->component('posts/Index')
                 ->has('posts.data', 0));
     });
 
@@ -76,13 +76,13 @@ describe('home page', function () {
         get(route('tags.show', ['id' => 1]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tags/Show')
+                ->component('posts/Index')
                 ->has('posts.data', 1));
 
         get(route('tags.show', ['id' => 2]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tags/Show')
+                ->component('posts/Index')
                 ->has('posts.data', 0));
     });
 

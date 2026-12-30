@@ -1,15 +1,14 @@
 <script lang="ts">
     import { useHttp } from '@inertiajs/svelte';
     import { CircleX, LoaderCircle, Upload } from '@lucide/svelte';
+    import UploadImageController from '@/actions/App/Http/Controllers/Api/UploadImageController';
     import { cn } from '@/lib/utils';
 
     interface Props {
         imageUrl?: string | null;
-        uploadUrl: string;
     }
 
-    let { imageUrl = $bindable<string | null>(null), uploadUrl }: Props =
-        $props();
+    let { imageUrl = $bindable<string | null>(null) }: Props = $props();
 
     const uploadHttp = useHttp<
         { upload: File | null },
@@ -38,7 +37,7 @@
 
         uploadHttp
             .transform(() => ({ upload: file }))
-            .post(uploadUrl, {
+            .post(UploadImageController.url(), {
                 onSuccess: (result) => {
                     if (result?.url) {
                         imageUrl = result.url;

@@ -169,6 +169,7 @@ export interface CommentItem {
 export interface CommentPageData {
     comments: CommentItem[];
     hasMore: boolean;
+    nextCursor: string | null;
 }
 
 export interface UserProfileUser {

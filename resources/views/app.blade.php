@@ -18,19 +18,6 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
 
-    {{-- Set OS search shortcut CSS once across Inertia navigations --}}
-    <script>
-        (() => {
-            const platform = navigator.userAgentData?.platform
-                ? navigator.userAgentData.platform.toLowerCase()
-                : navigator.userAgent.toLowerCase();
-            const shortcut = platform.includes('mac') ? '⌘ K' : 'Ctrl K';
-            const style = document.createElement('style');
-            style.textContent = `.os-search-shortcut::before { content: "${shortcut}"; }`;
-            document.head.appendChild(style);
-        })();
-    </script>
-
     {{-- Cloudflare Turnstile --}}
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
 </head>

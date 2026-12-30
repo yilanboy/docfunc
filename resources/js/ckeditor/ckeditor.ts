@@ -188,9 +188,9 @@ ClassicEditor.defaultConfig = {
 export async function createClassicEditor(
     element: HTMLElement,
     initialData: string,
-    maxCharacters: number,
     imageUploadUrl: string,
     csrfToken: string,
+    onCharacterCount?: (characters: number) => void,
 ): Promise<ClassicEditor> {
     return ClassicEditor.create({
         attachTo: element,
@@ -200,27 +200,9 @@ export async function createClassicEditor(
             placeholder: '分享使自己成長～',
             label: 'Main content',
         },
-        // Editor configuration.
         wordCount: {
             onUpdate: (stats) => {
-                let characterCounter =
-                    document.querySelectorAll('.character-counter');
-                // The character count has exceeded the maximum limit
-                let isLimitExceeded = stats.characters > maxCharacters;
-                // The character count is approaching the maximum limit
-                let isCloseToLimit =
-                    !isLimitExceeded && stats.characters > maxCharacters * 0.8;
-
-                // update character count in HTML element
-                characterCounter.forEach((element) => {
-                    element.textContent = `${stats.characters} / ${maxCharacters}`;
-                    // If the character count is approaching the limit,
-                    // add the class 'text-yellow-500' to the 'wordsBox' element to turn the text yellow
-                    element.classList.toggle('text-yellow-500', isCloseToLimit);
-                    // If the character count exceeds the limit,
-                    // add the class 'text-red-400' to the 'wordsBox' element to turn the text red
-                    element.classList.toggle('text-red-400', isLimitExceeded);
-                });
+                onCharacterCount?.(stats.characters);
             },
         },
         simpleUpload: {

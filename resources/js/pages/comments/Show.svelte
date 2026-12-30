@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link, page, router } from '@inertiajs/svelte';
+    import { Link, router, usePage } from '@inertiajs/svelte';
     import { FileText } from '@lucide/svelte';
     import { onDestroy } from 'svelte';
     import CommentThread from '@/components/comments/CommentThread.svelte';
@@ -32,6 +32,7 @@
         initialComments: {
             comments: [initialComment],
             hasMore: false,
+            nextCursor: null,
         },
         onRootDeleted: (redirect) => {
             router.visit(redirect ?? '/');
@@ -48,9 +49,8 @@
         comments.destroy();
     });
 
-    const currentUser = $derived(
-        (page.props as unknown as AppPageProps).auth?.user ?? null,
-    );
+    const page = usePage<AppPageProps>();
+    const currentUser = $derived(page.props.auth?.user ?? null);
     const activeThread = $derived(comments.threads[0]);
 </script>
 

@@ -53,6 +53,7 @@
             {:else}
                 <Link
                     href={link.url}
+                    prefetch
                     aria-current={link.active ? 'page' : undefined}
                     class={cn(
                         'inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-sm transition-colors',

@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
+    import { Link, usePage } from '@inertiajs/svelte';
     import { CircleQuestionMark, Pencil, Reply, Trash } from '@lucide/svelte';
-    import type { Attachment } from 'svelte/attachments';
+    import UserController from '@/actions/App/Http/Controllers/UserController';
     import { getCommentsContext } from '@/components/comments/commentStore.svelte';
     import Card from '@/components/ui/Card.svelte';
-    import { cn } from '@/lib/utils';
+    import { cn, createHighlightCodeAttachment } from '@/lib/utils';
     import type { AppPageProps, CommentItem } from '@/types';
 
     interface Props {
@@ -16,10 +16,8 @@
 
     const comments = getCommentsContext();
 
-    const currentUser = $derived(
-        (page.props as unknown as AppPageProps).auth?.user ?? null,
-    );
-    const isRegisteredUser = $derived(comment.user_id !== null);
+    const page = usePage<AppPageProps>();
+    const currentUser = $derived(page.props.auth?.user ?? null);
     const authorName = $derived(comment.user_name ?? '訪客');
     const replyable = $derived(comment.parent_id === null);
     const canEdit = $derived(
@@ -31,33 +29,20 @@
     );
     const deleting = $derived(comments.isDeleting(comment.id));
 
-    const highlightCode: Attachment<HTMLDivElement> = (el) => {
-        void comment.rendered_body;
-
-        if (!el.querySelector('pre')) {
-            return;
-        }
-
-        let cancelled = false;
-
-        void import('@/shiki').then(({ highlightAllInElement }) => {
-            if (!cancelled) {
-                void highlightAllInElement(el);
-            }
-        });
-
-        return () => {
-            cancelled = true;
-        };
-    };
+    const highlightCode = createHighlightCodeAttachment(
+        () => comment.rendered_body,
+    );
 </script>
 
 <Card class={cn('mt-4 p-5', className)} data-test-id="comments.card">
     <div class="flex flex-col">
         <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">
-                {#if isRegisteredUser}
-                    <Link class="shrink-0" href={`/users/${comment.user_id}`}>
+                {#if comment.user_id !== null}
+                    <Link
+                        class="shrink-0"
+                        href={UserController.show.url(comment.user_id)}
+                    >
                         <img
                             class="dark:hover:ring-lividus-400 size-9 rounded-full object-cover ring-1 ring-zinc-200 transition-shadow hover:ring-2 hover:ring-emerald-400 dark:ring-zinc-700"
                             src={comment.user_gravatar_url ?? ''}
@@ -67,7 +52,7 @@
 
                     <Link
                         class="dark:hover:text-lividus-400 truncate text-base font-semibold text-zinc-900 transition-colors hover:text-emerald-600 dark:text-zinc-50"
-                        href={`/users/${comment.user_id}`}
+                        href={UserController.show.url(comment.user_id)}
                     >
                         {authorName}
                     </Link>

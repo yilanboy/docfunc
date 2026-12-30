@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page, router } from '@inertiajs/svelte';
+    import { router, usePage } from '@inertiajs/svelte';
     import {
         FileLock,
         FingerprintPattern,
@@ -8,6 +8,10 @@
         UserX,
     } from '@lucide/svelte';
     import { type Component, onMount, type Snippet } from 'svelte';
+    import SettingsUserDestroyController from '@/actions/App/Http/Controllers/Settings/UserDestroyController';
+    import UserPasskeyController from '@/actions/App/Http/Controllers/Settings/UserPasskeyController';
+    import UserPasswordController from '@/actions/App/Http/Controllers/Settings/UserPasswordController';
+    import UserProfileController from '@/actions/App/Http/Controllers/Settings/UserProfileController';
     import TabsLink from '@/components/ui/TabsLink.svelte';
     import TabsNav from '@/components/ui/TabsNav.svelte';
     import type { AppPageProps } from '@/types';
@@ -15,7 +19,6 @@
     type SettingsSection = 'profile' | 'password' | 'passkeys' | 'destroy';
 
     interface Props {
-        activeSection?: SettingsSection;
         children?: Snippet;
     }
 
@@ -33,53 +36,46 @@
             label: '個人資料',
             icon: UserPen,
             danger: false,
-            path: (id) => `/settings/users/${id}/edit`,
+            path: (id) => UserProfileController.edit.url(id),
         },
         {
             key: 'password',
             label: '修改密碼',
             icon: FileLock,
             danger: false,
-            path: (id) => `/settings/users/${id}/password/edit`,
+            path: (id) => UserPasswordController.edit.url(id),
         },
         {
             key: 'passkeys',
             label: '密碼金鑰',
             icon: FingerprintPattern,
             danger: false,
-            path: (id) => `/settings/users/${id}/passkeys/edit`,
+            path: (id) => UserPasskeyController.edit.url(id),
         },
         {
             key: 'destroy',
             label: '刪除帳號',
             icon: UserX,
             danger: true,
-            path: (id) => `/settings/users/${id}/destroy`,
+            path: (id) => SettingsUserDestroyController.edit.url(id),
         },
     ];
 
-    let { activeSection, children }: Props = $props();
+    let { children }: Props = $props();
 
-    const userId = $derived(
-        (page.props as unknown as AppPageProps).auth?.user?.id ?? 0,
-    );
+    const page = usePage<AppPageProps>();
+    const userId = $derived(page.props.auth?.user?.id ?? 0);
 
-    const resolvedActiveSection = $derived.by((): SettingsSection => {
-        if (activeSection) {
-            return activeSection;
-        }
-
-        const path = page.url.split('?')[0] ?? '';
-
-        if (path.endsWith('/password/edit')) {
+    const activeSection = $derived.by((): SettingsSection => {
+        if (page.component === 'settings/users/password/Edit') {
             return 'password';
         }
 
-        if (path.endsWith('/passkeys/edit')) {
+        if (page.component === 'settings/users/passkeys/Edit') {
             return 'passkeys';
         }
 
-        if (path.endsWith('/destroy')) {
+        if (page.component === 'settings/users/Destroy') {
             return 'destroy';
         }
 
@@ -87,9 +83,9 @@
     });
 
     let pendingSection = $derived<SettingsSection | null>(
-        (void resolvedActiveSection, null),
+        (void activeSection, null),
     );
-    const displaySection = $derived(pendingSection ?? resolvedActiveSection);
+    const displaySection = $derived(pendingSection ?? activeSection);
 
     onMount(() => {
         return router.on('finish', () => {
@@ -110,11 +106,11 @@
                 {#each navItems as item (item.key)}
                     <TabsLink
                         href={item.path(userId)}
-                        active={item.key === resolvedActiveSection}
+                        active={item.key === activeSection}
                         highlighted={item.key === displaySection}
                         danger={item.danger}
                         onclick={() => {
-                            if (item.key !== resolvedActiveSection) {
+                            if (item.key !== activeSection) {
                                 pendingSection = item.key;
                             }
                         }}

@@ -11,7 +11,7 @@ test('guest can visit category show page', function () {
     get(route('categories.show', ['id' => $category->id, 'name' => $category->name]))
         ->assertStatus(200)
         ->assertInertia(fn (Assert $page) => $page
-            ->component('categories/Show')
+            ->component('posts/Index')
             ->where('category.id', $category->id)
             ->where('category.name', $category->name));
 });

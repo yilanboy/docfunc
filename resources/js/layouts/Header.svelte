@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link, page, router } from '@inertiajs/svelte';
+    import { Link, router, usePage } from '@inertiajs/svelte';
     import {
         Bell,
         House,
@@ -12,7 +12,15 @@
         Sun,
         X,
     } from '@lucide/svelte';
+    import { cubicIn, cubicOut } from 'svelte/easing';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { scale, slide } from 'svelte/transition';
     import AuthenticatedSessionController from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
+    import RegisteredUserController from '@/actions/App/Http/Controllers/Auth/RegisteredUserController';
+    import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
+    import PostController from '@/actions/App/Http/Controllers/PostController';
+    import UserProfileController from '@/actions/App/Http/Controllers/Settings/UserProfileController';
+    import UserController from '@/actions/App/Http/Controllers/UserController';
     import CategoryIcon from '@/components/CategoryIcon.svelte';
     import GlobalSearch from '@/components/GlobalSearch.svelte';
     import DropdownButton from '@/components/ui/DropdownButton.svelte';
@@ -21,16 +29,18 @@
     import SkewUnderlineLink from '@/components/ui/SkewUnderlineLink.svelte';
     import { toggleTheme } from '@/lib/theme.svelte';
     import { cn } from '@/lib/utils';
+    import { root } from '@/routes';
+    import { index as postsIndex } from '@/routes/posts';
     import type { AppPageProps } from '@/types';
 
-    const props = $derived(page.props as unknown as AppPageProps);
-    const currentUser = $derived(props.auth?.user ?? null);
-    const categories = $derived(props.categories ?? []);
+    const page = usePage<AppPageProps>();
+    const currentUser = $derived(page.props.auth?.user ?? null);
+    const categories = $derived(page.props.categories ?? []);
     const hasUnreadNotifications = $derived(
-        props.hasUnreadNotifications ?? false,
+        page.props.hasUnreadNotifications ?? false,
     );
-    const allowRegister = $derived(props.allowRegister ?? false);
-    const appName = $derived(props.name ?? 'DocFunc');
+    const allowRegister = $derived(page.props.allowRegister ?? false);
+    const appName = $derived(page.props.name ?? 'DocFunc');
 
     let mobileMenuOpen = $state(false);
     let profileMenuOpen = $state(false);
@@ -114,7 +124,7 @@
 
             <Link
                 class="dark:focus-visible:ring-lividus-400/60 flex items-center gap-2.5 rounded-lg py-1 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden"
-                href="/"
+                href={root.url()}
             >
                 <img
                     class="block size-7 dark:hidden"
@@ -138,7 +148,10 @@
         <nav
             class="hidden items-center space-x-6 lg:flex lg:justify-self-center"
         >
-            <SkewUnderlineLink href="/posts" selected={isSelected('/posts')}>
+            <SkewUnderlineLink
+                href={postsIndex.url()}
+                selected={isSelected(postsIndex.url())}
+            >
                 全部文章
             </SkewUnderlineLink>
 
@@ -183,7 +196,7 @@
                     {#if allowRegister}
                         <Link
                             class="dark:focus-visible:ring-lividus-400/60 inline-flex h-8 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden dark:text-zinc-300 dark:hover:bg-zinc-700/60 dark:hover:text-zinc-50"
-                            href="/register"
+                            href={RegisteredUserController.create.url()}
                         >
                             註冊
                         </Link>
@@ -191,7 +204,7 @@
 
                     <Link
                         class="dark:border-lividus-400/35 dark:bg-lividus-900/50 dark:text-lividus-200 dark:hover:border-lividus-400/55 dark:hover:bg-lividus-800/60 dark:focus-visible:ring-lividus-400/60 inline-flex h-8 items-center justify-center rounded-lg border border-emerald-600/35 bg-emerald-50/80 px-3 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-600/50 hover:bg-emerald-100/80 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden"
-                        href="/login"
+                        href={AuthenticatedSessionController.create.url()}
                     >
                         登入
                     </Link>
@@ -199,7 +212,7 @@
             {:else}
                 <Link
                     class="dark:focus-visible:ring-lividus-400/60 relative inline-flex size-9 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:outline-hidden dark:text-zinc-400 dark:hover:bg-zinc-700/60 dark:hover:text-zinc-50"
-                    href="/notifications"
+                    href={NotificationController.index.url()}
                     aria-label="Notifications"
                 >
                     <Bell class="size-5" aria-hidden="true" />
@@ -234,55 +247,75 @@
                     </button>
 
                     {#if profileMenuOpen}
-                        <DropdownMenu class="absolute top-10 right-0 text-sm">
-                            <DropdownLink
-                                href="/posts/create"
-                                onclick={() => (profileMenuOpen = false)}
-                            >
-                                <Pencil
-                                    class="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                <span class="ml-2.5">新增文章</span>
-                            </DropdownLink>
+                        <div
+                            class="absolute top-10 right-0 origin-top-right"
+                            in:scale={{
+                                start: 0.95,
+                                duration: prefersReducedMotion.current
+                                    ? 0
+                                    : 120,
+                                easing: cubicOut,
+                            }}
+                            out:scale={{
+                                start: 0.95,
+                                duration: prefersReducedMotion.current ? 0 : 90,
+                                easing: cubicIn,
+                            }}
+                        >
+                            <DropdownMenu class="text-sm">
+                                <DropdownLink
+                                    href={PostController.create.url()}
+                                    onclick={() => (profileMenuOpen = false)}
+                                >
+                                    <Pencil
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="ml-2.5">新增文章</span>
+                                </DropdownLink>
 
-                            <DropdownLink
-                                href={`/users/${currentUser.id}`}
-                                onclick={() => (profileMenuOpen = false)}
-                            >
-                                <Info
-                                    class="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                <span class="ml-2.5">個人資訊</span>
-                            </DropdownLink>
+                                <DropdownLink
+                                    href={UserController.show.url(
+                                        currentUser.id,
+                                    )}
+                                    onclick={() => (profileMenuOpen = false)}
+                                >
+                                    <Info
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="ml-2.5">個人資訊</span>
+                                </DropdownLink>
 
-                            <DropdownLink
-                                href={`/settings/users/${currentUser.id}/edit`}
-                                onclick={() => (profileMenuOpen = false)}
-                            >
-                                <Settings
-                                    class="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                <span class="ml-2.5">設定</span>
-                            </DropdownLink>
+                                <DropdownLink
+                                    href={UserProfileController.edit.url(
+                                        currentUser.id,
+                                    )}
+                                    onclick={() => (profileMenuOpen = false)}
+                                >
+                                    <Settings
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="ml-2.5">設定</span>
+                                </DropdownLink>
 
-                            <hr
-                                class="my-1.5 border-zinc-200 dark:border-zinc-700/70"
-                            />
-
-                            <DropdownButton
-                                class="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                                onclick={handleLogout}
-                            >
-                                <LogOut
-                                    class="size-4 shrink-0"
-                                    aria-hidden="true"
+                                <hr
+                                    class="my-1.5 border-zinc-200 dark:border-zinc-700/70"
                                 />
-                                <span class="ml-2.5">登出</span>
-                            </DropdownButton>
-                        </DropdownMenu>
+
+                                <DropdownButton
+                                    class="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                                    onclick={handleLogout}
+                                >
+                                    <LogOut
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="ml-2.5">登出</span>
+                                </DropdownButton>
+                            </DropdownMenu>
+                        </div>
                     {/if}
                 </div>
             {/if}
@@ -293,14 +326,18 @@
         <nav
             class="space-y-1 border-t border-zinc-200/80 px-2 pt-2 pb-3 lg:hidden dark:border-zinc-700/60"
             id="mobile-menu"
+            transition:slide={{
+                duration: prefersReducedMotion.current ? 0 : 200,
+                easing: cubicOut,
+            }}
         >
             <Link
-                href="/posts"
-                aria-current={isSelected('/posts') ? 'page' : undefined}
+                href={postsIndex.url()}
+                aria-current={isSelected(postsIndex.url()) ? 'page' : undefined}
                 onclick={() => (mobileMenuOpen = false)}
                 class={cn(
                     'flex items-center rounded-md px-3 py-2 font-medium',
-                    isSelected('/posts')
+                    isSelected(postsIndex.url())
                         ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-50'
                         : 'text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-50',
                 )}

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from '@inertiajs/svelte';
+    import { usePage } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import { Toaster } from 'svelte-sonner';
     import Background from '@/layouts/Background.svelte';
@@ -15,9 +15,8 @@
 
     let { children }: Props = $props();
 
-    const flashToast = $derived(
-        (page.props as unknown as AppPageProps).flash?.toast ?? null,
-    );
+    const page = usePage<AppPageProps>();
+    const flashToast = $derived(page.props.flash?.toast ?? null);
 
     $effect(() => {
         if (flashToast) {

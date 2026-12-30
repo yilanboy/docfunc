@@ -5,7 +5,7 @@
     import RestorePostController from '@/actions/App/Http/Controllers/RestorePostController';
     import TogglePostPrivacyController from '@/actions/App/Http/Controllers/TogglePostPrivacyController';
     import CategoryIcon from '@/components/CategoryIcon.svelte';
-    import type { UserPostItem } from '@/types';
+    import type { UserPostItem, UserPostsYearGroup } from '@/types';
 
     interface Props {
         posts: UserPostItem[];
@@ -15,6 +15,22 @@
     let { posts, isOwner }: Props = $props();
 
     let busyPostId: number | null = $state(null);
+
+    function updatePostOptimistically(
+        postId: number,
+        updater: (post: UserPostItem) => UserPostItem,
+    ) {
+        return router.optimistic<{ postsByYear: UserPostsYearGroup[] }>(
+            (props) => ({
+                postsByYear: props.postsByYear.map((group) => ({
+                    ...group,
+                    posts: group.posts.map((item) =>
+                        item.id === postId ? updater(item) : item,
+                    ),
+                })),
+            }),
+        );
+    }
 
     function handleTogglePrivacy(post: UserPostItem): void {
         const message = post.is_private
@@ -26,10 +42,14 @@
         }
 
         busyPostId = post.id;
-        router.patch(
+        updatePostOptimistically(post.id, (item) => ({
+            ...item,
+            is_private: !item.is_private,
+        })).patch(
             TogglePostPrivacyController.url(post.id),
             {},
             {
+                only: ['postsByYear', 'flash'],
                 preserveScroll: true,
                 onFinish: () => {
                     busyPostId = null;
@@ -44,10 +64,14 @@
         }
 
         busyPostId = post.id;
-        router.post(
+        updatePostOptimistically(post.id, (item) => ({
+            ...item,
+            is_trashed: false,
+        })).post(
             RestorePostController.url(post.id),
             {},
             {
+                only: ['postsByYear', 'flash'],
                 preserveScroll: true,
                 onFinish: () => {
                     busyPostId = null;
@@ -62,9 +86,13 @@
         }
 
         busyPostId = post.id;
-        router.delete(
+        updatePostOptimistically(post.id, (item) => ({
+            ...item,
+            is_trashed: true,
+        })).delete(
             PostController.destroy.url(post.id, { query: { stay: 1 } }),
             {
+                only: ['postsByYear', 'flash'],
                 preserveScroll: true,
                 onFinish: () => {
                     busyPostId = null;
@@ -75,7 +103,7 @@
 </script>
 
 <ul class="space-y-1">
-    {#each posts as post (`${post.id}-${post.is_private}-${post.is_trashed}`)}
+    {#each posts as post (post.id)}
         <li
             class="group flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-zinc-200/50 dark:hover:bg-zinc-700/40"
         >
@@ -176,7 +204,7 @@
 
                         <Link
                             class="inline-flex size-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/80 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-600/60 dark:hover:text-zinc-50"
-                            href={`/posts/${post.id}/edit`}
+                            href={PostController.edit.url(post.id)}
                             title="編輯文章"
                             aria-label="編輯文章"
                         >

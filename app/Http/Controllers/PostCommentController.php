@@ -21,8 +21,9 @@ class PostCommentController extends Controller
     {
         $order = CommentOrderOptions::tryFrom($request->string('order')->value()) ?? CommentOrderOptions::POPULAR;
         $excludeIds = $this->parseExcludeIds($request);
+        $cursor = $request->string('cursor')->value() ?: null;
 
-        return response()->json($commentService->getRootCommentsPage($post, $order, $excludeIds));
+        return response()->json($commentService->getRootCommentsPage($post, $order, $excludeIds, $cursor));
     }
 
     public function store(

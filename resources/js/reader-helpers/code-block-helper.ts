@@ -1,12 +1,7 @@
-import { Modal } from '../modal.js';
 import { button, icon, label, languageSettings } from '../config.js';
 
-const ZOOM_IN_PRE_MODAL_ID = 'zoom-in-pre-modal';
-const ZOOM_IN_PRE_ID = 'zoom-in-pre';
 const SCROLL_INDICATOR_LEFT_CLASS = 'scroll-indicator-left';
 const SCROLL_INDICATOR_RIGHT_CLASS = 'scroll-indicator-right';
-
-let zoomInModal: Modal | null = null;
 
 const indicatorMap = new WeakMap<
     HTMLPreElement,
@@ -82,8 +77,7 @@ function createCopyCodeButton(codeElement: HTMLElement): HTMLButtonElement {
 }
 
 function createExpandCodeButton(
-    modal: Modal,
-    getPreOuterHTML: () => string,
+    onZoom: (() => void) | undefined,
 ): HTMLButtonElement {
     const expandCodeButton: HTMLButtonElement =
         document.createElement('button');
@@ -93,17 +87,9 @@ function createExpandCodeButton(
     expandCodeButton.classList.add(...button.BASE_CLASS_NAME);
     expandCodeButton.innerHTML = icon.ARROWS_ANGLE_EXPAND;
 
-    const zoomInCode = document.getElementById(
-        ZOOM_IN_PRE_ID,
-    ) as HTMLDivElement;
-
-    expandCodeButton.addEventListener(
-        'click',
-        function (this: HTMLButtonElement) {
-            zoomInCode.innerHTML = getPreOuterHTML();
-            modal.open();
-        },
-    );
+    expandCodeButton.addEventListener('click', () => {
+        onZoom?.();
+    });
 
     return expandCodeButton;
 }
@@ -171,7 +157,10 @@ function createLanguageLabel(language: string): HTMLSpanElement {
     return labelElement;
 }
 
-export function codeBlockHelper(element: HTMLElement): () => void {
+export function codeBlockHelper(
+    element: HTMLElement,
+    onZoom?: (html: string) => void,
+): () => void {
     const preTags: HTMLCollectionOf<HTMLPreElement> =
         element.getElementsByTagName('pre');
 
@@ -179,21 +168,6 @@ export function codeBlockHelper(element: HTMLElement): () => void {
         return () => {};
     }
 
-    if (!zoomInModal) {
-        const zoomInCode: HTMLDivElement = document.createElement('div');
-        zoomInCode.classList.add(
-            'lg:min-w-3xl',
-            'max-h-[85vh]',
-            'max-w-[90vw]',
-            'overflow-auto',
-            'rounded-xl',
-        );
-        zoomInCode.id = ZOOM_IN_PRE_ID;
-
-        zoomInModal = new Modal(ZOOM_IN_PRE_MODAL_ID, zoomInCode.outerHTML);
-    }
-
-    const modal = zoomInModal;
     const marker = 'code-block-helper-added';
     const observer = getSharedResizeObserver();
     const cleanups: Array<() => void> = [];
@@ -240,8 +214,7 @@ export function codeBlockHelper(element: HTMLElement): () => void {
         const copyButton: HTMLButtonElement = createCopyCodeButton(code);
 
         const expandCodeButton = createExpandCodeButton(
-            modal,
-            () => preTag.outerHTML,
+            onZoom ? () => onZoom(preTag.outerHTML) : undefined,
         );
         expandCodeButton.classList.add('hidden', 'sm:flex');
 
@@ -317,7 +290,5 @@ export function codeBlockHelper(element: HTMLElement): () => void {
         for (const cleanup of cleanups) {
             cleanup();
         }
-        zoomInModal?.remove();
-        zoomInModal = null;
     };
 }

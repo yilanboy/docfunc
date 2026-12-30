@@ -286,3 +286,109 @@ test('editing own comment updates content and shows edited flag', function () {
         ->assertSee('Updated content')
         ->assertSee('(已編輯)');
 });
+
+test('loading more root comments preserves scroll position and triggers again on next scroll to bottom', function () {
+    $post = Post::factory()->create();
+
+    foreach (range(1, 25) as $i) {
+        Comment::factory()->create([
+            'post_id' => $post->id,
+            'body'    => "Root comment #{$i}",
+        ]);
+    }
+
+    $page = visit($post->link_with_slug)->resize(1280, 800);
+
+    $page->assertNoJavaScriptErrors()
+        ->assertSee('顯示更多留言');
+
+    $initialCount = $page->script('document.querySelectorAll("[data-test-id=\\"comments.card\\"]").length');
+    expect($initialCount)->toBe(10);
+
+    // Scroll to bottom to trigger page 2 and capture pre-append scrollY
+    $scrollBefore = (int) $page->script(<<<'JS'
+        (() => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+            return window.scrollY;
+        })()
+    JS);
+
+    // Wait until page 2 (20 comments) finishes appending
+    $afterPage2 = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const deadline = Date.now() + 5000;
+            const check = () => {
+                const count = document.querySelectorAll('[data-test-id="comments.card"]').length;
+                if (count >= 20 || Date.now() > deadline) {
+                    return resolve({
+                        count,
+                        scrollY: window.scrollY,
+                        innerHeight: window.innerHeight,
+                        scrollHeight: document.documentElement.scrollHeight,
+                    });
+                }
+                requestAnimationFrame(check);
+            };
+            check();
+        })
+    JS);
+
+    expect($afterPage2['count'])->toBe(20)
+        ->and(abs($afterPage2['scrollY'] - $scrollBefore))->toBeLessThanOrEqual(2)
+        ->and($afterPage2['scrollY'] + $afterPage2['innerHeight'])->toBeLessThan($afterPage2['scrollHeight'] - 50);
+
+    // Scroll straight to bottom again (without scrolling up first) to trigger page 3
+    $page->script('window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })');
+
+    $afterPage3 = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const deadline = Date.now() + 5000;
+            const check = () => {
+                const count = document.querySelectorAll('[data-test-id="comments.card"]').length;
+                if (count >= 25 || Date.now() > deadline) {
+                    return resolve(count);
+                }
+                requestAnimationFrame(check);
+            };
+            check();
+        })
+    JS);
+
+    expect($afterPage3)->toBe(25);
+    $page->assertDontSee('顯示更多留言')
+        ->assertNoJavaScriptErrors();
+});
+
+test('automatically loads all pages when sentinel remains visible in a tall viewport', function () {
+    $post = Post::factory()->create([
+        'body'            => '<p>Short post.</p>',
+        'cover_image_url' => '',
+    ]);
+
+    foreach (range(1, 25) as $i) {
+        Comment::factory()->create([
+            'post_id' => $post->id,
+            'body'    => "Short #{$i}",
+        ]);
+    }
+
+    $page = visit($post->link_with_slug)->resize(1280, 5000);
+
+    $finalCount = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const deadline = Date.now() + 5000;
+            const check = () => {
+                const count = document.querySelectorAll('[data-test-id="comments.card"]').length;
+                if (count >= 25 || Date.now() > deadline) {
+                    return resolve(count);
+                }
+                requestAnimationFrame(check);
+            };
+            check();
+        })
+    JS);
+
+    expect($finalCount)->toBe(25);
+    $page->assertDontSee('顯示更多留言')
+        ->assertNoJavaScriptErrors();
+});

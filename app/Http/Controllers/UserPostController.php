@@ -58,10 +58,6 @@ class UserPostController extends Controller
 
         $requestedYear = $request->string('year')->value();
 
-        if ($requestedYear === '') {
-            $requestedYear = $request->string('current-posts-year')->value();
-        }
-
         $availableYears = array_keys($grouped);
         $activeYear = in_array($requestedYear, array_map('strval', $availableYears), true)
             ? $requestedYear

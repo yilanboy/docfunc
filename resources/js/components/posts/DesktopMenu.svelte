@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { Link, page, router } from '@inertiajs/svelte';
+    import { Link, router, usePage } from '@inertiajs/svelte';
     import { House, LinkHorizontal, SquarePen, Trash } from '@lucide/svelte';
     import PostController from '@/actions/App/Http/Controllers/PostController';
     import Tooltip from '@/components/ui/Tooltip.svelte';
+    import { index as postsIndex } from '@/routes/posts';
     import type { AppPageProps } from '@/types';
 
     interface Props {
@@ -14,9 +15,8 @@
 
     let { postId, postTitle, postUrl, canManage }: Props = $props();
 
-    const appName = $derived(
-        (page.props as unknown as AppPageProps).name ?? 'DocFunc',
-    );
+    const page = usePage<AppPageProps>();
+    const appName = $derived(page.props.name ?? 'DocFunc');
 
     const decodedUrl = $derived.by(() => {
         try {
@@ -75,7 +75,7 @@
     <Tooltip tooltipText="返回首頁" tooltipPosition="right">
         <Link
             class="group flex h-14 w-14 cursor-pointer items-center justify-center text-zinc-500 dark:text-zinc-400"
-            href="/posts"
+            href={postsIndex.url()}
             aria-label="返回首頁"
         >
             <House

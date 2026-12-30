@@ -8,9 +8,9 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import { FileText, MessageSquareText } from '@lucide/svelte';
-    import type { Attachment } from 'svelte/attachments';
     import Card from '@/components/ui/Card.svelte';
     import Pagination from '@/components/ui/Pagination.svelte';
+    import { createHighlightCodeAttachment } from '@/lib/utils';
     import type { PaginatedUserComments } from '@/types';
 
     interface Props {
@@ -23,26 +23,9 @@
 
     let { comments }: Props = $props();
 
-    const highlightComments: Attachment<HTMLDivElement> = (container) => {
-        // Re-run highlighting when page changes
-        void comments.meta.current_page;
-
-        if (!container.querySelector('pre')) {
-            return;
-        }
-
-        let cancelled = false;
-
-        void import('@/shiki').then(({ highlightAllInElement }) => {
-            if (!cancelled) {
-                void highlightAllInElement(container);
-            }
-        });
-
-        return () => {
-            cancelled = true;
-        };
-    };
+    const highlightComments = createHighlightCodeAttachment(
+        () => comments.meta.current_page,
+    );
 </script>
 
 <div {@attach highlightComments} class="w-full space-y-4">

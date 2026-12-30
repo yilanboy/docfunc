@@ -12,7 +12,7 @@ test('guest can visit tag show page', function () {
         ->assertSuccessful()
         ->assertSee($tag->name)
         ->assertInertia(fn (Assert $page) => $page
-            ->component('tags/Show')
+            ->component('posts/Index')
             ->where('tag.id', $tag->id)
             ->where('tag.name', $tag->name));
 });

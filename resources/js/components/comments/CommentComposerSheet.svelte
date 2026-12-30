@@ -1,8 +1,11 @@
 <script lang="ts">
-    import { page, useHttp } from '@inertiajs/svelte';
+    import { useHttp, usePage } from '@inertiajs/svelte';
     import { LoaderCircle, MessageCircle, X } from '@lucide/svelte';
     import type { Snippet } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
+    import { cubicIn, cubicOut } from 'svelte/easing';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { fade, fly } from 'svelte/transition';
     import PreviewCommentController from '@/actions/App/Http/Controllers/PreviewCommentController';
     import FloatingLabelTextarea from '@/components/ui/FloatingLabelTextarea.svelte';
     import Quote from '@/components/ui/Quote.svelte';
@@ -12,7 +15,6 @@
 
     interface Props {
         open: boolean;
-        keepMounted?: boolean;
         title: string;
         textareaId: string;
         previewToggleId: string;
@@ -23,13 +25,11 @@
         onClose: () => void;
         onSubmit: (event: SubmitEvent) => void;
         banner?: Snippet;
-        extra?: Snippet;
         submitButton: Snippet;
     }
 
     let {
         open,
-        keepMounted = false,
         title,
         textareaId,
         previewToggleId,
@@ -40,7 +40,6 @@
         onClose,
         onSubmit,
         banner,
-        extra,
         submitButton,
     }: Props = $props();
 
@@ -51,9 +50,8 @@
     let isPreviewEnabled = $derived((void open, void focusKey, false));
     let previewHtml = $derived((void open, void focusKey, ''));
 
-    const currentUser = $derived(
-        (page.props as unknown as AppPageProps).auth?.user ?? null,
-    );
+    const page = usePage<AppPageProps>();
+    const currentUser = $derived(page.props.auth?.user ?? null);
 
     const todayLabel = new Intl.DateTimeFormat('zh-TW', {
         year: 'numeric',
@@ -109,22 +107,35 @@
     }}
 />
 
-{#if keepMounted || open}
-    <div
-        class={open
-            ? 'fixed inset-0 z-30 flex min-h-screen items-end justify-center'
-            : 'hidden'}
-        aria-hidden={!open}
-    >
+{#if open}
+    <div class="fixed inset-0 z-30 flex min-h-screen items-end justify-center">
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-            class="fixed inset-0 bg-zinc-500/75 transition-opacity"
+            class="fixed inset-0 bg-zinc-500/75"
+            in:fade={{
+                duration: prefersReducedMotion.current ? 0 : 220,
+                easing: cubicOut,
+            }}
+            out:fade={{
+                duration: prefersReducedMotion.current ? 0 : 180,
+                easing: cubicIn,
+            }}
             onclick={onClose}
         ></div>
 
         <div
-            class="relative mx-2 w-full transform overflow-auto rounded-t-2xl border-x border-t border-zinc-300 bg-zinc-50 p-5 transition-all md:max-w-2xl dark:border-zinc-700/70 dark:bg-zinc-800"
+            class="relative mx-2 w-full overflow-auto rounded-t-2xl border-x border-t border-zinc-300 bg-zinc-50 p-5 md:max-w-2xl dark:border-zinc-700/70 dark:bg-zinc-800"
+            in:fly={{
+                y: 32,
+                duration: prefersReducedMotion.current ? 0 : 250,
+                easing: cubicOut,
+            }}
+            out:fly={{
+                y: 32,
+                duration: prefersReducedMotion.current ? 0 : 180,
+                easing: cubicIn,
+            }}
         >
             <div class="absolute top-5 right-5">
                 <button
@@ -188,8 +199,6 @@
                             />
                         </div>
                     {/if}
-
-                    {@render extra?.()}
 
                     <div class="flex items-center justify-between space-x-3">
                         <ToggleSwitch

@@ -1,12 +1,29 @@
 <script lang="ts">
     import { LoaderCircle, Save } from '@lucide/svelte';
+    import { cn } from '@/lib/utils';
 
     interface Props {
         formId: string;
+        characterCount: number;
+        maxCharacters: number;
         processing?: boolean;
     }
 
-    let { formId, processing = false }: Props = $props();
+    let {
+        formId,
+        characterCount,
+        maxCharacters,
+        processing = false,
+    }: Props = $props();
+
+    const counterClass = $derived(
+        cn(
+            'character-counter',
+            characterCount > maxCharacters
+                ? 'text-red-400'
+                : characterCount > maxCharacters * 0.8 && 'text-yellow-500',
+        ),
+    );
 </script>
 
 <div class="hidden xl:block xl:w-1/5">
@@ -14,7 +31,9 @@
         <div
             class="flex w-full items-center justify-start rounded-xl bg-linear-to-r from-white to-white/0 p-4 dark:from-zinc-700 dark:to-zinc-700/0 dark:text-zinc-50"
         >
-            <span class="character-counter"></span>
+            <span class={counterClass}>
+                {characterCount} / {maxCharacters}
+            </span>
         </div>
 
         <button

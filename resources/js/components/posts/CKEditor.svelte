@@ -1,27 +1,24 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
+    import UploadImageController from '@/actions/App/Http/Controllers/Api/UploadImageController';
 
     interface Props {
         value?: string;
-        maxCharacters: number;
-        imageUploadUrl: string;
+        characterCount?: number;
         classNames?: string[];
         onReady?: () => void;
     }
 
     let {
         value = $bindable(''),
-        maxCharacters,
-        imageUploadUrl,
+        characterCount = $bindable(0),
         classNames = ['rich-text'],
         onReady,
     }: Props = $props();
 
     const attachEditor: Attachment<HTMLDivElement> = (element) => {
         const initialData = untrack(() => value);
-        const maxChars = maxCharacters;
-        const uploadUrl = imageUploadUrl;
         const wrapperClasses = untrack(() => [...classNames]);
         const notifyReady = untrack(() => onReady);
 
@@ -43,9 +40,11 @@
             const editor = await createClassicEditor(
                 element,
                 initialData,
-                maxChars,
-                uploadUrl,
+                UploadImageController.url(),
                 csrfToken,
+                (count) => {
+                    characterCount = count;
+                },
             );
 
             if (disposed) {

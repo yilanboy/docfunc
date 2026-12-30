@@ -12,6 +12,7 @@
         browserSupportsWebAuthn,
         startRegistration,
     } from '@simplewebauthn/browser';
+    import GeneratePasskeyRegisterOptionsController from '@/actions/App/Http/Controllers/Api/GeneratePasskeyRegisterOptionsController';
     import UserPasskeyController from '@/actions/App/Http/Controllers/Settings/UserPasskeyController';
     import Button from '@/components/ui/Button.svelte';
     import Card from '@/components/ui/Card.svelte';
@@ -21,14 +22,13 @@
 
     interface Props {
         userId: number;
-        optionEndpoint: string;
         passkeys: UserPasskeyItem[];
     }
 
     const inputClass =
         'w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:border-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-lividus-400 dark:focus:ring-lividus-400/20';
 
-    let { userId, optionEndpoint, passkeys }: Props = $props();
+    let { userId, passkeys }: Props = $props();
 
     let name = $state('');
     let processing = $state(false);
@@ -60,7 +60,9 @@
         let serializedCredential: string;
 
         try {
-            const response = await fetch(optionEndpoint);
+            const response = await fetch(
+                GeneratePasskeyRegisterOptionsController.url(),
+            );
             const optionsJSON = await response.json();
             const credential = await startRegistration({ optionsJSON });
             serializedCredential = JSON.stringify(credential);

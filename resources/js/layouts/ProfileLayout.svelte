@@ -27,13 +27,11 @@
     });
 
     const activeSection = $derived.by((): ProfileSection => {
-        const path = page.url.split('?')[0] ?? '';
-
-        if (path.endsWith('/posts')) {
+        if (page.component === 'users/Posts') {
             return 'posts';
         }
 
-        if (path.endsWith('/comments')) {
+        if (page.component === 'users/Comments') {
             return 'comments';
         }
 

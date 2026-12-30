@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { Folder, Gamepad2, MessageCircle, Terminal } from '@lucide/svelte';
+    import {
+        Folder,
+        Gamepad2,
+        MessageCircle,
+        SquareTerminal,
+    } from '@lucide/svelte';
     import type { Component } from 'svelte';
 
     interface Props {
@@ -9,7 +14,7 @@
 
     const iconMap: Record<string, Component> = {
         'message-circle': MessageCircle,
-        terminal: Terminal,
+        'square-terminal': SquareTerminal,
         'gamepad-2': Gamepad2,
     };
 
@@ -30,7 +35,7 @@
         }
 
         if (raw.includes('terminal')) {
-            return Terminal;
+            return SquareTerminal;
         }
 
         if (raw.includes('dpad')) {

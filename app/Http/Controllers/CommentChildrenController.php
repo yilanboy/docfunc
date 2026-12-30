@@ -25,6 +25,8 @@ class CommentChildrenController extends Controller
             ))
             : [];
 
-        return response()->json($commentService->getChildrenPage($comment, $excludeIds));
+        $cursor = $request->string('cursor')->value() ?: null;
+
+        return response()->json($commentService->getChildrenPage($comment, $excludeIds, $cursor));
     }
 }

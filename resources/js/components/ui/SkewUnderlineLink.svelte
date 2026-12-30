@@ -25,6 +25,7 @@
 <div class="group cursor-pointer">
     <Link
         {href}
+        prefetch
         class={cn(
             'relative inline-block h-auto w-auto items-center justify-center rounded-sm px-1 text-lg text-zinc-900/80 outline-hidden transition-all duration-300 group-hover:-rotate-3 active:outline-hidden dark:text-zinc-50',
             className,

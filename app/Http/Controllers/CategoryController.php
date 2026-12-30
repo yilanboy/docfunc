@@ -32,7 +32,7 @@ class CategoryController extends Controller
 
         $order = (PostOrderOptions::tryFrom($request->string('order')->value()) ?? PostOrderOptions::LATEST)->value;
 
-        return Inertia::render('categories/Show', [
+        return Inertia::render('posts/Index', [
             'category' => [
                 'id'          => $category->id,
                 'name'        => $category->name,
@@ -42,7 +42,7 @@ class CategoryController extends Controller
             'posts'   => PostListResource::collection($postListService->getPaginatedPosts(categoryId: $category->id, order: $order)),
             'order'   => $order,
             'badge'   => $category->name.'：'.$category->description,
-            'sidebar' => $postListService->getSidebarData(),
+            'sidebar' => Inertia::once(fn (): array => $postListService->getSidebarData()),
         ]);
     }
 }

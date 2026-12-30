@@ -1,5 +1,6 @@
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/svelte';
 import AppLayout from '@/layouts/AppLayout.svelte';
+import AuthLayout from '@/layouts/AuthLayout.svelte';
 
 const appName = import.meta.env.VITE_APP_NAME || 'DocFunc';
 
@@ -18,11 +19,14 @@ void createInertiaApp({
             throw new Error(`Inertia page not found: ./pages/${name}.svelte`);
         }
 
-        if (page.layout !== undefined || name.startsWith('auth/')) {
+        if (page.layout !== undefined) {
             return page;
         }
 
-        return { ...page, layout: AppLayout };
+        return {
+            ...page,
+            layout: name.startsWith('auth/') ? AuthLayout : AppLayout,
+        };
     },
     progress: {
         color: '#10b981',

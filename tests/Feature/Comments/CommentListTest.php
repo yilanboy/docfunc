@@ -67,21 +67,59 @@ describe('post comments list endpoint', function () {
             ->assertOk();
 
         expect($firstPage->json('hasMore'))->toBeTrue()
+            ->and($firstPage->json('nextCursor'))->toBeString()
             ->and($firstPage->json('comments'))->toHaveCount(10);
 
-        $exclude = implode(',', array_column($firstPage->json('comments'), 'id'));
-
         $secondPage = getJson(route('posts.comments.index', [
-            'post'    => $post->id,
-            'order'   => CommentOrderOptions::OLDEST->value,
-            'exclude' => $exclude,
+            'post'   => $post->id,
+            'order'  => CommentOrderOptions::OLDEST->value,
+            'cursor' => $firstPage->json('nextCursor'),
         ]))->assertOk();
 
         expect($secondPage->json('hasMore'))->toBeFalse()
+            ->and($secondPage->json('nextCursor'))->toBeNull()
             ->and(array_merge(
                 array_column($firstPage->json('comments'), 'id'),
                 array_column($secondPage->json('comments'), 'id'),
             ))->toBe($comments->pluck('id')->all());
+    });
+
+    test('paginates popular root comments with composite cursor including ties and excludes newly created ids', function () {
+        $post = Post::factory()->create();
+        $comments = Comment::factory()->count(13)->create(['post_id' => $post->id]);
+
+        // Give top 2 comments different reply counts, leaving the rest tied at 0
+        Comment::factory()->count(2)->create(['post_id' => $post->id, 'parent_id' => $comments[0]->id]);
+        Comment::factory()->count(1)->create(['post_id' => $post->id, 'parent_id' => $comments[1]->id]);
+
+        $firstPage = getJson(route('posts.comments.index', [
+            'post'  => $post->id,
+            'order' => CommentOrderOptions::POPULAR->value,
+        ]))->assertOk();
+
+        expect($firstPage->json('hasMore'))->toBeTrue()
+            ->and($firstPage->json('nextCursor'))->toBeString()
+            ->and($firstPage->json('comments'))->toHaveCount(10);
+
+        // Simulate a newly-created root comment prepended on the client
+        $newComment = Comment::factory()->create(['post_id' => $post->id]);
+
+        $secondPage = getJson(route('posts.comments.index', [
+            'post'    => $post->id,
+            'order'   => CommentOrderOptions::POPULAR->value,
+            'cursor'  => $firstPage->json('nextCursor'),
+            'exclude' => (string) $newComment->id,
+        ]))->assertOk();
+
+        $allIds = array_merge(
+            array_column($firstPage->json('comments'), 'id'),
+            array_column($secondPage->json('comments'), 'id'),
+        );
+
+        expect($secondPage->json('hasMore'))->toBeFalse()
+            ->and($secondPage->json('nextCursor'))->toBeNull()
+            ->and($allIds)->toHaveCount(13)
+            ->and($allIds)->not->toContain($newComment->id);
     });
 
     test('never exposes user_email and formats gravatar for users vs null for guests', function () {
@@ -121,15 +159,17 @@ describe('comment children endpoint', function () {
             ->assertOk();
 
         expect($firstPage->json('hasMore'))->toBeTrue()
+            ->and($firstPage->json('nextCursor'))->toBeString()
             ->and(array_column($firstPage->json('comments'), 'id'))->toBe($replies->take(10)->pluck('id')->all())
             ->and($firstPage->json('comments.0'))->not->toHaveKey('user_email');
 
-        $exclude = implode(',', array_column($firstPage->json('comments'), 'id'));
-
-        $secondPage = getJson(route('comments.children.index', ['comment' => $parent->id, 'exclude' => $exclude]))
-            ->assertOk();
+        $secondPage = getJson(route('comments.children.index', [
+            'comment' => $parent->id,
+            'cursor'  => $firstPage->json('nextCursor'),
+        ]))->assertOk();
 
         expect($secondPage->json('hasMore'))->toBeFalse()
+            ->and($secondPage->json('nextCursor'))->toBeNull()
             ->and(array_merge(
                 array_column($firstPage->json('comments'), 'id'),
                 array_column($secondPage->json('comments'), 'id'),

@@ -1,14 +1,8 @@
 import type Mermaid from 'mermaid';
-import { Modal } from './modal.js';
 import { button, icon } from './config.js';
 
 let mermaidInstance: typeof Mermaid | null = null;
 let diagramCounter = 0;
-
-const ZOOM_IN_MERMAID_MODAL_ID = 'zoom-in-mermaid-modal';
-const ZOOM_IN_MERMAID_ID = 'zoom-in-mermaid';
-
-let zoomInMermaidModal: Modal | null = null;
 
 async function getMermaid(): Promise<typeof Mermaid> {
     if (!mermaidInstance) {
@@ -42,27 +36,6 @@ export async function renderMermaidSvg(
     return svg;
 }
 
-function getOrCreateZoomModal(): Modal {
-    if (!zoomInMermaidModal) {
-        const zoomInContainer = document.createElement('div');
-        zoomInContainer.id = ZOOM_IN_MERMAID_ID;
-        zoomInContainer.className =
-            'mermaid-modal-content flex max-h-[85vh] w-[90vw] max-w-5xl items-center justify-center overflow-auto rounded-xl border border-zinc-300 bg-white p-6 shadow-2xl transition-colors dark:border-zinc-700 dark:bg-zinc-800';
-
-        zoomInMermaidModal = new Modal(
-            ZOOM_IN_MERMAID_MODAL_ID,
-            zoomInContainer.outerHTML,
-        );
-    }
-
-    return zoomInMermaidModal;
-}
-
-export function cleanupMermaidModal(): void {
-    zoomInMermaidModal?.remove();
-    zoomInMermaidModal = null;
-}
-
 export const updateMermaidThemes = async (): Promise<void> => {
     const diagrams = document.querySelectorAll<HTMLElement>(
         '.mermaid-diagram-container',
@@ -87,16 +60,6 @@ export const updateMermaidThemes = async (): Promise<void> => {
                     svgWrapper.innerHTML = svg;
                 } else {
                     diagram.innerHTML = svg;
-                }
-
-                const zoomContainer =
-                    document.getElementById(ZOOM_IN_MERMAID_ID);
-                if (
-                    zoomContainer &&
-                    zoomInMermaidModal &&
-                    zoomInMermaidModal.isOpen
-                ) {
-                    zoomContainer.innerHTML = svg;
                 }
             } catch (error) {
                 console.error(
@@ -136,6 +99,7 @@ export function setupThemeObserver(): void {
 
 export async function renderMermaidDiagrams(
     element: HTMLElement,
+    onZoom?: (svg: string) => void,
 ): Promise<void> {
     const mermaidBlocks = element.querySelectorAll<HTMLElement>(
         'pre code.language-mermaid',
@@ -189,16 +153,10 @@ export async function renderMermaidDiagrams(
             zoomBtn.innerHTML = icon.ARROWS_ANGLE_EXPAND;
 
             zoomBtn.addEventListener('click', () => {
-                const modal = getOrCreateZoomModal();
                 const currentSvg =
                     diagramContainer.querySelector('.mermaid-svg-wrapper')
                         ?.innerHTML ?? svg;
-                const zoomContainer =
-                    document.getElementById(ZOOM_IN_MERMAID_ID);
-                if (zoomContainer) {
-                    zoomContainer.innerHTML = currentSvg;
-                }
-                modal.open();
+                onZoom?.(currentSvg);
             });
 
             toolbar.appendChild(zoomBtn);

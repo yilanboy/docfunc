@@ -24,9 +24,8 @@ class UserPasskeyController extends Controller
         Gate::authorize('update', $user);
 
         return Inertia::render('settings/users/passkeys/Edit', [
-            'userId'         => $user->id,
-            'optionEndpoint' => route('passkeys.register-options'),
-            'passkeys'       => PasskeyResource::collection($user->passkeys),
+            'userId'   => $user->id,
+            'passkeys' => PasskeyResource::collection($user->passkeys),
         ]);
     }
 

@@ -12,7 +12,7 @@ test('categories:backfill-icons updates legacy bootstrap icons to lucide names a
         ->assertSuccessful();
 
     expect(Category::query()->where('name', '日常分享')->value('icon'))->toBe('message-circle')
-        ->and(Category::query()->where('name', '程式技術')->value('icon'))->toBe('terminal')
+        ->and(Category::query()->where('name', '程式技術')->value('icon'))->toBe('square-terminal')
         ->and(Category::query()->where('name', '電玩遊戲')->value('icon'))->toBe('gamepad-2')
         ->and(Cache::has('categories'))->toBeFalse();
 

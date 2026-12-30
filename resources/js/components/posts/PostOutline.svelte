@@ -3,7 +3,6 @@
 
     interface Props {
         bodyEl: HTMLElement | undefined;
-        postId: number;
     }
 
     interface OutlineItem {
@@ -12,7 +11,7 @@
         level: 2 | 3;
     }
 
-    let { bodyEl, postId }: Props = $props();
+    let { bodyEl }: Props = $props();
 
     let items = $state<OutlineItem[]>([]);
     let activeId = $state<string | null>(null);
@@ -64,7 +63,6 @@
 
     $effect(() => {
         const body = bodyEl;
-        void postId;
 
         if (!body) {
             items = [];

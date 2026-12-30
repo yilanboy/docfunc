@@ -1,15 +1,7 @@
-import { Modal } from '../modal.js';
 import { button, icon } from '../config.js';
 
-const ZOOM_IN_IMAGE_MODAL_ID = 'zoom-in-image-modal';
-const ZOOM_IN_IMAGE_ID = 'zoom-in-image';
-
-let zoomInImageModal: Modal | null = null;
-
 function createExpandImageButton(
-    modal: Modal,
-    src: string,
-    alt: string,
+    onZoom: (() => void) | undefined,
 ): HTMLButtonElement {
     const expandImageButton: HTMLButtonElement =
         document.createElement('button');
@@ -24,20 +16,17 @@ function createExpandImageButton(
     );
     expandImageButton.innerHTML = icon.ARROWS_ANGLE_EXPAND;
 
-    const zoomInImage = document.getElementById(
-        ZOOM_IN_IMAGE_ID,
-    ) as HTMLImageElement;
-
     expandImageButton.addEventListener('click', () => {
-        zoomInImage.src = src;
-        zoomInImage.alt = alt;
-        modal.open();
+        onZoom?.();
     });
 
     return expandImageButton;
 }
 
-export function imageBlockHelper(element: HTMLElement): () => void {
+export function imageBlockHelper(
+    element: HTMLElement,
+    onZoom?: (src: string, alt: string) => void,
+): () => void {
     const figureTags: HTMLCollectionOf<HTMLElement> =
         element.getElementsByTagName('figure');
 
@@ -45,27 +34,6 @@ export function imageBlockHelper(element: HTMLElement): () => void {
         return () => {};
     }
 
-    if (!zoomInImageModal) {
-        const zoomInImage: HTMLImageElement = document.createElement('img');
-        zoomInImage.id = ZOOM_IN_IMAGE_ID;
-        zoomInImage.classList.add(
-            'max-h-[85vh]',
-            'max-w-[90vw]',
-            'w-auto',
-            'h-auto',
-            'object-contain',
-            'rounded-xl',
-            'shadow-2xl',
-            'mx-auto',
-        );
-
-        zoomInImageModal = new Modal(
-            ZOOM_IN_IMAGE_MODAL_ID,
-            zoomInImage.outerHTML,
-        );
-    }
-
-    const modal = zoomInImageModal;
     const cleanups: Array<() => void> = [];
 
     for (const figureTag of figureTags) {
@@ -88,9 +56,7 @@ export function imageBlockHelper(element: HTMLElement): () => void {
         const image: HTMLImageElement = images[0];
 
         const expandImageButton = createExpandImageButton(
-            modal,
-            image.src,
-            image.alt || '',
+            onZoom ? () => onZoom(image.src, image.alt || '') : undefined,
         );
         expandImageButton.classList.remove('flex');
         expandImageButton.classList.add(
@@ -119,7 +85,5 @@ export function imageBlockHelper(element: HTMLElement): () => void {
         for (const cleanup of cleanups) {
             cleanup();
         }
-        zoomInImageModal?.remove();
-        zoomInImageModal = null;
     };
 }

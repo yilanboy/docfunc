@@ -7,6 +7,9 @@
         MessageSquareText,
     } from '@lucide/svelte';
     import { type Component, onMount } from 'svelte';
+    import UserCommentController from '@/actions/App/Http/Controllers/UserCommentController';
+    import UserController from '@/actions/App/Http/Controllers/UserController';
+    import UserPostController from '@/actions/App/Http/Controllers/UserPostController';
     import TabsLink from '@/components/ui/TabsLink.svelte';
     import TabsNav from '@/components/ui/TabsNav.svelte';
 
@@ -29,19 +32,19 @@
             key: 'info',
             label: '個人資訊',
             icon: Info,
-            href: (id) => `/users/${id}`,
+            href: (id) => UserController.show.url(id),
         },
         {
             key: 'posts',
             label: '發布文章',
             icon: FileText,
-            href: (id) => `/users/${id}/posts`,
+            href: (id) => UserPostController.index.url(id),
         },
         {
             key: 'comments',
             label: '留言紀錄',
             icon: MessageSquareText,
-            href: (id) => `/users/${id}/comments`,
+            href: (id) => UserCommentController.index.url(id),
         },
     ];
 

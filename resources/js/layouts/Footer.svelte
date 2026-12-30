@@ -2,7 +2,10 @@
     const currentYear = new Date().getFullYear();
 </script>
 
-<footer class="mt-6 bg-zinc-800 pt-4 dark:bg-zinc-950" id="footer">
+<footer
+    class="mt-6 bg-zinc-800 pt-4 [overflow-anchor:none] dark:bg-zinc-950"
+    id="footer"
+>
     <div class="justify-left m-auto flex max-w-6xl flex-wrap text-zinc-800">
         <!-- Col-1 -->
         <div class="w-1/2 p-5 sm:w-1/3">

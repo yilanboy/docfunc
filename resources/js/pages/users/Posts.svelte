@@ -7,6 +7,9 @@
 
 <script lang="ts">
     import { FileText } from '@lucide/svelte';
+    import { cubicOut } from 'svelte/easing';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { fade } from 'svelte/transition';
     import Card from '@/components/ui/Card.svelte';
     import GroupPostsByYear from '@/components/users/GroupPostsByYear.svelte';
     import { cn } from '@/lib/utils';
@@ -38,7 +41,11 @@
         if (typeof window !== 'undefined') {
             const url = new URL(window.location.href);
             url.searchParams.set('year', year);
-            window.history.replaceState({}, '', url.toString());
+            window.history.replaceState(
+                window.history.state,
+                '',
+                url.toString(),
+            );
         }
     }
 </script>
@@ -80,9 +87,18 @@
             {/each}
         </div>
 
-        <div class="mt-4" data-year={activeGroup.year}>
-            <GroupPostsByYear posts={activeGroup.posts} {isOwner} />
-        </div>
+        {#key activeGroup.year}
+            <div
+                class="mt-4"
+                data-year={activeGroup.year}
+                in:fade={{
+                    duration: prefersReducedMotion.current ? 0 : 150,
+                    easing: cubicOut,
+                }}
+            >
+                <GroupPostsByYear posts={activeGroup.posts} {isOwner} />
+            </div>
+        {/key}
     </Card>
 {:else}
     <Card

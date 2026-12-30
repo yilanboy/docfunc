@@ -23,7 +23,7 @@ class TagController extends Controller
 
         $order = (PostOrderOptions::tryFrom($request->string('order')->value()) ?? PostOrderOptions::LATEST)->value;
 
-        return Inertia::render('tags/Show', [
+        return Inertia::render('posts/Index', [
             'tag' => [
                 'id'   => $tag->id,
                 'name' => $tag->name,
@@ -31,7 +31,7 @@ class TagController extends Controller
             'posts'   => PostListResource::collection($postListService->getPaginatedPosts(tagId: $tag->id, order: $order)),
             'order'   => $order,
             'badge'   => '標籤：'.$tag->name,
-            'sidebar' => $postListService->getSidebarData(),
+            'sidebar' => Inertia::once(fn (): array => $postListService->getSidebarData()),
         ]);
     }
 }

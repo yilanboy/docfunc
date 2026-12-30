@@ -1,5 +1,8 @@
 <script lang="ts">
     import { onDestroy, type Snippet } from 'svelte';
+    import { cubicIn, cubicOut } from 'svelte/easing';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { fade, scale } from 'svelte/transition';
     import { cn } from '@/lib/utils';
 
     type TooltipPosition = 'top' | 'left' | 'bottom' | 'right';
@@ -83,6 +86,15 @@
                 positionClasses[tooltipPosition],
             )}
             role="tooltip"
+            in:scale={{
+                start: 0.95,
+                duration: prefersReducedMotion.current ? 0 : 120,
+                easing: cubicOut,
+            }}
+            out:fade={{
+                duration: prefersReducedMotion.current ? 0 : 90,
+                easing: cubicIn,
+            }}
         >
             <div
                 class="dark:bg-lividus-600/90 relative rounded-sm bg-emerald-500/90 px-2 py-1 text-white"
