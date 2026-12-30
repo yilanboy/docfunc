@@ -50,6 +50,7 @@
         "pestphp/pest-plugin-faker": "^5.0",
         "pestphp/pest-plugin-laravel": "^5.0",
         "pestphp/pest-plugin-phpstan": "^5.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
         "spatie/laravel-ignition": "^2.0"
     },
     "autoload": {

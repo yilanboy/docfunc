@@ -124,7 +124,7 @@ test('user profile pages render cleanly and navigate via shared top nav across d
         ->assertNoJavaScriptErrors()
         ->assertSee('這是一個很實用的技巧！')
         ->click('1 則回覆')
-        ->waitForText('感謝分享，排版看起來非常清爽！');
+        ->assertSee('感謝分享，排版看起來非常清爽！');
 });
 
 test('year tabs support edge fade, desktop chevrons with hover anti-misclick, and keyboard skipping', function () {

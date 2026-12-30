@@ -48,7 +48,7 @@ class AuthenticatedSessionController extends Controller
         );
 
         if (! $authenticated) {
-            RateLimiter::hit($request->throttleKey());
+            RateLimiter::increment($request->throttleKey());
 
             if ($hasPasskey) {
                 return back()->with('status', '您的帳號已註冊密碼金鑰，請使用密碼金鑰進行登入');

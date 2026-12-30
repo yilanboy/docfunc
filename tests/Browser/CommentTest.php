@@ -19,7 +19,7 @@ test('comment form can be submitted', function () {
         ->fill('#create-comment-body', $message)
         ->assertEnabled('#create-comment-submit-button')
         ->click('#create-comment-submit-button')
-        ->waitForText($message);
+        ->assertSee($message);
 
     $message = 'Hello World! This is my second comment.';
 
@@ -28,7 +28,7 @@ test('comment form can be submitted', function () {
         ->fill('#create-comment-body', $message)
         ->assertEnabled('#create-comment-submit-button')
         ->click('#create-comment-submit-button')
-        ->waitForText($message);
+        ->assertSee($message);
 
     $message = 'Hello World! This is my third comment.';
 
@@ -37,7 +37,7 @@ test('comment form can be submitted', function () {
         ->fill('#create-comment-body', $message)
         ->assertEnabled('#create-comment-submit-button')
         ->click('#create-comment-submit-button')
-        ->waitForText($message);
+        ->assertSee($message);
 });
 
 test('after the user clicks the load more button, they can see more replies', function () {
@@ -70,7 +70,7 @@ test('after the user clicks the load more button, they can see more replies', fu
 
     $page
         ->click($comment->children()->count().' 則回覆')
-        ->waitForText($bodyOne)
+        ->assertSee($bodyOne)
         ->assertSee($bodyTwo)
         ->assertSee($bodyThree);
 });
@@ -122,7 +122,7 @@ test('orders root comments by popular, then by latest and oldest when changed', 
     $page->click('[data-test-id="comments.order.toggle"]')
         ->assertVisible('[data-test-id="comments.order.option"][data-order-value="latest"]')
         ->click('[data-test-id="comments.order.option"][data-order-value="latest"]')
-        ->waitForText('C3 - newest')
+        ->assertSee('C3 - newest')
         // Presence checks
         ->assertSeeIn(commentCardSelector(1), 'C3 - newest')
         ->assertSeeIn(commentCardSelector(2), 'C2 - middle')
@@ -135,7 +135,7 @@ test('orders root comments by popular, then by latest and oldest when changed', 
     $page->click('[data-test-id="comments.order.toggle"]')
         ->assertVisible('[data-test-id="comments.order.option"][data-order-value="oldest"]')
         ->click('[data-test-id="comments.order.option"][data-order-value="oldest"]')
-        ->waitForText('C1 - oldest')
+        ->assertSee('C1 - oldest')
         // Presence checks
         ->assertSeeIn(commentCardSelector(1), 'C1 - oldest')
         ->assertSeeIn(commentCardSelector(2), 'C2 - middle')
@@ -164,7 +164,7 @@ test('children replies load in pages and the load more button hides when finishe
 
     // Open children list
     $page->click('15 則回覆')
-        ->waitForText('顯示更多回覆');
+        ->assertSee('顯示更多回覆');
 
     // After first open (loads 10), the "顯示更多回覆" button should be visible
     $page->assertSee('顯示更多回覆');
@@ -232,11 +232,11 @@ test('replying to a root comment with unloaded replies only counts remaining rep
         ->click('回覆')
         ->fill('#create-comment-body', 'Brand new reply')
         ->click('#create-comment-submit-button')
-        ->waitForText('Brand new reply')
+        ->assertSee('Brand new reply')
         ->assertSee('2 則回覆')
         ->assertDontSee('3 則回覆')
         ->click('2 則回覆')
-        ->waitForText('Older reply #1')
+        ->assertSee('Older reply #1')
         ->assertSee('Older reply #2')
         ->assertSee('Brand new reply')
         ->assertMissing('[data-test-id="comments.children.load-more"]');
@@ -263,7 +263,7 @@ test('editing a root comment preserves its reply count button', function () {
         ->click('[data-test-id="comments.card.edit"]')
         ->fill('#edit-comment-body', 'Updated parent comment')
         ->click('更新')
-        ->waitForText('Updated parent comment')
+        ->assertSee('Updated parent comment')
         ->assertSee('(已編輯)')
         ->assertSee('2 則回覆');
 });

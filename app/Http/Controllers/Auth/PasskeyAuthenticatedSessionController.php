@@ -28,7 +28,7 @@ class PasskeyAuthenticatedSessionController extends Controller
         $options = Session::get('passkey-authentication-options');
 
         if (! is_string($options) || $options === '') {
-            RateLimiter::hit($request->throttleKey());
+            RateLimiter::increment($request->throttleKey());
 
             return back()->with('toast', [
                 'status'  => 'danger',
@@ -43,7 +43,7 @@ class PasskeyAuthenticatedSessionController extends Controller
         );
 
         if ($passkey === null) {
-            RateLimiter::hit($request->throttleKey());
+            RateLimiter::increment($request->throttleKey());
 
             return back()->with('toast', [
                 'status'  => 'danger',

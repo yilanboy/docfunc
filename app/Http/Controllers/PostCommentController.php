@@ -69,7 +69,7 @@ class PostCommentController extends Controller
             'body'      => $request->string('body')->value(),
         ]);
 
-        RateLimiter::hit($request->throttleKey(), StoreCommentRequest::RATE_LIMIT_DECAY_SECONDS);
+        RateLimiter::increment($request->throttleKey(), StoreCommentRequest::RATE_LIMIT_DECAY_SECONDS);
 
         $formatted = $commentService->formatComment(
             $comment,
