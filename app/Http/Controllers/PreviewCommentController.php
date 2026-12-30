@@ -12,8 +12,12 @@ class PreviewCommentController extends Controller
 {
     public function __invoke(Request $request, CommentService $commentService): JsonResponse
     {
+        $validated = $request->validate([
+            'body' => ['nullable', 'string', 'max:2000'],
+        ]);
+
         return response()->json([
-            'html' => $commentService->renderMarkdown($request->string('body')->value()),
+            'html' => $commentService->renderMarkdown((string) ($validated['body'] ?? '')),
         ]);
     }
 }

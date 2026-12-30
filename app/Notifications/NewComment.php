@@ -21,7 +21,7 @@ class NewComment extends Notification implements ShouldQueue
     public function via(object $notifiable): array
     {
         // 開啟通知的頻道
-        return ['database'];
+        return $this->comment->post !== null ? ['database'] : [];
     }
 
     /**
@@ -36,8 +36,8 @@ class NewComment extends Notification implements ShouldQueue
         return [
             'comment_id' => $this->comment->id,
             'post_link' => $link,
-            'post_id' => $post->id,
-            'post_title' => $post->title,
+            'post_id' => $post->id ?? $this->comment->post_id,
+            'post_title' => $post->title ?? '',
         ];
     }
 }

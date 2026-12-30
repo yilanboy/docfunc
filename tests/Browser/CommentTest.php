@@ -392,3 +392,86 @@ test('automatically loads all pages when sentinel remains visible in a tall view
     $page->assertDontSee('顯示更多留言')
         ->assertNoJavaScriptErrors();
 });
+
+test('loads newly added replies even when initial children_count is stale', function () {
+    $post = Post::factory()->create();
+    $parent = Comment::factory()->create([
+        'post_id' => $post->id,
+        'body'    => 'Parent with stale count',
+    ]);
+
+    foreach (range(1, 10) as $i) {
+        Comment::factory()->create([
+            'post_id'    => $post->id,
+            'parent_id'  => $parent->id,
+            'body'       => "Initial reply #{$i}",
+            'created_at' => now()->subMinutes(20 - $i),
+        ]);
+    }
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertSee('10 則回覆');
+
+    // Add 2 more replies after the page has already loaded with children_count = 10
+    Comment::factory()->create([
+        'post_id'    => $post->id,
+        'parent_id'  => $parent->id,
+        'body'       => 'Concurrent reply #11',
+        'created_at' => now()->subMinutes(2),
+    ]);
+    Comment::factory()->create([
+        'post_id'    => $post->id,
+        'parent_id'  => $parent->id,
+        'body'       => 'Concurrent reply #12',
+        'created_at' => now()->subMinute(),
+    ]);
+
+    $page->click('10 則回覆')
+        ->assertSee('Initial reply #1')
+        ->assertSee('顯示更多回覆')
+        ->click('[data-test-id="comments.children.load-more"]')
+        ->assertSee('Concurrent reply #11')
+        ->assertSee('Concurrent reply #12')
+        ->assertMissing('[data-test-id="comments.children.load-more"]')
+        ->assertNoJavaScriptErrors();
+});
+
+test('switching reply target clears draft and creating a comment syncs the header count', function () {
+    $user = loginAsUser();
+    $post = Post::factory()->create(['user_id' => $user->id]);
+
+    $alice = User::factory()->create(['name' => 'Alice']);
+    $bob = User::factory()->create(['name' => 'Bob']);
+
+    Comment::factory()->create([
+        'post_id' => $post->id,
+        'user_id' => $alice->id,
+        'body'    => 'Comment by Alice',
+    ]);
+    Comment::factory()->create([
+        'post_id' => $post->id,
+        'user_id' => $bob->id,
+        'body'    => 'Comment by Bob',
+    ]);
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertSeeIn('[title="留言數"]', '2');
+
+    // Open reply to Alice, type a draft, then close
+    $page->click('[data-test-id="comments.card"]:has-text("Comment by Alice") [data-test-id="comments.card.reply"]')
+        ->assertSee('回覆 Alice 的留言')
+        ->fill('#create-comment-body', 'Draft meant for Alice')
+        ->click('button[aria-label="關閉"]');
+
+    // Open reply to Bob: draft should be cleared
+    $page->click('[data-test-id="comments.card"]:has-text("Comment by Bob") [data-test-id="comments.card.reply"]')
+        ->assertSee('回覆 Bob 的留言')
+        ->assertValue('#create-comment-body', '')
+        ->fill('#create-comment-body', 'Reply meant for Bob')
+        ->click('#create-comment-submit-button')
+        ->assertSee('Reply meant for Bob')
+        ->assertSeeIn('[title="留言數"]', '3')
+        ->assertNoJavaScriptErrors();
+});

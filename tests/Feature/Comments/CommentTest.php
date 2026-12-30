@@ -178,8 +178,9 @@ describe('comments show page behavior', function () {
 
         $this->assertModelMissing($authorComment);
 
-        $postAuthorComment = Comment::factory()->create();
-        loginAsUser($postAuthorComment->post->user_id);
+        $post = Post::factory()->create();
+        $postAuthorComment = Comment::factory()->create(['post_id' => $post->id]);
+        loginAsUser($post->user_id);
 
         deleteJson(route('comments.destroy', $postAuthorComment->id))
             ->assertOk()
@@ -193,7 +194,7 @@ describe('comments show page behavior', function () {
         $guestComment = Comment::factory()->create(['user_id' => null]);
 
         deleteJson(route('comments.destroy', $guestComment->id))
-            ->assertForbidden();
+            ->assertUnauthorized();
 
         $this->assertModelExists($guestComment);
 
@@ -214,5 +215,28 @@ describe('comments show page behavior', function () {
             ->assertJsonPath('toast.status', 'danger')
             ->assertJsonPath('toast.message', '該留言已被刪除！')
             ->assertJsonPath('redirect', route('root'));
+    });
+
+    test('protects comments on private posts and returns 404 when post is soft-deleted', function () {
+        $privatePost = Post::factory()->create(['is_private' => true]);
+        $privateComment = Comment::factory()->create(['post_id' => $privatePost->id]);
+
+        get(route('comments.show', $privateComment->id))
+            ->assertForbidden();
+
+        loginAsUser();
+        get(route('comments.show', $privateComment->id))
+            ->assertForbidden();
+
+        loginAsUser($privatePost->user_id);
+        get(route('comments.show', $privateComment->id))
+            ->assertOk();
+
+        $deletedPost = Post::factory()->create();
+        $orphanComment = Comment::factory()->create(['post_id' => $deletedPost->id]);
+        $deletedPost->delete();
+
+        get(route('comments.show', $orphanComment->id))
+            ->assertNotFound();
     });
 });

@@ -108,9 +108,7 @@ class PostController extends Controller
             ->withCount('comments')
             ->findOrFail($id);
 
-        if ($post->is_private) {
-            Gate::authorize('update', $post);
-        }
+        Gate::authorize('view', $post);
 
         if ($post->slug && $post->slug !== $slug) {
             return redirect()->to($post->link_with_slug);

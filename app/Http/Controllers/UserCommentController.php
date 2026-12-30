@@ -25,7 +25,7 @@ class UserCommentController extends Controller
 
         $paginator = Comment::query()
             ->where('user_id', $user->id)
-            ->select(['id', 'created_at', 'post_id', 'body'])
+            ->select(['id', 'created_at', 'post_id', 'body', 'rendered_body'])
             ->whereHas('post', function (Builder $query) use ($viewerId): void {
                 $query->whereNull('deleted_at')
                     ->where(function (Builder $subQuery) use ($viewerId): void {

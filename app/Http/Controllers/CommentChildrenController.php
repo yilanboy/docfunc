@@ -4,29 +4,26 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Comment;
 use App\Services\CommentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CommentChildrenController extends Controller
 {
-    public function index(Request $request, CommentService $commentService, int $comment): JsonResponse
+    public function __invoke(Request $request, CommentService $commentService, int $comment): JsonResponse
     {
-        $raw = $request->input('exclude', []);
+        $parent = Comment::query()->with('post:id,user_id,is_private')->findOrFail($comment, ['id', 'post_id']);
 
-        if (is_string($raw)) {
-            $raw = $raw === '' ? [] : explode(',', $raw);
+        if ($parent->post === null) {
+            abort(404);
         }
 
-        $excludeIds = is_array($raw)
-            ? array_values(array_filter(
-                array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $raw),
-                fn (int $id): bool => $id > 0,
-            ))
-            : [];
+        Gate::authorize('view', $parent->post);
 
         $cursor = $request->string('cursor')->value() ?: null;
 
-        return response()->json($commentService->getChildrenPage($comment, $excludeIds, $cursor));
+        return response()->json($commentService->getChildrenPage($parent->id, $cursor));
     }
 }

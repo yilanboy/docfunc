@@ -8,6 +8,7 @@ use App\Enums\CommentOrderOptions;
 use App\Models\Comment;
 use App\Traits\MarkdownConverter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class CommentService
 {
@@ -46,7 +47,7 @@ class CommentService
             'user_id'            => $comment->user_id,
             'parent_id'          => $comment->parent_id,
             'body'               => $comment->body,
-            'rendered_body'      => $this->convertToHtml($comment->body),
+            'rendered_body'      => $comment->rendered_body ?? $this->convertToHtml($comment->body),
             'created_at'         => $createdAt->toISOString(),
             'updated_at'         => $updatedAt->toISOString(),
             'created_at_date'    => $createdAt->format('Y-m-d'),
@@ -59,58 +60,20 @@ class CommentService
     }
 
     /**
-     * @param  list<int>  $excludeIds
      * @return array{comments: list<array<string, mixed>>, hasMore: bool, nextCursor: ?string}
      */
     public function getRootCommentsPage(
         int $postId,
         CommentOrderOptions $order = CommentOrderOptions::POPULAR,
-        array $excludeIds = [],
         ?string $cursor = null,
     ): array {
-        $query = Comment::query()
-            ->select([
-                'comments.id',
-                'comments.user_id',
-                'comments.parent_id',
-                'comments.body',
-                'comments.created_at',
-                'comments.updated_at',
-                'users.name as user_name',
-                'users.email as user_email',
-            ])
+        $query = $this->baseCommentQuery()
             ->withCount('children')
-            ->leftJoin('users', 'comments.user_id', '=', 'users.id')
-            ->when($excludeIds !== [], fn (Builder $q): Builder => $q->whereNotIn('comments.id', $excludeIds))
             ->where('comments.post_id', $postId)
             ->whereNull('comments.parent_id')
             ->limit(self::PER_PAGE + 1);
 
-        $decoded = $this->decodeCursor($cursor);
-
-        if ($decoded !== null) {
-            $cursorId = $decoded['id'] ?? null;
-
-            if ($order === CommentOrderOptions::LATEST && is_int($cursorId) && $cursorId > 0) {
-                $query->where('comments.id', '<', $cursorId);
-            } elseif ($order === CommentOrderOptions::OLDEST && is_int($cursorId) && $cursorId > 0) {
-                $query->where('comments.id', '>', $cursorId);
-            } elseif ($order === CommentOrderOptions::POPULAR) {
-                $cursorCount = $decoded['c'] ?? null;
-
-                if (is_int($cursorCount) && $cursorCount >= 0 && is_int($cursorId) && $cursorId > 0) {
-                    $childrenCountSql = '(select count(*) from comments as children where children.parent_id = comments.id)';
-
-                    $query->where(function (Builder $q) use ($childrenCountSql, $cursorCount, $cursorId): void {
-                        $q->whereRaw("{$childrenCountSql} < ?", [$cursorCount])
-                            ->orWhere(function (Builder $tie) use ($childrenCountSql, $cursorCount, $cursorId): void {
-                                $tie->whereRaw("{$childrenCountSql} = ?", [$cursorCount])
-                                    ->where('comments.id', '<', $cursorId);
-                            });
-                    });
-                }
-            }
-        }
+        $this->applyRootCursor($query, $order, $this->decodeCursor($cursor));
 
         match ($order) {
             CommentOrderOptions::LATEST  => $query->latest('comments.id'),
@@ -137,47 +100,19 @@ class CommentService
                 : $this->encodeCursor(['id' => $last->id]);
         }
 
-        $comments = array_values($pageRows
-            ->map(function (Comment $comment): array {
-                $name = $comment->getAttribute('user_name');
-                $email = $comment->getAttribute('user_email');
-                $childrenCount = $comment->getAttribute('children_count');
-
-                return $this->formatComment(
-                    $comment,
-                    userName: is_string($name) ? $name : null,
-                    userEmail: is_string($email) ? $email : null,
-                    childrenCount: is_numeric($childrenCount) ? (int) $childrenCount : 0,
-                );
-            })
-            ->all());
-
         return [
-            'comments'   => $comments,
+            'comments'   => $this->formatPageRows($pageRows, includeChildrenCount: true),
             'hasMore'    => $hasMore,
             'nextCursor' => $nextCursor,
         ];
     }
 
     /**
-     * @param  list<int>  $excludeIds
      * @return array{comments: list<array<string, mixed>>, hasMore: bool, nextCursor: ?string}
      */
-    public function getChildrenPage(int $parentId, array $excludeIds = [], ?string $cursor = null): array
+    public function getChildrenPage(int $parentId, ?string $cursor = null): array
     {
-        $query = Comment::query()
-            ->select([
-                'comments.id',
-                'comments.user_id',
-                'comments.parent_id',
-                'comments.body',
-                'comments.created_at',
-                'comments.updated_at',
-                'users.name as user_name',
-                'users.email as user_email',
-            ])
-            ->leftJoin('users', 'comments.user_id', '=', 'users.id')
-            ->when($excludeIds !== [], fn (Builder $q): Builder => $q->whereNotIn('comments.id', $excludeIds))
+        $query = $this->baseCommentQuery()
             ->where('comments.parent_id', $parentId)
             ->limit(self::PER_PAGE + 1);
 
@@ -221,22 +156,8 @@ class CommentService
             }
         }
 
-        $comments = array_values($pageRows
-            ->map(function (Comment $comment): array {
-                $name = $comment->getAttribute('user_name');
-                $email = $comment->getAttribute('user_email');
-
-                return $this->formatComment(
-                    $comment,
-                    userName: is_string($name) ? $name : null,
-                    userEmail: is_string($email) ? $email : null,
-                    childrenCount: 0,
-                );
-            })
-            ->all());
-
         return [
-            'comments'   => $comments,
+            'comments'   => $this->formatPageRows($pageRows, includeChildrenCount: false),
             'hasMore'    => $hasMore,
             'nextCursor' => $nextCursor,
         ];
@@ -245,6 +166,93 @@ class CommentService
     public function renderMarkdown(string $body): string
     {
         return $this->convertToHtml($body);
+    }
+
+    /**
+     * @return Builder<Comment>
+     */
+    private function baseCommentQuery(): Builder
+    {
+        return Comment::query()
+            ->select([
+                'comments.id',
+                'comments.user_id',
+                'comments.parent_id',
+                'comments.body',
+                'comments.rendered_body',
+                'comments.created_at',
+                'comments.updated_at',
+                'users.name as user_name',
+                'users.email as user_email',
+            ])
+            ->leftJoin('users', 'comments.user_id', '=', 'users.id');
+    }
+
+    /**
+     * @param  Builder<Comment>  $query
+     * @param  array<string, mixed>|null  $decoded
+     */
+    private function applyRootCursor(Builder $query, CommentOrderOptions $order, ?array $decoded): void
+    {
+        if ($decoded === null) {
+            return;
+        }
+
+        $cursorId = $decoded['id'] ?? null;
+
+        if (! is_int($cursorId) || $cursorId <= 0) {
+            return;
+        }
+
+        if ($order === CommentOrderOptions::LATEST) {
+            $query->where('comments.id', '<', $cursorId);
+
+            return;
+        }
+
+        if ($order === CommentOrderOptions::OLDEST) {
+            $query->where('comments.id', '>', $cursorId);
+
+            return;
+        }
+
+        $cursorCount = $decoded['c'] ?? null;
+
+        if (! is_int($cursorCount) || $cursorCount < 0) {
+            return;
+        }
+
+        $childrenCountSql = '(select count(*) from comments as children where children.parent_id = comments.id)';
+
+        $query->where(function (Builder $q) use ($childrenCountSql, $cursorCount, $cursorId): void {
+            $q->whereRaw("{$childrenCountSql} < ?", [$cursorCount])
+                ->orWhere(function (Builder $tie) use ($childrenCountSql, $cursorCount, $cursorId): void {
+                    $tie->whereRaw("{$childrenCountSql} = ?", [$cursorCount])
+                        ->where('comments.id', '<', $cursorId);
+                });
+        });
+    }
+
+    /**
+     * @param  Collection<int, Comment>  $pageRows
+     * @return list<array<string, mixed>>
+     */
+    private function formatPageRows(Collection $pageRows, bool $includeChildrenCount): array
+    {
+        return array_values($pageRows
+            ->map(function (Comment $comment) use ($includeChildrenCount): array {
+                $name = $comment->getAttribute('user_name');
+                $email = $comment->getAttribute('user_email');
+                $childrenCount = $includeChildrenCount ? $comment->getAttribute('children_count') : 0;
+
+                return $this->formatComment(
+                    $comment,
+                    userName: is_string($name) ? $name : null,
+                    userEmail: is_string($email) ? $email : null,
+                    childrenCount: is_numeric($childrenCount) ? (int) $childrenCount : 0,
+                );
+            })
+            ->all());
     }
 
     /**

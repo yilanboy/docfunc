@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Comment;
+use App\Models\Post;
 
 use function Pest\Laravel\deleteJson;
 
@@ -18,9 +19,10 @@ test('the author can delete their comment', function () {
 });
 
 test('post author can delete other users comment', function () {
-    $comment = Comment::factory()->create();
+    $post = Post::factory()->create();
+    $comment = Comment::factory()->create(['post_id' => $post->id]);
 
-    loginAsUser($comment->post->user_id);
+    loginAsUser($post->user_id);
 
     deleteJson(route('comments.destroy', $comment->id))
         ->assertOk()
@@ -33,6 +35,7 @@ test('post author can delete other users comment', function () {
 it('will show alert when user want to delete the deleted comment', function () {
     $comment = Comment::factory()->create();
     $commentId = $comment->id;
+    loginAsUser($comment->user_id);
     $comment->delete();
 
     deleteJson(route('comments.destroy', $commentId))
@@ -56,9 +59,39 @@ test('guest cannot delete an existing comment', function () {
     $comment = Comment::factory()->create(['user_id' => null]);
 
     deleteJson(route('comments.destroy', $comment->id))
-        ->assertForbidden();
+        ->assertUnauthorized();
 
     $this->assertModelExists($comment);
+});
+
+test('guest receives 401 for both existing and non-existent comments', function () {
+    $comment = Comment::factory()->create();
+
+    deleteJson(route('comments.destroy', $comment->id))
+        ->assertUnauthorized();
+
+    deleteJson(route('comments.destroy', 999999))
+        ->assertUnauthorized();
+
+    $this->assertModelExists($comment);
+});
+
+test('deleting a comment belonging to a soft-deleted post does not crash', function () {
+    $post = Post::factory()->create();
+    $comment = Comment::factory()->create(['post_id' => $post->id]);
+    $post->delete();
+
+    loginAsUser();
+    deleteJson(route('comments.destroy', $comment->id))
+        ->assertForbidden();
+    $this->assertModelExists($comment);
+
+    loginAsUser($comment->user_id);
+    deleteJson(route('comments.destroy', $comment->id))
+        ->assertOk()
+        ->assertJsonPath('toast.status', 'success')
+        ->assertJsonPath('toast.message', '成功刪除留言！');
+    $this->assertModelMissing($comment);
 });
 
 test('reply author can delete their reply', function () {
@@ -76,10 +109,11 @@ test('reply author can delete their reply', function () {
 });
 
 test('post author can delete another users reply', function () {
-    $parent = Comment::factory()->create();
-    $reply = Comment::factory()->create(['post_id' => $parent->post_id, 'parent_id' => $parent->id]);
+    $post = Post::factory()->create();
+    $parent = Comment::factory()->create(['post_id' => $post->id]);
+    $reply = Comment::factory()->create(['post_id' => $post->id, 'parent_id' => $parent->id]);
 
-    loginAsUser($parent->post->user_id);
+    loginAsUser($post->user_id);
 
     deleteJson(route('comments.destroy', $reply->id))
         ->assertOk()

@@ -3,6 +3,7 @@
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 
@@ -316,4 +317,65 @@ test('rate limits guest comments by IP to 5 per minute', function () {
         ->assertJsonValidationErrors('body');
 
     $this->assertDatabaseCount('comments', 5);
+});
+
+test('private post rejects comments from guests and non-authors without calling captcha', function () {
+    $privatePost = Post::factory()->create(['is_private' => true]);
+
+    postJson(route('posts.comments.store', $privatePost->id), [
+        'body'         => 'Guest comment on private post',
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertForbidden();
+
+    loginAsUser();
+    postJson(route('posts.comments.store', $privatePost->id), [
+        'body'         => 'Other user comment on private post',
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertForbidden();
+
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('comments', 0);
+
+    loginAsUser($privatePost->user_id);
+    postJson(route('posts.comments.store', $privatePost->id), [
+        'body'         => 'Author comment on private post',
+        'captchaToken' => 'fake-captcha-response',
+    ])->assertCreated();
+
+    $this->assertDatabaseCount('comments', 1);
+});
+
+test('captcha connection timeout fails validation instead of crashing', function () {
+    Http::swap(new Factory);
+    Http::preventStrayRequests();
+    Http::fake(['https://challenges.cloudflare.com/*' => fn () => throw new ConnectionException('timeout')]);
+
+    $post = Post::factory()->create();
+
+    postJson(route('posts.comments.store', $post->id), [
+        'body'         => 'Valid comment body',
+        'captchaToken' => 'fake-captcha-response',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.captchaToken.0', '驗證服務暫時無法使用，請稍後再試');
+
+    $this->assertDatabaseCount('comments', 0);
+});
+
+test('comment preview allows empty body, rejects oversized body, and rate limits requests', function () {
+    postJson(route('comments.preview'), ['body' => ''])
+        ->assertOk()
+        ->assertJsonPath('html', '');
+
+    postJson(route('comments.preview'), ['body' => str_repeat('a', 2001)])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('body');
+
+    foreach (range(1, 28) as $attempt) {
+        postJson(route('comments.preview'), ['body' => "Preview #{$attempt}"])
+            ->assertOk();
+    }
+
+    postJson(route('comments.preview'), ['body' => 'Preview #31'])
+        ->assertTooManyRequests();
 });

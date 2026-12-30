@@ -16,6 +16,8 @@ class CommentPolicy
 
     public function destroy(User $user, Comment $comment): bool
     {
-        return $user->isAuthorOf($comment) || $user->isAuthorOf($comment->post);
+        $post = $comment->post;
+
+        return $user->isAuthorOf($comment) || ($post !== null && $user->isAuthorOf($post));
     }
 }

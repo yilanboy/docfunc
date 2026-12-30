@@ -3,6 +3,7 @@
 use App\Enums\CommentOrderOptions;
 use App\Models\Comment;
 use App\Models\Post;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
@@ -84,7 +85,7 @@ describe('post comments list endpoint', function () {
             ))->toBe($comments->pluck('id')->all());
     });
 
-    test('paginates popular root comments with composite cursor including ties and excludes newly created ids', function () {
+    test('paginates popular root comments with composite cursor including ties', function () {
         $post = Post::factory()->create();
         $comments = Comment::factory()->count(13)->create(['post_id' => $post->id]);
 
@@ -101,14 +102,10 @@ describe('post comments list endpoint', function () {
             ->and($firstPage->json('nextCursor'))->toBeString()
             ->and($firstPage->json('comments'))->toHaveCount(10);
 
-        // Simulate a newly-created root comment prepended on the client
-        $newComment = Comment::factory()->create(['post_id' => $post->id]);
-
         $secondPage = getJson(route('posts.comments.index', [
-            'post'    => $post->id,
-            'order'   => CommentOrderOptions::POPULAR->value,
-            'cursor'  => $firstPage->json('nextCursor'),
-            'exclude' => (string) $newComment->id,
+            'post'   => $post->id,
+            'order'  => CommentOrderOptions::POPULAR->value,
+            'cursor' => $firstPage->json('nextCursor'),
         ]))->assertOk();
 
         $allIds = array_merge(
@@ -119,7 +116,27 @@ describe('post comments list endpoint', function () {
         expect($secondPage->json('hasMore'))->toBeFalse()
             ->and($secondPage->json('nextCursor'))->toBeNull()
             ->and($allIds)->toHaveCount(13)
-            ->and($allIds)->not->toContain($newComment->id);
+            ->and(array_unique($allIds))->toHaveCount(13);
+    });
+
+    test('persists rendered_body on create and update and falls back when legacy row is null', function () {
+        $post = Post::factory()->create();
+        $comment = Comment::factory()->create([
+            'post_id' => $post->id,
+            'body'    => 'Hello **Markdown**',
+        ]);
+
+        expect($comment->fresh()->rendered_body)->toContain('<strong>Markdown</strong>');
+
+        $comment->update(['body' => 'Updated _emphasis_']);
+
+        expect($comment->fresh()->rendered_body)->toContain('<em>emphasis</em>');
+
+        DB::table('comments')->where('id', $comment->id)->update(['rendered_body' => null]);
+
+        getJson(route('posts.comments.index', $post->id))
+            ->assertOk()
+            ->assertJsonPath('comments.0.rendered_body', "<p>Updated <em>emphasis</em></p>\n");
     });
 
     test('never exposes user_email and formats gravatar for users vs null for guests', function () {
@@ -140,6 +157,30 @@ describe('post comments list endpoint', function () {
             ->and($byId[$guestComment->id])
             ->not->toHaveKey('user_email')
             ->and($byId[$guestComment->id]['user_gravatar_url'])->toBeNull();
+    });
+
+    test('protects root comments on private posts and returns 404 for soft-deleted posts', function () {
+        $privatePost = Post::factory()->create(['is_private' => true]);
+        Comment::factory()->create(['post_id' => $privatePost->id]);
+
+        getJson(route('posts.comments.index', $privatePost->id))
+            ->assertForbidden();
+
+        loginAsUser();
+        getJson(route('posts.comments.index', $privatePost->id))
+            ->assertForbidden();
+
+        loginAsUser($privatePost->user_id);
+        getJson(route('posts.comments.index', $privatePost->id))
+            ->assertOk()
+            ->assertJsonCount(1, 'comments');
+
+        $deletedPost = Post::factory()->create();
+        $deletedPostId = $deletedPost->id;
+        $deletedPost->delete();
+
+        getJson(route('posts.comments.index', $deletedPostId))
+            ->assertNotFound();
     });
 });
 
@@ -174,5 +215,30 @@ describe('comment children endpoint', function () {
                 array_column($firstPage->json('comments'), 'id'),
                 array_column($secondPage->json('comments'), 'id'),
             ))->toBe($replies->pluck('id')->all());
+    });
+
+    test('protects child comments on private posts and returns 404 for soft-deleted posts', function () {
+        $privatePost = Post::factory()->create(['is_private' => true]);
+        $privateParent = Comment::factory()->create(['post_id' => $privatePost->id]);
+        Comment::factory()->create(['post_id' => $privatePost->id, 'parent_id' => $privateParent->id]);
+
+        getJson(route('comments.children.index', $privateParent->id))
+            ->assertForbidden();
+
+        loginAsUser();
+        getJson(route('comments.children.index', $privateParent->id))
+            ->assertForbidden();
+
+        loginAsUser($privatePost->user_id);
+        getJson(route('comments.children.index', $privateParent->id))
+            ->assertOk()
+            ->assertJsonCount(1, 'comments');
+
+        $deletedPost = Post::factory()->create();
+        $orphanParent = Comment::factory()->create(['post_id' => $deletedPost->id]);
+        $deletedPost->delete();
+
+        getJson(route('comments.children.index', $orphanParent->id))
+            ->assertNotFound();
     });
 });

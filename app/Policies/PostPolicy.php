@@ -9,6 +9,11 @@ use App\Models\User;
 
 class PostPolicy
 {
+    public function view(?User $user, Post $post): bool
+    {
+        return ! $post->is_private || ($user !== null && $user->isAuthorOf($post));
+    }
+
     public function update(User $user, Post $post): bool
     {
         return $user->isAuthorOf($post);

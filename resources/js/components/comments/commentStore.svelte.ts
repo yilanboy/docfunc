@@ -11,6 +11,11 @@ import type {
     ToastPayload,
 } from '@/types';
 
+export type ComposerMode =
+    | { kind: 'create'; replyTo: CommentItem | null }
+    | { kind: 'edit'; comment: CommentItem }
+    | null;
+
 interface CommentsControllerOptions {
     postId: number;
     postUserId: number;
@@ -35,20 +40,6 @@ function getCsrfToken(): string {
         document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
             ?.content ?? ''
     );
-}
-
-function parseToast(raw: unknown): ToastPayload | undefined {
-    if (
-        typeof raw === 'object' &&
-        raw !== null &&
-        'toast' in raw &&
-        typeof (raw as { toast?: unknown }).toast === 'object' &&
-        (raw as { toast?: unknown }).toast !== null
-    ) {
-        return (raw as { toast: ToastPayload }).toast;
-    }
-
-    return undefined;
 }
 
 async function requestJson<T>(
@@ -78,11 +69,7 @@ async function requestJson<T>(
         data = null;
     }
 
-    return {
-        ok: response.ok,
-        status: response.status,
-        data,
-    };
+    return { ok: response.ok, status: response.status, data };
 }
 
 function sortById(items: CommentItem[]): CommentItem[] {
@@ -101,14 +88,16 @@ export class CommentThread {
     loadingReplies = $state(false);
     nextCursor: string | null = null;
 
-    private readonly createdReplyIds = new Set<number>();
-
     readonly isRoot = $derived(this.comment.parent_id === null);
     readonly remainingCount = $derived(
         Math.max(0, this.comment.children_count - this.replies.length),
     );
     readonly hasMore = $derived(
-        this.isRoot && !this.exhausted && this.remainingCount > 0,
+        this.isRoot &&
+            !this.exhausted &&
+            (this.hasLoaded
+                ? this.nextCursor !== null
+                : this.remainingCount > 0),
     );
     readonly loadMoreLabel = $derived(
         this.hasLoaded
@@ -122,16 +111,11 @@ export class CommentThread {
         this.comment = comment;
     }
 
-    createdExcludeIds(): string {
-        return [...this.createdReplyIds].join(',');
-    }
-
     addReply(reply: CommentItem): void {
         if (this.replies.some((item) => item.id === reply.id)) {
             return;
         }
 
-        this.createdReplyIds.add(reply.id);
         this.replies = sortById([...this.replies, reply]);
         this.comment = {
             ...this.comment,
@@ -148,6 +132,13 @@ export class CommentThread {
         const nextItems = loaded.filter((item) => !existingIds.has(item.id));
 
         this.replies = sortById([...this.replies, ...nextItems]);
+        if (this.replies.length > this.comment.children_count) {
+            this.comment = {
+                ...this.comment,
+                children_count: this.replies.length,
+            };
+        }
+
         this.hasLoaded = true;
         this.nextCursor = nextCursor;
         this.exhausted = !serverHasMore || nextCursor === null;
@@ -171,7 +162,6 @@ export class CommentThread {
             return false;
         }
 
-        this.createdReplyIds.delete(replyId);
         this.replies = next;
         this.comment = {
             ...this.comment,
@@ -192,15 +182,15 @@ export class CommentsController {
     loadingOrder = $state(false);
     loadingMore = $state(false);
 
-    createModalOpen = $state(false);
-    replyTarget = $state<CommentItem | null>(null);
-    editingComment = $state<CommentItem | null>(null);
+    composer = $state<ComposerMode>(null);
+    composerBody = $state('');
 
     readonly deletingIds = new SvelteSet<number>();
 
     private readonly onRootDeleted?: (redirect?: string) => void;
     private nextCursor: string | null = null;
-    private readonly createdRootIds = new Set<number>();
+    private createDraft = '';
+    private lastCreateTargetId: number | null | undefined = undefined;
     private orderAbort: AbortController | null = null;
     private moreAbort: AbortController | null = null;
     private readonly replyAborts = new Map<number, AbortController>();
@@ -215,14 +205,6 @@ export class CommentsController {
         this.hasMore = options.initialComments.hasMore;
         this.nextCursor = options.initialComments.nextCursor;
         this.onRootDeleted = options.onRootDeleted;
-    }
-
-    get replyParentId(): number | null {
-        return this.replyTarget?.id ?? null;
-    }
-
-    get replyToName(): string {
-        return this.replyTarget ? (this.replyTarget.user_name ?? '訪客') : '';
     }
 
     syncSingle(postId: number, postUserId: number, comment: CommentItem): void {
@@ -241,13 +223,11 @@ export class CommentsController {
         this.threads = [new CommentThread(comment)];
         this.hasMore = false;
         this.nextCursor = null;
-        this.createdRootIds.clear();
         this.order = 'popular';
         this.loadingOrder = false;
         this.loadingMore = false;
-        this.createModalOpen = false;
-        this.replyTarget = null;
-        this.editingComment = null;
+        this.composer = null;
+        this.clearCreateDraft();
         this.deletingIds.clear();
     }
 
@@ -256,20 +236,37 @@ export class CommentsController {
     }
 
     openCreate(replyTo: CommentItem | null = null): void {
-        this.replyTarget = replyTo;
-        this.createModalOpen = true;
-    }
+        const targetId = replyTo?.id ?? null;
+        if (this.lastCreateTargetId !== targetId) {
+            this.createDraft = '';
+            this.lastCreateTargetId = targetId;
+        }
 
-    closeCreate(): void {
-        this.createModalOpen = false;
+        this.composerBody = this.createDraft;
+        this.composer = { kind: 'create', replyTo };
     }
 
     openEdit(comment: CommentItem): void {
-        this.editingComment = comment;
+        if (this.composer?.kind === 'create') {
+            this.createDraft = this.composerBody;
+        }
+
+        this.composerBody = comment.body;
+        this.composer = { kind: 'edit', comment };
     }
 
-    closeEdit(): void {
-        this.editingComment = null;
+    closeComposer(): void {
+        if (this.composer?.kind === 'create') {
+            this.createDraft = this.composerBody;
+        }
+
+        this.composer = null;
+    }
+
+    clearCreateDraft(): void {
+        this.createDraft = '';
+        this.composerBody = '';
+        this.lastCreateTargetId = undefined;
     }
 
     async changeOrder(nextOrder: CommentOrder): Promise<void> {
@@ -298,7 +295,6 @@ export class CommentsController {
                 return;
             }
 
-            this.createdRootIds.clear();
             this.threads = result.data.comments.map(
                 (comment) => new CommentThread(comment),
             );
@@ -326,13 +322,8 @@ export class CommentsController {
         this.moreAbort = controller;
         this.loadingMore = true;
 
-        const exclude = [...this.createdRootIds].join(',');
         const url = PostCommentController.index.url(this.postId, {
-            query: {
-                order: this.order,
-                cursor: this.nextCursor,
-                ...(exclude ? { exclude } : {}),
-            },
+            query: { order: this.order, cursor: this.nextCursor },
         });
 
         try {
@@ -393,12 +384,8 @@ export class CommentsController {
         this.replyAborts.set(parentId, controller);
         thread.loadingReplies = true;
 
-        const exclude = thread.createdExcludeIds();
-        const url = CommentChildrenController.index.url(parentId, {
-            query: {
-                ...(thread.nextCursor ? { cursor: thread.nextCursor } : {}),
-                ...(exclude ? { exclude } : {}),
-            },
+        const url = CommentChildrenController.url(parentId, {
+            query: thread.nextCursor ? { cursor: thread.nextCursor } : {},
         });
 
         try {
@@ -433,24 +420,33 @@ export class CommentsController {
 
         if (created.parent_id === null) {
             if (!this.threads.some((t) => t.comment.id === created.id)) {
-                this.createdRootIds.add(created.id);
                 this.threads = [new CommentThread(created), ...this.threads];
             }
             return;
         }
 
-        const parent = this.threads.find(
-            (thread) => thread.comment.id === created.parent_id,
-        );
-        parent?.addReply(created);
+        this.threads
+            .find((thread) => thread.comment.id === created.parent_id)
+            ?.addReply(created);
     }
 
     handleUpdated(updated: CommentItem): void {
-        const targetThreadId = updated.parent_id ?? updated.id;
         const thread = this.threads.find(
-            (item) => item.comment.id === targetThreadId,
+            (item) => item.comment.id === (updated.parent_id ?? updated.id),
         );
-        thread?.update(updated);
+        if (!thread) {
+            return;
+        }
+
+        if (updated.parent_id === null) {
+            const delta =
+                updated.children_count - thread.comment.children_count;
+            if (delta !== 0) {
+                this.totalCount = Math.max(0, this.totalCount + delta);
+            }
+        }
+
+        thread.update(updated);
     }
 
     async deleteComment(target: CommentItem): Promise<void> {
@@ -475,9 +471,8 @@ export class CommentsController {
                 return;
             }
 
-            const toast = parseToast(result.data);
-            if (toast) {
-                showToast(toast.status, toast.message);
+            if (result.data?.toast) {
+                showToast(result.data.toast.status, result.data.toast.message);
             }
 
             if (target.parent_id === null) {
@@ -490,7 +485,6 @@ export class CommentsController {
                     (thread) => thread.comment.id === target.id,
                 );
                 if (existing) {
-                    this.createdRootIds.delete(target.id);
                     this.threads = this.threads.filter(
                         (thread) => thread.comment.id !== target.id,
                     );

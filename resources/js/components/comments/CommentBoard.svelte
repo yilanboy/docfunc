@@ -11,9 +11,8 @@
     import { cubicIn, cubicOut } from 'svelte/easing';
     import { prefersReducedMotion } from 'svelte/motion';
     import { scale } from 'svelte/transition';
+    import CommentComposerModal from '@/components/comments/CommentComposerModal.svelte';
     import CommentThread from '@/components/comments/CommentThread.svelte';
-    import CreateCommentModal from '@/components/comments/CreateCommentModal.svelte';
-    import EditCommentModal from '@/components/comments/EditCommentModal.svelte';
     import {
         CommentsController,
         setCommentsContext,
@@ -26,6 +25,7 @@
         postUserId: number;
         initialCount: number;
         initialComments: CommentPageData;
+        onCountChange?: (count: number) => void;
     }
 
     const orderOptions: Array<{ value: CommentOrder; label: string }> = [
@@ -34,7 +34,13 @@
         { value: 'oldest', label: '由舊到新' },
     ];
 
-    let { postId, postUserId, initialCount, initialComments }: Props = $props();
+    let {
+        postId,
+        postUserId,
+        initialCount,
+        initialComments,
+        onCountChange,
+    }: Props = $props();
 
     // eslint-disable-next-line svelte/no-unused-svelte-ignore
     // svelte-ignore state_referenced_locally
@@ -46,6 +52,10 @@
     });
 
     setCommentsContext(comments);
+
+    $effect(() => {
+        onCountChange?.(comments.totalCount);
+    });
 
     onDestroy(() => {
         comments.destroy();
@@ -243,9 +253,5 @@
         {/if}
     </div>
 
-    <CreateCommentModal />
-
-    {#if currentUser !== null}
-        <EditCommentModal />
-    {/if}
+    <CommentComposerModal />
 </div>

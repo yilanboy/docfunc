@@ -2,9 +2,8 @@
     import { Link, router, usePage } from '@inertiajs/svelte';
     import { FileText } from '@lucide/svelte';
     import { onDestroy } from 'svelte';
+    import CommentComposerModal from '@/components/comments/CommentComposerModal.svelte';
     import CommentThread from '@/components/comments/CommentThread.svelte';
-    import CreateCommentModal from '@/components/comments/CreateCommentModal.svelte';
-    import EditCommentModal from '@/components/comments/EditCommentModal.svelte';
     import {
         CommentsController,
         setCommentsContext,
@@ -80,12 +79,8 @@
             {/if}
         </div>
 
-        {#if activeThread?.isRoot}
-            <CreateCommentModal />
-        {/if}
-
-        {#if currentUser !== null}
-            <EditCommentModal />
+        {#if activeThread?.isRoot || currentUser !== null}
+            <CommentComposerModal canCreate={activeThread?.isRoot ?? false} />
         {/if}
     </div>
 </div>

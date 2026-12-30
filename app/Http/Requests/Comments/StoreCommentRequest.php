@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Comments;
 
+use App\Models\Post;
 use App\Rules\Captcha;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator;
@@ -16,9 +18,33 @@ class StoreCommentRequest extends FormRequest
 
     public const int RATE_LIMIT_DECAY_SECONDS = 60;
 
+    private ?Post $resolvedPost = null;
+
+    private bool $postResolved = false;
+
+    public function resolvedPost(): ?Post
+    {
+        if (! $this->postResolved) {
+            $this->postResolved = true;
+            $postId = $this->route('post');
+
+            if (is_numeric($postId)) {
+                $this->resolvedPost = Post::query()->find((int) $postId, ['id', 'user_id', 'is_private']);
+            }
+        }
+
+        return $this->resolvedPost;
+    }
+
     public function authorize(): bool
     {
-        return true;
+        $post = $this->resolvedPost();
+
+        if ($post === null) {
+            return true;
+        }
+
+        return Gate::allows('view', $post);
     }
 
     /**
@@ -51,6 +77,10 @@ class StoreCommentRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($this->resolvedPost() === null) {
+                    return;
+                }
+
                 $key = $this->throttleKey();
 
                 if (RateLimiter::tooManyAttempts($key, self::RATE_LIMIT_MAX_ATTEMPTS)) {

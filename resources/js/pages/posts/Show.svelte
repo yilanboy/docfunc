@@ -36,6 +36,7 @@
 
     let { post, canManage, initialComments }: Props = $props();
 
+    let commentsCount = $derived(post.comments_count);
     let postBodyRef: HTMLDivElement | undefined = $state();
     let postCardRef: HTMLDivElement | undefined = $state();
     let lightbox = $state<LightboxState>(null);
@@ -229,7 +230,7 @@
                                                 <span
                                                     class="font-jetbrains-mono tabular-nums"
                                                 >
-                                                    {post.comments_count}
+                                                    {commentsCount}
                                                 </span>
                                             </div>
                                         </div>
@@ -321,6 +322,7 @@
                         postUserId={post.user.id}
                         initialCount={post.comments_count}
                         {initialComments}
+                        onCountChange={(count) => (commentsCount = count)}
                     />
                 </div>
 

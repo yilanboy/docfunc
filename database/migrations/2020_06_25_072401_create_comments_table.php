@@ -11,10 +11,14 @@ return new class extends Migration
         Schema::create('comments', function (Blueprint $table) {
             $table->id();
             $table->text('body');
+            $table->text('rendered_body')->nullable();
             $table->timestamps();
             $table->foreignId('user_id')->index()->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('post_id')->index()->constrained()->onDelete('cascade');
-            $table->foreignId('parent_id')->index()->nullable()->constrained('comments')->onDelete('cascade');
+            $table->foreignId('post_id')->constrained()->onDelete('cascade');
+            $table->foreignId('parent_id')->nullable()->constrained('comments')->onDelete('cascade');
+
+            $table->index(['post_id', 'parent_id', 'id']);
+            $table->index(['parent_id', 'created_at', 'id']);
         });
     }
 };

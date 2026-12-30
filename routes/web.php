@@ -156,9 +156,10 @@ Route::get('/tags/{id}', [TagController::class, 'show'])
     ->name('tags.show');
 
 Route::post('/comments/preview', PreviewCommentController::class)
+    ->middleware('throttle:30,1')
     ->name('comments.preview');
 
-Route::get('/comments/{comment}/children', [CommentChildrenController::class, 'index'])
+Route::get('/comments/{comment}/children', CommentChildrenController::class)
     ->name('comments.children.index');
 
 Route::patch('/comments/{comment}', [CommentController::class, 'update'])
@@ -166,6 +167,7 @@ Route::patch('/comments/{comment}', [CommentController::class, 'update'])
     ->name('comments.update');
 
 Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
+    ->middleware('auth')
     ->name('comments.destroy');
 
 Route::get('/comments/{id}', [CommentController::class, 'show'])

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Comment;
+use App\Models\Post;
 
 use function Pest\Laravel\patchJson;
 
@@ -96,9 +97,10 @@ test('the updated message cannot be empty', function () {
 });
 
 test('post author cannot update another users comment', function () {
-    $comment = Comment::factory()->create(['body' => 'original comment']);
+    $post = Post::factory()->create();
+    $comment = Comment::factory()->create(['post_id' => $post->id, 'body' => 'original comment']);
 
-    loginAsUser($comment->post->user_id);
+    loginAsUser($post->user_id);
 
     patchJson(route('comments.update', $comment->id), [
         'body' => 'tampered comment',
@@ -150,4 +152,33 @@ test('updating a root comment preserves its children_count', function () {
     ])
         ->assertOk()
         ->assertJsonPath('comment.children_count', 2);
+});
+
+test('is_edited stays false before editing and turns true after editing', function () {
+    $this->freezeTime();
+
+    $post = Post::factory()->create();
+    $user = loginAsUser();
+
+    $created = Comment::factory()->create([
+        'post_id'    => $post->id,
+        'user_id'    => $user->id,
+        'body'       => 'initial body',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->getJson(route('posts.comments.index', $post->id))
+        ->assertOk()
+        ->assertJsonPath('comments.0.is_edited', false);
+
+    $this->travel(1)->second();
+
+    patchJson(route('comments.update', $created->id), [
+        'body' => 'edited body',
+    ])
+        ->assertOk()
+        ->assertJsonPath('comment.is_edited', true);
+
+    expect($created->fresh()->updated_at->gt($created->created_at))->toBeTrue();
 });

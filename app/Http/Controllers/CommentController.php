@@ -8,8 +8,6 @@ use App\Http\Requests\Comments\UpdateCommentRequest;
 use App\Models\Comment;
 use App\Services\CommentService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,6 +21,12 @@ class CommentController extends Controller
             ->with(['user', 'post'])
             ->withCount('children')
             ->findOrFail($id);
+
+        if ($comment->post === null) {
+            abort(404);
+        }
+
+        Gate::authorize('view', $comment->post);
 
         $authorName = $comment->user !== null ? $comment->user->name : '訪客';
 
@@ -48,15 +52,13 @@ class CommentController extends Controller
         UpdateCommentRequest $request,
         CommentService $commentService,
         int $comment,
-    ): JsonResponse|RedirectResponse {
+    ): JsonResponse {
         $model = Comment::query()->with('user')->find($comment);
 
         if ($model === null) {
-            $toast = ['status' => 'danger', 'message' => '該留言已被刪除！'];
-
-            return $request->expectsJson()
-                ? response()->json(['toast' => $toast], 404)
-                : back()->with('toast', $toast);
+            return response()->json([
+                'toast' => ['status' => 'danger', 'message' => '該留言已被刪除！'],
+            ], 404);
         }
 
         Gate::authorize('update', $model);
@@ -64,38 +66,33 @@ class CommentController extends Controller
         $model->update(['body' => $request->string('body')->value()]);
         $model->refresh()->load('user')->loadCount('children');
 
-        $formatted = $commentService->formatComment(
-            $model,
-            userName: $model->user?->name,
-            userEmail: $model->user?->email,
-            childrenCount: (int) ($model->getAttribute('children_count') ?? 0),
-        );
-
-        return $request->expectsJson()
-            ? response()->json(['comment' => $formatted])
-            : back();
+        return response()->json([
+            'comment' => $commentService->formatComment(
+                $model,
+                userName: $model->user?->name,
+                userEmail: $model->user?->email,
+                childrenCount: (int) ($model->getAttribute('children_count') ?? 0),
+            ),
+        ]);
     }
 
-    public function destroy(Request $request, int $comment): JsonResponse|RedirectResponse
+    public function destroy(int $comment): JsonResponse
     {
         $model = Comment::query()->find($comment, ['id', 'user_id', 'post_id']);
 
         if ($model === null) {
-            $toast = ['status' => 'danger', 'message' => '該留言已被刪除！'];
-
-            return $request->expectsJson()
-                ? response()->json(['toast' => $toast, 'redirect' => route('root')], 404)
-                : redirect()->route('root')->with('toast', $toast);
+            return response()->json([
+                'toast'    => ['status' => 'danger', 'message' => '該留言已被刪除！'],
+                'redirect' => route('root'),
+            ], 404);
         }
 
         Gate::authorize('destroy', $model);
 
         $model->delete();
 
-        $toast = ['status' => 'success', 'message' => '成功刪除留言！'];
-
-        return $request->expectsJson()
-            ? response()->json(['toast' => $toast])
-            : redirect()->route('root')->with('toast', $toast);
+        return response()->json([
+            'toast' => ['status' => 'success', 'message' => '成功刪除留言！'],
+        ]);
     }
 }
