@@ -20,13 +20,19 @@ class CommentSeeder extends Seeder
      */
     protected function commentGenerator(int $userCount, int $postCount): Generator
     {
+        $data = [];
+
         for ($i = 1; $i <= self::COMMENT_COUNT; $i++) {
+            $body = fake()->sentence;
+            $now = now();
+
             $data[] = [
                 'user_id' => random_int(1, $userCount),
                 'post_id' => random_int(1, $postCount),
-                'body' => fake()->sentence,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'body' => $body,
+                'rendered_body' => '<p>'.e($body)."</p>\n",
+                'created_at' => $now,
+                'updated_at' => $now,
             ];
 
             if ($i % self::CHUNK === 0) {
