@@ -47,7 +47,7 @@ class CommentService
             'user_id'            => $comment->user_id,
             'parent_id'          => $comment->parent_id,
             'body'               => $comment->body,
-            'rendered_body'      => $comment->rendered_body ?? $this->convertToHtml($comment->body),
+            'rendered_body'      => $comment->rendered_body ?? '',
             'created_at'         => $createdAt->toISOString(),
             'updated_at'         => $updatedAt->toISOString(),
             'created_at_date'    => $createdAt->format('Y-m-d'),

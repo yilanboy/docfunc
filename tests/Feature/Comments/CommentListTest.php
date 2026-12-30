@@ -119,7 +119,7 @@ describe('post comments list endpoint', function () {
             ->and(array_unique($allIds))->toHaveCount(13);
     });
 
-    test('persists rendered_body on create and update and falls back when legacy row is null', function () {
+    test('persists rendered_body on create and update and reads it directly without re-rendering', function () {
         $post = Post::factory()->create();
         $comment = Comment::factory()->create([
             'post_id' => $post->id,
@@ -132,11 +132,11 @@ describe('post comments list endpoint', function () {
 
         expect($comment->fresh()->rendered_body)->toContain('<em>emphasis</em>');
 
-        DB::table('comments')->where('id', $comment->id)->update(['rendered_body' => null]);
+        DB::table('comments')->where('id', $comment->id)->update(['rendered_body' => '<p>pre-rendered</p>']);
 
         getJson(route('posts.comments.index', $post->id))
             ->assertOk()
-            ->assertJsonPath('comments.0.rendered_body', "<p>Updated <em>emphasis</em></p>\n");
+            ->assertJsonPath('comments.0.rendered_body', '<p>pre-rendered</p>');
     });
 
     test('never exposes user_email and formats gravatar for users vs null for guests', function () {
