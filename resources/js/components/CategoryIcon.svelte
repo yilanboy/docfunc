@@ -2,7 +2,7 @@
     import {
         Folder,
         Gamepad2,
-        MessageCircle,
+        MessageCircleMore,
         SquareTerminal,
     } from '@lucide/svelte';
     import type { Component } from 'svelte';
@@ -13,7 +13,7 @@
     }
 
     const iconMap: Record<string, Component> = {
-        'message-circle': MessageCircle,
+        'message-circle-more': MessageCircleMore,
         'square-terminal': SquareTerminal,
         'gamepad-2': Gamepad2,
     };

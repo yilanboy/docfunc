@@ -15,7 +15,7 @@ it('is idempotent when EssentialDataSeeder is executed multiple times', function
     $expectedCategories = [
         [
             'name' => '日常分享',
-            'icon' => 'message-circle',
+            'icon' => 'message-circle-more',
             'description' => '想聊啥就聊啥',
             'is_default' => true,
         ],
@@ -69,7 +69,7 @@ it('updates changed category fields in place by name and clears categories cache
 
     expect(Category::query()->count())->toBe(3)
         ->and($fresh->id)->toBe($category->id)
-        ->and($fresh->icon)->toBe('message-circle')
+        ->and($fresh->icon)->toBe('message-circle-more')
         ->and($fresh->description)->toBe('想聊啥就聊啥')
         ->and($fresh->is_default)->toBeTrue()
         ->and(Cache::has('categories'))->toBeFalse();

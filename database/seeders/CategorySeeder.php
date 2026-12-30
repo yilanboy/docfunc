@@ -15,7 +15,7 @@ class CategorySeeder extends Seeder
         $categories = [
             [
                 'name'        => '日常分享',
-                'icon'        => 'message-circle',
+                'icon'        => 'message-circle-more',
                 'description' => '想聊啥就聊啥',
                 'is_default'  => true,
             ],
