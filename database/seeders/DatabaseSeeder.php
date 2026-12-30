@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -13,10 +15,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            CategorySeeder::class,
+            EssentialDataSeeder::class,
             UserSeeder::class,
             PostSeeder::class,
-            TagSeeder::class,
+            PostTagSeeder::class,
             CommentSeeder::class,
         ]);
     }

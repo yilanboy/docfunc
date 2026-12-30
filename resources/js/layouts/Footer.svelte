@@ -116,11 +116,11 @@
             </a>
             <a
                 class="my-3 block font-medium text-zinc-400 duration-300 hover:text-zinc-50"
-                href="https://getbootstrap.com/"
+                href="https://lucide.dev/"
                 target="_blank"
                 rel="nofollow noopener noreferrer"
             >
-                Bootstrap
+                Lucide
             </a>
         </div>
     </div>

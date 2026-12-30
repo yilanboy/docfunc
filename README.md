@@ -14,11 +14,11 @@
 
 ## Introduction
 
-docfunc is a personal blog built on Laravel 13, Livewire 4, and Tailwind CSS 4, used as a Laravel learning playground and powered by CKEditor 5 for authoring, Algolia for full-text search, and AWS S3 for image uploads.
+docfunc is a personal blog built on Laravel 13, Inertia.js 3, Svelte 5, and Tailwind CSS 4, used as a Laravel learning playground and powered by CKEditor 5 for authoring, Algolia for full-text search, and AWS S3 for image uploads.
 
 ## Features
 
-- **Posts** — CKEditor 5 authoring with Shiki syntax highlighting, S3 image uploads, soft deletes with mass-prune, RSS feed via `spatie/laravel-feed`, and Algolia full-text search.
+- **Posts** — CKEditor 5 authoring with Shiki syntax highlighting and Mermaid diagrams, S3 image uploads, soft deletes with mass-prune, RSS feed via `spatie/laravel-feed`, and Algolia full-text search.
 - **Comments** — Hierarchical threads with queued email and database notifications.
 - **Authentication** — Login, registration, email verification, and account deletion via signed mail.
 - **WebAuthn passkeys** — Register, manage, and sign in with passkeys.
@@ -33,19 +33,24 @@ docfunc is a personal blog built on Laravel 13, Livewire 4, and Tailwind CSS 4, 
 
 - PHP `^8.4`
 - Laravel 13
+- Inertia.js 3 (`inertiajs/inertia-laravel`)
+- Laravel Wayfinder (`laravel/wayfinder`)
 - Laravel Octane 2
 - Laravel Sanctum 4
-- Laravel Scout 10
+- Laravel Scout 11
 
 ### Frontend
 
-- Livewire 4 with `livewire/blaze`
+- Inertia.js 3 (`@inertiajs/svelte`)
+- Svelte 5
+- Lucide icons (`@lucide/svelte`)
 - Tailwind CSS 4 (via `@tailwindcss/vite`) and `@tailwindcss/typography`
-- Vite 8
-- TypeScript 5
+- Vite+ (`vite-plus`, Vite 8)
+- TypeScript 7
 - CKEditor 5
-- Shiki
+- Shiki & Mermaid
 - Tagify (`@yaireo/tagify`)
+- `svelte-sonner` (toast notifications)
 - `@simplewebauthn/browser`
 
 ### Integrations
@@ -59,7 +64,7 @@ docfunc is a personal blog built on Laravel 13, Livewire 4, and Tailwind CSS 4, 
 
 - PHP `^8.4`
 - Composer
-- Node.js and npm
+- Node.js `>=26` and pnpm `>=12`
 
 > [!NOTE]
 > SQLite is the default database. Any Laravel-supported database (MySQL, PostgreSQL, etc.) works with a few env tweaks.
@@ -103,16 +108,25 @@ Run migrations:
 php artisan migrate
 ```
 
+Seed the required baseline data (categories, links, default tags, and default settings):
+
+```sh
+php artisan db:seed --class=EssentialDataSeeder
+```
+
+> [!NOTE]
+> `EssentialDataSeeder` is idempotent and can safely be re-run. For local development with fake users, posts, and comments as well, run `php artisan db:seed`.
+
 Install JavaScript dependencies:
 
 ```sh
-npm install
+pnpm install
 ```
 
-Start the Vite dev server (or `npm run build` for a production bundle):
+Start the Vite dev server (or `pnpm run build` for a production bundle):
 
 ```sh
-npm run dev
+pnpm run dev
 ```
 
 Start the Laravel dev server:
@@ -135,23 +149,26 @@ php artisan serve
 
 ## Development
 
+- `composer dev` — runs `php artisan dev`.
 - `php artisan serve` — dev server.
-- `npm run dev` — Vite dev server with HMR.
+- `pnpm run dev` — Vite+ dev server with HMR.
 - `php artisan octane:start` — production-style server (uses `OCTANE_SERVER`).
 - `php artisan pail` — tail application logs.
 - `php artisan ide-helper:generate` and `php artisan ide-helper:models` — generate IDE autocomplete metadata.
 
 ## Testing & code quality
 
-The project uses Pest 4 (with `pest-plugin-browser` powered by Playwright), Larastan/PHPStan at level 5, and Laravel Pint. The one-shot CI script runs all three:
+The project uses Pest 5 (with `pest-plugin-browser` powered by Playwright), Larastan/PHPStan at level 7, Laravel Pint, Vite+ (`vp check`), and `svelte-check`. The one-shot CI script runs all of them:
 
 ```sh
-composer ci
+composer ci:check
 ```
 
 Or run them individually:
 
 ```sh
+pnpm run check
+pnpm run types:check
 php artisan test --parallel    # or: vendor/bin/pest --parallel
 vendor/bin/phpstan analyse --memory-limit=2G
 vendor/bin/pint --parallel
@@ -224,5 +241,5 @@ The project bundles `bref/bref` and `bref/laravel-bridge` for AWS Lambda. Produc
 
 ## CI
 
-- **Tests** (`.github/workflows/tests.yaml`) — runs on PRs and pushes to `main`, matrix over PHP 8.4 and 8.5; runs PHPStan, Pint (`--test`), and Pest with coverage uploaded to Codecov; sends status to Telegram.
+- **Tests** (`.github/workflows/tests.yaml`) — runs on PRs and pushes to `main`, matrix over PHP 8.4 and 8.5; builds frontend assets with `pnpm`, and runs PHPStan, Pint (`--test`), and Pest with coverage uploaded to Codecov.
 - **Maintenance toggle** (`.github/workflows/maintenance-mode-toggle.yaml`) — manual dispatch; toggles `MAINTENANCE_MODE` on the `docfunc-production-web` Lambda function.
