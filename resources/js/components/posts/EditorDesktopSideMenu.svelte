@@ -31,9 +31,7 @@
         <div
             class="flex w-full items-center justify-start rounded-xl bg-linear-to-r from-white to-white/0 p-4 dark:from-zinc-700 dark:to-zinc-700/0 dark:text-zinc-50"
         >
-            <span class={counterClass}>
-                {characterCount} / {maxCharacters}
-            </span>
+            <span class={counterClass}>{characterCount} / {maxCharacters}</span>
         </div>
 
         <button

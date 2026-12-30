@@ -341,11 +341,15 @@
                                                 bind:this={resultListRef}
                                                 {@attach attachResultList}
                                                 class="relative flex max-h-[calc(100vh-18rem)] flex-col gap-2 overflow-y-auto scroll-smooth"
-                                                style={listMaxHeight
-                                                    ? `max-height: min(${listMaxHeight}px, calc(100vh - 18rem))`
-                                                    : undefined}
+                                                style={
+                                                    listMaxHeight
+                                                        ? `max-height: min(${listMaxHeight}px, calc(100vh - 18rem))`
+                                                        : undefined
+                                                }
                                             >
-                                                {#each posts as post, index (post.id)}
+                                                {#each
+                                                    posts as post, index (post.id)
+                                                }
                                                     <li class="shrink-0">
                                                         <Link
                                                             class={cn(
@@ -355,8 +359,12 @@
                                                                     ? 'bg-zinc-200 dark:bg-zinc-600'
                                                                     : 'hover:bg-zinc-200 dark:text-zinc-50 dark:hover:bg-zinc-600',
                                                             )}
-                                                            href={post.link_with_slug}
-                                                            onclick={closeSearchBox}
+                                                            href={
+                                                                post.link_with_slug
+                                                            }
+                                                            onclick={
+                                                                closeSearchBox
+                                                            }
                                                         >
                                                             <span
                                                                 class="mr-2 flex h-lh items-center"
@@ -374,11 +382,15 @@
                                                                 >
                                                                     {post.title}
                                                                 </span>
-                                                                {#if post.excerpt}
+                                                                {#if
+                                                                    post.excerpt
+                                                                }
                                                                     <span
                                                                         class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400"
                                                                     >
-                                                                        {post.excerpt}
+                                                                        {
+                                                                            post.excerpt
+                                                                        }
                                                                     </span>
                                                                 {/if}
                                                             </div>

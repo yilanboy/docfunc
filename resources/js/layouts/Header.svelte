@@ -350,9 +350,9 @@
             {#each categories as category (category.id)}
                 <Link
                     href={category.link_with_name}
-                    aria-current={isSelected(category.link_with_name)
-                        ? 'page'
-                        : undefined}
+                    aria-current={
+                        isSelected(category.link_with_name) ? 'page' : undefined
+                    }
                     onclick={() => (mobileMenuOpen = false)}
                     class={cn(
                         'flex items-center rounded-md px-3 py-2 font-medium',

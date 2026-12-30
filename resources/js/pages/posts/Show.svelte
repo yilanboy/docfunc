@@ -154,8 +154,9 @@
                                                     name={post.category.icon}
                                                     class="size-4 shrink-0"
                                                 />
-                                                <span>{post.category.name}</span
-                                                >
+                                                <span>
+                                                    {post.category.name}
+                                                </span>
                                             </div>
 
                                             <div
@@ -168,8 +169,10 @@
                                                 />
                                                 <time
                                                     class="font-jetbrains-mono tabular-nums"
-                                                    datetime={post.created_at_date ??
-                                                        undefined}
+                                                    datetime={
+                                                        post.created_at_date ??
+                                                        undefined
+                                                    }
                                                 >
                                                     {post.created_at_date}
                                                 </time>
@@ -186,10 +189,13 @@
                                                     />
                                                     <time
                                                         class="font-jetbrains-mono tabular-nums"
-                                                        datetime={post.updated_at_date ??
-                                                            undefined}
+                                                        datetime={
+                                                            post.updated_at_date ??
+                                                            undefined
+                                                        }
                                                     >
-                                                        更新於 {post.updated_at_date}
+                                                        更新於
+                                                        {post.updated_at_date}
                                                     </time>
                                                 </div>
                                             {/if}
@@ -240,7 +246,9 @@
                                                 <div
                                                     class="-m-1 flex flex-wrap items-center"
                                                 >
-                                                    {#each post.tags as tag (tag.id)}
+                                                    {#each
+                                                        post.tags as tag (tag.id)
+                                                    }
                                                         <Tag
                                                             href={TagController.show.url(
                                                                 tag.id,

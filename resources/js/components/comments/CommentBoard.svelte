@@ -144,7 +144,8 @@
                         data-test-id="comments.order.toggle"
                         type="button"
                         onclick={() =>
-                            (isOrderDropdownOpen = !isOrderDropdownOpen)}
+                            (isOrderDropdownOpen = !isOrderDropdownOpen)
+                        }
                     >
                         {#if comments.loadingOrder}
                             <LoaderCircle
@@ -186,7 +187,8 @@
                                                 : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-700',
                                         )}
                                         onclick={() =>
-                                            selectOrder(option.value)}
+                                            selectOrder(option.value)
+                                        }
                                     >
                                         {option.label}
                                     </button>

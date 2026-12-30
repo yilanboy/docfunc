@@ -88,9 +88,9 @@
     {/if}
 
     <div
-        class={isReady
-            ? 'flex items-stretch justify-center space-x-4'
-            : 'hidden'}
+        class={
+            isReady ? 'flex items-stretch justify-center space-x-4' : 'hidden'
+        }
     >
         <div class="hidden xl:block xl:w-1/5"></div>
 

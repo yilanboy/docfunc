@@ -201,9 +201,9 @@
                         href={`#${item.id}`}
                         id={`${item.id}-link`}
                         title={item.label}
-                        aria-current={activeId === item.id
-                            ? 'location'
-                            : undefined}
+                        aria-current={
+                            activeId === item.id ? 'location' : undefined
+                        }
                         onclick={(event) => handleLinkClick(event, item.id)}
                         class={cn(
                             '-ml-px block truncate border-l-2 py-1.5 leading-snug transition-colors duration-150',

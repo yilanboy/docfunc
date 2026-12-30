@@ -94,7 +94,7 @@
                 <div
                     class="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-400"
                 >
-                    <span> 這位作者很低調，目前還沒有留下個人簡介。 </span>
+                    <span>這位作者很低調，目前還沒有留下個人簡介。</span>
 
                     {#if isOwner}
                         <Link

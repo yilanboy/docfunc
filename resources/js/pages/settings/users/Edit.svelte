@@ -139,7 +139,8 @@
                     bind:value={form.introduction}
                     placeholder="介紹一下你自己吧！（最多 120 個字）"
                     rows="4"
-                    maxlength="120"></textarea>
+                    maxlength="120"
+                ></textarea>
 
                 {#if form.errors.introduction}
                     <p
