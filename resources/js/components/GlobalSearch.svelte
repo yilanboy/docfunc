@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link, router, useHttp } from '@inertiajs/svelte';
+    import { Link, router, useHttp, usePage } from '@inertiajs/svelte';
     import { ChevronRight, LoaderCircle, Search } from '@lucide/svelte';
     import { tick } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
@@ -9,7 +9,10 @@
     import SearchPostsController from '@/actions/App/Http/Controllers/Api/SearchPostsController';
     import Card from '@/components/ui/Card.svelte';
     import { cn } from '@/lib/utils';
-    import type { SearchPostResult } from '@/types';
+    import type { AppPageProps, SearchPostResult } from '@/types';
+
+    const page = usePage<AppPageProps>();
+    const assetUrl = $derived(page.props.assetUrl ?? '');
 
     const searchShortcut = detectSearchShortcut();
     const searchHttp = useHttp<{ q: string }, SearchPostResult[]>({ q: '' });
@@ -410,12 +413,12 @@
                                         >
                                             <img
                                                 class="inline-block dark:hidden"
-                                                src="/images/icon/search-by-algolia-light-background.png"
+                                                src={`${assetUrl}/images/icon/search-by-algolia-light-background.png`}
                                                 alt="Search by Algolia"
                                             />
                                             <img
                                                 class="hidden dark:inline-block"
-                                                src="/images/icon/search-by-algolia-dark-background.png"
+                                                src={`${assetUrl}/images/icon/search-by-algolia-dark-background.png`}
                                                 alt="Search by Algolia"
                                             />
                                         </a>

@@ -56,6 +56,11 @@ class HandleInertiaRequests extends Middleware
                     'link_with_name' => $category->link_with_name,
                 ])->toArray())),
             'allowRegister'  => fn (): bool => SettingService::isRegisterAllowed(),
+            'assetUrl'       => Inertia::once(function (): string {
+                $assetUrl = config('app.asset_url');
+
+                return is_string($assetUrl) ? rtrim($assetUrl, '/') : '';
+            }),
             'captchaSiteKey' => Inertia::once(fn (): ?string => is_string(config('services.captcha.site_key')) ? config('services.captcha.site_key') : null),
         ];
     }

@@ -40,6 +40,7 @@
         page.props.hasUnreadNotifications ?? false,
     );
     const allowRegister = $derived(page.props.allowRegister ?? false);
+    const assetUrl = $derived(page.props.assetUrl ?? '');
     const appName = $derived(page.props.name ?? 'DocFunc');
 
     let mobileMenuOpen = $state(false);
@@ -128,12 +129,12 @@
             >
                 <img
                     class="block size-7 dark:hidden"
-                    src="/images/icon/logo.svg"
+                    src={`${assetUrl}/images/icon/logo.svg`}
                     alt="logo"
                 />
                 <img
                     class="hidden size-7 dark:block"
-                    src="/images/icon/dark-logo.svg"
+                    src={`${assetUrl}/images/icon/dark-logo.svg`}
                     alt="logo"
                 />
                 <span

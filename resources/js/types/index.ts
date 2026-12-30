@@ -34,6 +34,7 @@ export interface AppPageProps {
     flash: FlashData;
     categories: CategoryItem[];
     allowRegister: boolean;
+    assetUrl: string;
     captchaSiteKey: string | null;
     [key: string]: unknown;
 }
