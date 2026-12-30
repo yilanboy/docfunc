@@ -298,20 +298,72 @@ pre.shiki code span.line.diff.add::after {
 }
 
 /* scroll shadow indicators for code blocks */
-.scroll-indicator-right {
-    background: linear-gradient(to left, var(--pre-light-bg), transparent);
+@keyframes code-block-fade-left {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
-.scroll-indicator-left {
+@keyframes code-block-fade-right {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+.code-block-wrapper {
+    timeline-scope: --code-block-x;
+}
+
+.code-block-wrapper > pre {
+    scroll-timeline: --code-block-x inline;
+}
+
+.code-block-wrapper::before,
+.code-block-wrapper::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3rem;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 1;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --code-block-x;
+}
+
+.code-block-wrapper::before {
+    left: 0;
+    border-top-left-radius: 0.75rem;
+    border-bottom-left-radius: 0.75rem;
     background: linear-gradient(to right, var(--pre-light-bg), transparent);
+    animation-name: code-block-fade-left;
+    animation-range: 0px 2rem;
 }
 
-html[data-theme='dark'] .scroll-indicator-right {
-    background: linear-gradient(to left, var(--pre-dark-bg), transparent);
+.code-block-wrapper::after {
+    right: 0;
+    border-top-right-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+    background: linear-gradient(to left, var(--pre-light-bg), transparent);
+    animation-name: code-block-fade-right;
+    animation-range: calc(100% - 2rem) 100%;
 }
 
-html[data-theme='dark'] .scroll-indicator-left {
+html[data-theme='dark'] .code-block-wrapper::before {
     background: linear-gradient(to right, var(--pre-dark-bg), transparent);
+}
+
+html[data-theme='dark'] .code-block-wrapper::after {
+    background: linear-gradient(to left, var(--pre-dark-bg), transparent);
 }
 
 /* media embed */
@@ -361,4 +413,175 @@ html {
 /* post outline */
 .post-outline-list {
     scrollbar-width: thin;
+}
+
+/* scrollable year tabs */
+@property --year-tabs-fade-left {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --year-tabs-fade-right {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --year-tabs-left-active {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --year-tabs-right-active {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes year-tabs-fade-left {
+    from {
+        --year-tabs-fade-left: 0px;
+    }
+    to {
+        --year-tabs-fade-left: 2.5rem;
+    }
+}
+
+@keyframes year-tabs-fade-right {
+    from {
+        --year-tabs-fade-right: 2.5rem;
+    }
+    to {
+        --year-tabs-fade-right: 0px;
+    }
+}
+
+@keyframes year-tabs-left-btn {
+    from {
+        --year-tabs-left-active: 0;
+        pointer-events: none;
+    }
+    to {
+        --year-tabs-left-active: 1;
+        pointer-events: auto;
+    }
+}
+
+@keyframes year-tabs-left-btn-hover {
+    from {
+        --year-tabs-left-active: 0;
+        pointer-events: auto;
+        cursor: not-allowed;
+    }
+    to {
+        --year-tabs-left-active: 1;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+}
+
+@keyframes year-tabs-right-btn {
+    from {
+        --year-tabs-right-active: 1;
+        pointer-events: auto;
+    }
+    to {
+        --year-tabs-right-active: 0;
+        pointer-events: none;
+    }
+}
+
+@keyframes year-tabs-right-btn-hover {
+    from {
+        --year-tabs-right-active: 1;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+    to {
+        --year-tabs-right-active: 0;
+        pointer-events: auto;
+        cursor: not-allowed;
+    }
+}
+
+.year-tabs-shell {
+    timeline-scope: --year-tabs-x;
+}
+
+.year-tabs-scroller {
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 3rem;
+    scroll-timeline: --year-tabs-x inline;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        black var(--year-tabs-fade-left),
+        black calc(100% - var(--year-tabs-fade-right)),
+        transparent
+    );
+    animation-name: year-tabs-fade-left, year-tabs-fade-right;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --year-tabs-x;
+    animation-range:
+        0px 2.5rem,
+        calc(100% - 2.5rem) 100%;
+}
+
+.year-tabs-scroller::-webkit-scrollbar {
+    display: none;
+}
+
+.year-tabs-btn {
+    display: none;
+    pointer-events: none;
+    transition-property: opacity, color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .year-tabs-btn {
+        display: inline-flex;
+    }
+
+    .year-tabs-btn-left {
+        opacity: var(--year-tabs-left-active);
+        animation-name: year-tabs-left-btn;
+        animation-duration: auto;
+        animation-timing-function: steps(2, jump-none);
+        animation-fill-mode: both;
+        animation-timeline: --year-tabs-x;
+        animation-range: 0px 2px;
+    }
+
+    .year-tabs-btn-left:hover {
+        animation-name: year-tabs-left-btn-hover;
+        opacity: max(var(--year-tabs-left-active), 0.35);
+    }
+
+    .year-tabs-btn-right {
+        opacity: var(--year-tabs-right-active);
+        animation-name: year-tabs-right-btn;
+        animation-duration: auto;
+        animation-timing-function: steps(2, jump-none);
+        animation-fill-mode: both;
+        animation-timeline: --year-tabs-x;
+        animation-range: calc(100% - 2px) 100%;
+    }
+
+    .year-tabs-btn-right:hover {
+        animation-name: year-tabs-right-btn-hover;
+        opacity: max(var(--year-tabs-right-active), 0.35);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .year-tabs-btn {
+        transition: none;
+    }
 }

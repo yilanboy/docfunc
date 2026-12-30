@@ -164,18 +164,23 @@ test('right scroll indicator appears when a code block overflows horizontally', 
     $page = visit($post->link_with_slug);
     $page->assertSee($post->title);
 
-    // Shiki highlight + fonts.ready + ResizeObserver all need to settle
-    // before the indicator opacity flips, so poll instead of guessing a wait().
-    $opacity = $page->script(<<<'JS'
+    // Shiki highlight + fonts.ready need to settle before the scroll timeline activates.
+    $state = $page->script(<<<'JS'
         new Promise((resolve) => {
             const deadline = Date.now() + 5000;
             const check = () => {
-                const el = document.querySelector('.scroll-indicator-right');
-                if (el && el.style.opacity === '1') {
-                    return resolve('1');
-                }
-                if (Date.now() > deadline) {
-                    return resolve(el ? el.style.opacity : 'missing');
+                const wrapper = document.querySelector('.code-block-wrapper');
+                if (wrapper) {
+                    const left = getComputedStyle(wrapper, '::before').opacity;
+                    const right = getComputedStyle(wrapper, '::after').opacity;
+                    if (right === '1') {
+                        return resolve({ left, right });
+                    }
+                    if (Date.now() > deadline) {
+                        return resolve({ left, right });
+                    }
+                } else if (Date.now() > deadline) {
+                    return resolve({ left: 'missing', right: 'missing' });
                 }
                 requestAnimationFrame(check);
             };
@@ -184,7 +189,7 @@ test('right scroll indicator appears when a code block overflows horizontally', 
     JS
     );
 
-    expect($opacity)->toBe('1');
+    expect($state)->toMatchArray(['left' => '0', 'right' => '1']);
 });
 
 test('scroll indicators flip as the user scrolls a code block', function () {
@@ -199,16 +204,16 @@ test('scroll indicators flip as the user scrolls a code block', function () {
     $page = visit($post->link_with_slug);
     $page->assertSee($post->title);
 
-    // wait for fonts AND for the right indicator to flip to '1'.
-    // Returns the indicator opacity so we can fail fast if it never settled.
+    // wait for fonts AND for the right pseudo-element indicator to reach opacity '1'.
     $ready = $page->script(<<<'JS'
         new Promise(async (resolve) => {
             await document.fonts.ready;
             const deadline = Date.now() + 5000;
             const check = () => {
-                const right = document.querySelector('.scroll-indicator-right');
-                if (right && right.style.opacity === '1') return resolve('1');
-                if (Date.now() > deadline) return resolve(right ? right.style.opacity : 'missing');
+                const wrapper = document.querySelector('.code-block-wrapper');
+                const right = wrapper ? getComputedStyle(wrapper, '::after').opacity : null;
+                if (right === '1') return resolve('1');
+                if (Date.now() > deadline) return resolve(right ?? 'missing');
                 requestAnimationFrame(check);
             };
             check();
@@ -220,12 +225,13 @@ test('scroll indicators flip as the user scrolls a code block', function () {
     // scroll to the far right (999999 → browser clamps to true max scroll)
     $state = $page->script(<<<'JS'
         new Promise((resolve) => {
-            const pre = document.querySelector('pre.shiki');
+            const wrapper = document.querySelector('.code-block-wrapper');
+            const pre = wrapper.querySelector('pre.shiki');
             pre.addEventListener('scroll', () => {
                 requestAnimationFrame(() => {
                     resolve({
-                        left: document.querySelector('.scroll-indicator-left').style.opacity,
-                        right: document.querySelector('.scroll-indicator-right').style.opacity,
+                        left: getComputedStyle(wrapper, '::before').opacity,
+                        right: getComputedStyle(wrapper, '::after').opacity,
                     });
                 });
             }, { once: true });
