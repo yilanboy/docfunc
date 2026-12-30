@@ -14,9 +14,4 @@ return new class extends Migration
             $table->foreignId('tag_id')->index()->constrained()->onDelete('cascade');
         });
     }
-
-    public function down(): void
-    {
-        Schema::dropIfExists('post_tag');
-    }
 };

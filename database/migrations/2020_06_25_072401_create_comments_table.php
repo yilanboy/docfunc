@@ -17,9 +17,4 @@ return new class extends Migration
             $table->foreignId('parent_id')->index()->nullable()->constrained('comments')->onDelete('cascade');
         });
     }
-
-    public function down(): void
-    {
-        Schema::dropIfExists('comments');
-    }
 };

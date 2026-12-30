@@ -16,9 +16,4 @@ return new class extends Migration
             $table->boolean('is_default')->default(false)->comment('是否為預設分類');
         });
     }
-
-    public function down(): void
-    {
-        Schema::dropIfExists('categories');
-    }
 };

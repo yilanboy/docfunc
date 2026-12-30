@@ -27,9 +27,4 @@ return new class extends Migration
             // In Postgresql, foreign key won't create index by default.
         });
     }
-
-    public function down(): void
-    {
-        Schema::dropIfExists('posts');
-    }
 };
