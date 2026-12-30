@@ -6,6 +6,7 @@
     import PostEditor, {
         type PostFormData,
     } from '@/components/posts/PostEditor.svelte';
+    import { debounce } from '@/lib/utils';
 
     interface Props {
         draft: PostFormData;
@@ -35,7 +36,13 @@
     });
 
     let isReady = $state(false);
-    let draftTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const saveDraft = debounce((snapshot: PostFormData) => {
+        draftHttp
+            .transform(() => snapshot)
+            .post(PostDraftController.url())
+            .catch(() => {});
+    }, 800);
 
     $effect(() => {
         const snapshot = {
@@ -51,35 +58,17 @@
             return;
         }
 
-        if (draftTimer !== null) {
-            clearTimeout(draftTimer);
-        }
-
-        draftTimer = setTimeout(() => {
-            draftHttp
-                .transform(() => snapshot)
-                .post(PostDraftController.url())
-                .catch(() => {});
-            draftTimer = null;
-        }, 800);
+        saveDraft(snapshot);
 
         return () => {
-            if (draftTimer !== null) {
-                clearTimeout(draftTimer);
-                draftTimer = null;
-            }
+            saveDraft.cancel();
             draftHttp.cancel();
         };
     });
 
     function handleSubmit(event: SubmitEvent): void {
         event.preventDefault();
-
-        if (draftTimer !== null) {
-            clearTimeout(draftTimer);
-            draftTimer = null;
-        }
-
+        saveDraft.cancel();
         form.post(PostController.store.url());
     }
 </script>

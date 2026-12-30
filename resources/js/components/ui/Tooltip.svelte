@@ -3,7 +3,7 @@
     import { cubicIn, cubicOut } from 'svelte/easing';
     import { prefersReducedMotion } from 'svelte/motion';
     import { fade, scale } from 'svelte/transition';
-    import { cn } from '@/lib/utils';
+    import { cn, debounce } from '@/lib/utils';
 
     type TooltipPosition = 'top' | 'left' | 'bottom' | 'right';
 
@@ -46,7 +46,10 @@
 
     let visible = $state(false);
     let showingClickText = $state(false);
-    let resetTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resetClickText = debounce(() => {
+        showingClickText = false;
+    }, 2000);
 
     const displayedText = $derived(
         showingClickText && clickText.trim().length > 0
@@ -60,21 +63,11 @@
         }
 
         showingClickText = true;
-
-        if (resetTimer) {
-            clearTimeout(resetTimer);
-        }
-
-        resetTimer = setTimeout(() => {
-            showingClickText = false;
-            resetTimer = null;
-        }, 2000);
+        resetClickText();
     }
 
     onDestroy(() => {
-        if (resetTimer) {
-            clearTimeout(resetTimer);
-        }
+        resetClickText.cancel();
     });
 </script>
 

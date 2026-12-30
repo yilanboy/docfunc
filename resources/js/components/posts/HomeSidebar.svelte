@@ -12,6 +12,7 @@
     import TagController from '@/actions/App/Http/Controllers/TagController';
     import Card from '@/components/ui/Card.svelte';
     import Tag from '@/components/ui/Tag.svelte';
+    import { debounce } from '@/lib/utils';
     import type { SidebarData } from '@/types';
 
     interface Props {
@@ -21,7 +22,10 @@
     let { sidebar }: Props = $props();
 
     let rssLinkLabel = $state('訂閱 RSS');
-    let resetTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resetRssLinkLabel = debounce(() => {
+        rssLinkLabel = '複製 RSS 網址';
+    }, 2000);
 
     function copyWebFeedUrl(event: MouseEvent): void {
         event.preventDefault();
@@ -31,20 +35,11 @@
             () => (rssLinkLabel = '複製失敗'),
         );
 
-        if (resetTimer) {
-            clearTimeout(resetTimer);
-        }
-
-        resetTimer = setTimeout(() => {
-            rssLinkLabel = '複製 RSS 網址';
-            resetTimer = null;
-        }, 2000);
+        resetRssLinkLabel();
     }
 
     onDestroy(() => {
-        if (resetTimer) {
-            clearTimeout(resetTimer);
-        }
+        resetRssLinkLabel.cancel();
     });
 </script>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { cn } from '@/lib/utils';
+    import { cn, debounce } from '@/lib/utils';
 
     interface Props {
         bodyEl: HTMLElement | undefined;
@@ -19,7 +19,7 @@
     let listContainerRef = $state<HTMLDivElement | undefined>();
 
     let headings: HTMLHeadingElement[] = [];
-    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+    const debouncedUpdateActive = debounce(updateActive, 50);
 
     function scrollActiveLinkIntoView(id: string): void {
         const container = listContainerRef;
@@ -106,10 +106,7 @@
             return;
         }
 
-        if (scrollTimer !== null) {
-            clearTimeout(scrollTimer);
-        }
-        scrollTimer = setTimeout(updateActive, 50);
+        debouncedUpdateActive();
     }
 
     function handleLinkClick(event: MouseEvent, id: string): void {
@@ -160,10 +157,7 @@
 
         return () => {
             resizeObserver.disconnect();
-            if (scrollTimer !== null) {
-                clearTimeout(scrollTimer);
-                scrollTimer = null;
-            }
+            debouncedUpdateActive.cancel();
             headings = [];
         };
     });

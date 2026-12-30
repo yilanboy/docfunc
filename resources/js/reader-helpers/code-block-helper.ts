@@ -1,6 +1,10 @@
+import { debounce } from '@/lib/utils';
 import { button, icon, label, languageSettings } from '../config.js';
 
-function createCopyCodeButton(codeElement: HTMLElement): HTMLButtonElement {
+function createCopyCodeButton(
+    codeElement: HTMLElement,
+    onCleanup: (cleanup: () => void) => void,
+): HTMLButtonElement {
     // create a copy button
     const copyButton: HTMLButtonElement = document.createElement('button');
     copyButton.type = 'button';
@@ -10,10 +14,16 @@ function createCopyCodeButton(codeElement: HTMLElement): HTMLButtonElement {
     copyButton.classList.add(...button.BASE_CLASS_NAME);
     copyButton.innerHTML = icon.CLIPBOARD;
 
-    let resetTimer: ReturnType<typeof setTimeout> | null = null;
+    const resetCopyButton = debounce(() => {
+        copyButton.innerHTML = icon.CLIPBOARD;
+        copyButton.setAttribute('aria-label', '複製程式碼');
+        copyButton.title = '複製程式碼';
+    }, 2000);
+
+    onCleanup(resetCopyButton.cancel);
 
     // when the copy button is clicked, copy code to the clipboard
-    copyButton.addEventListener('click', function (this: HTMLButtonElement) {
+    copyButton.addEventListener('click', () => {
         if (!navigator.clipboard) {
             console.warn('Clipboard API not supported in current environment');
             return;
@@ -24,20 +34,11 @@ function createCopyCodeButton(codeElement: HTMLElement): HTMLButtonElement {
         // copy code to clipboard
         navigator.clipboard.writeText(code).then(
             () => {
-                if (resetTimer !== null) {
-                    clearTimeout(resetTimer);
-                }
-
                 // change the button icon to "Copied!" for 2 seconds
-                this.innerHTML = icon.CHECK;
-                this.setAttribute('aria-label', '已複製！');
-                this.title = '已複製！';
-                resetTimer = setTimeout(() => {
-                    this.innerHTML = icon.CLIPBOARD;
-                    this.setAttribute('aria-label', '複製程式碼');
-                    this.title = '複製程式碼';
-                    resetTimer = null;
-                }, 2000);
+                copyButton.innerHTML = icon.CHECK;
+                copyButton.setAttribute('aria-label', '已複製！');
+                copyButton.title = '已複製！';
+                resetCopyButton();
             },
             (err) => console.error('Failed to copy to clipboard', err),
         );
@@ -144,7 +145,10 @@ export function codeBlockHelper(
         languageLabelElement.classList.add('hidden', 'sm:flex');
 
         // start to create the copy button...
-        const copyButton: HTMLButtonElement = createCopyCodeButton(code);
+        const copyButton: HTMLButtonElement = createCopyCodeButton(
+            code,
+            (cleanup) => cleanups.push(cleanup),
+        );
 
         const expandCodeButton = createExpandCodeButton(
             onZoom ? () => onZoom(preTag.outerHTML) : undefined,
