@@ -9,7 +9,6 @@
     import { cubicIn, cubicOut } from 'svelte/easing';
     import { prefersReducedMotion } from 'svelte/motion';
     import { scale } from 'svelte/transition';
-
     import { cn } from '@/lib/utils';
     import type { CommentOrder } from '@/types';
 

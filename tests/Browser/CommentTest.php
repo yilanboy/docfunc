@@ -3,6 +3,8 @@
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\CommentService;
+use Illuminate\Support\Facades\Route;
 
 test('comment form can be submitted', function () {
     $user = loginAsUser();
@@ -617,5 +619,90 @@ test('escape during submission keeps the draft and displays the validation error
         ->fill('#create-comment-body', 'Corrected draft')
         ->click('#create-comment-submit-button')
         ->assertSeeIn('[data-test-id="comments.root-list"]', 'Corrected draft')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an outgoing editor cannot replace the next reply draft on escape', function () {
+    loginAsUser();
+    $post = Post::factory()->create();
+    Comment::factory()->create(['post_id' => $post->id]);
+    $page = visit($post->link_with_slug);
+    $page->click('新增留言')->fill('#create-comment-body', 'Previous draft');
+
+    // Switch editors between Svelte updates, before the outgoing animation finishes.
+    $page->script(<<<'JS'
+            (async () => {
+                document.querySelector('button[aria-label="關閉"]').click();
+                await Promise.resolve();
+                document.querySelector('[data-test-id="comments.card.reply"]').click();
+                await Promise.resolve();
+                const reply = document.activeElement;
+                reply.value = 'Reply draft';
+                reply.dispatchEvent(new Event('input', { bubbles: true }));
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            })()
+        JS);
+
+    $page
+        ->assertMissing('#create-comment-body')
+        ->click('[data-test-id="comments.card.reply"]')
+        ->assertValue('#create-comment-body', 'Reply draft')
+        ->assertNoJavaScriptErrors();
+});
+
+test('unexpected 404 responses preserve the comment and its edited draft', function () {
+    Route::patch('/comments/{comment}', fn () => response('<h1>Not found</h1>', 404));
+    Route::delete('/comments/{comment}', fn () => response()->json(['message' => 'Not found'], 404));
+    $user = loginAsUser();
+    $post = Post::factory()->create();
+    Comment::factory()->create(['post_id' => $post->id, 'user_id' => $user->id, 'body' => 'Keep this comment']);
+
+    $page = visit($post->link_with_slug);
+    $page
+        ->click('[data-test-id="comments.card.edit"]')
+        ->fill('#edit-comment-body', 'Keep this edit')
+        ->click('更新')
+        ->assertSee('更新留言失敗，請稍後再試')
+        ->assertValue('#edit-comment-body', 'Keep this edit')
+        ->click('button[aria-label="關閉"]');
+
+    $page->script('window.confirm = () => true');
+    $page
+        ->click('[data-test-id="comments.card.delete"]')
+        ->assertSee('刪除留言失敗，請稍後再試')
+        ->assertSeeIn('[data-test-id="comments.card"]', 'Keep this comment')
+        ->assertSeeIn('[title="留言數"]', '1')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a root comment already loaded by pagination is moved to the top and counted once', function () {
+    $user = loginAsUser();
+    $post = Post::factory()->create();
+    Comment::factory()->create(['post_id' => $post->id, 'body' => 'Oldest comment']);
+    Comment::factory()->count(10)->create(['post_id' => $post->id]);
+    $cards = '[data-test-id="comments.root-list"] > [data-test-id="comments.card"]';
+
+    $page = visit($post->link_with_slug)->resize(1280, 800);
+    $page
+        ->click('排序依據')
+        ->click('由舊到新')
+        ->assertSeeIn($cards.':first-child', 'Oldest comment');
+
+    // Deliver the same saved comment via pagination before the create response.
+    $saved = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $user->id, 'body' => 'Concurrent root']);
+    Route::post('/posts/{post}/comments', fn (CommentService $service) => response()->json([
+        'comment' => $service->formatComment($saved),
+    ], 201));
+
+    $page->script('window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })');
+    $page
+        ->assertSee('Concurrent root')
+        ->assertSeeIn('[title="留言數"]', '11')
+        ->click('新增留言')
+        ->fill('#create-comment-body', 'Concurrent root')
+        ->click('#create-comment-submit-button')
+        ->assertSeeIn($cards.':first-child', 'Concurrent root')
+        ->assertCount($cards, 12)
+        ->assertSeeIn('[title="留言數"]', '12')
         ->assertNoJavaScriptErrors();
 });

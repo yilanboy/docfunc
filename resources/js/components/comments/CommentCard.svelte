@@ -2,7 +2,6 @@
     import { Link, page } from '@inertiajs/svelte';
     import { CircleQuestionMark, Pencil, Reply, Trash } from '@lucide/svelte';
     import UserController from '@/actions/App/Http/Controllers/UserController';
-
     import Card from '@/components/ui/Card.svelte';
     import { createHighlightCodeAttachment } from '@/lib/utils';
     import type { AuthUser, CommentItem } from '@/types';
@@ -108,7 +107,7 @@
 
                 {#if canDelete}
                     <button
-                        class="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-red-400"
+                        class="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-red-600 dark:hover:text-red-400"
                         data-test-id="comments.card.delete"
                         type="button"
                         onclick={() => onDelete(comment)}

@@ -10,6 +10,7 @@
     } from '@/components/comments/CommentEditorModal.svelte';
     import CommentThread from '@/components/comments/CommentThread.svelte';
     import CommentToolbar from '@/components/comments/CommentToolbar.svelte';
+    import { parseCommentNotFound } from '@/components/comments/parseCommentNotFound';
     import { showToast } from '@/lib/flashToast';
     import type {
         CommentItem,
@@ -78,14 +79,23 @@
         editor = next;
     }
 
-    function closeEditor(body = ''): void {
-        if (editor?.kind === 'create') {
+    function closeEditor(source: CommentEditor, body = ''): void {
+        if (source !== editor) {
+            return;
+        }
+
+        if (editor.kind === 'create') {
             draft = body;
         }
         editor = null;
     }
 
     function addRoot(comment: CommentItem): void {
+        // A concurrent page can include this comment without updating the total.
+        const index = roots.findIndex((root) => root.id === comment.id);
+        if (index !== -1) {
+            roots.splice(index, 1);
+        }
         roots.unshift(comment);
         changeCount(1);
     }
@@ -157,8 +167,9 @@
             .delete(CommentController.destroy.url(target.id), {
                 onHttpException: ({ status, data }) => {
                     if (status === 404) {
-                        missing = JSON.parse(data) as DeleteResponse;
-                    } else {
+                        missing = parseCommentNotFound(data);
+                    }
+                    if (!missing) {
                         showToast('danger', '刪除留言失敗，請稍後再試');
                     }
                 },

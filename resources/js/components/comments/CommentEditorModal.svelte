@@ -16,7 +16,7 @@
         Save,
         X,
     } from '@lucide/svelte';
-    import { onDestroy } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
     import { cubicIn, cubicOut } from 'svelte/easing';
     import { prefersReducedMotion } from 'svelte/motion';
@@ -24,6 +24,7 @@
     import CommentController from '@/actions/App/Http/Controllers/CommentController';
     import PostCommentController from '@/actions/App/Http/Controllers/PostCommentController';
     import PreviewCommentController from '@/actions/App/Http/Controllers/PreviewCommentController';
+    import { parseCommentNotFound } from '@/components/comments/parseCommentNotFound';
     import Button from '@/components/ui/Button.svelte';
     import FloatingLabelTextarea from '@/components/ui/FloatingLabelTextarea.svelte';
     import Quote from '@/components/ui/Quote.svelte';
@@ -37,7 +38,7 @@
         postId: number;
         editor: CommentEditor;
         draft: string;
-        onClose: (draft?: string) => void;
+        onClose: (source: CommentEditor, draft?: string) => void;
     }
 
     interface SaveResponse {
@@ -45,7 +46,10 @@
         toast?: ToastPayload;
     }
 
-    let { postId, editor, draft, onClose }: Props = $props();
+    let { postId, editor: initialEditor, draft, onClose }: Props = $props();
+
+    // During the outro another editor may already be handling window events.
+    const editor = untrack(() => initialEditor);
 
     const form = useHttp<
         { body: string; parent_id?: number | null; captchaToken?: string },
@@ -111,7 +115,7 @@
 
     function close(): void {
         if (!form.processing) {
-            onClose(form.body);
+            onClose(editor, form.body);
         }
     }
 
@@ -138,7 +142,7 @@
                     showToast(toast.status, toast.message);
                 }
                 editor.onSave(comment);
-                onClose();
+                onClose(editor);
             },
             onError: (errors) => {
                 if (errors.parent_id) {
@@ -149,18 +153,13 @@
                 }
             },
             onHttpException: ({ status, data }) => {
-                if (status !== 404 || !data) {
+                const missing =
+                    status === 404 ? parseCommentNotFound(data) : undefined;
+                if (!missing) {
                     saveFailed();
                     return;
                 }
-                const { toast, redirect } = JSON.parse(data) as {
-                    toast?: ToastPayload;
-                    redirect?: string;
-                };
-                if (!toast) {
-                    saveFailed();
-                    return;
-                }
+                const { toast, redirect } = missing;
                 showToast(toast.status, toast.message);
                 if (redirect) {
                     router.visit(redirect);
