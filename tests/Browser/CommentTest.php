@@ -433,6 +433,7 @@ test('loads newly added replies even when initial children_count is stale', func
         ->click('[data-test-id="comments.children.load-more"]')
         ->assertSee('Concurrent reply #11')
         ->assertSee('Concurrent reply #12')
+        ->assertSeeIn('[title="留言數"]', '13')
         ->assertMissing('[data-test-id="comments.children.load-more"]')
         ->assertNoJavaScriptErrors();
 });
@@ -463,6 +464,9 @@ test('switching reply target clears draft and creating a comment syncs the heade
     $page->click('[data-test-id="comments.card"]:has-text("Comment by Alice") [data-test-id="comments.card.reply"]')
         ->assertSee('回覆 Alice 的留言')
         ->fill('#create-comment-body', 'Draft meant for Alice')
+        ->click('button[aria-label="關閉"]')
+        ->click('[data-test-id="comments.card"]:has-text("Comment by Alice") [data-test-id="comments.card.reply"]')
+        ->assertValue('#create-comment-body', 'Draft meant for Alice')
         ->click('button[aria-label="關閉"]');
 
     // Open reply to Bob: draft should be cleared
@@ -473,5 +477,145 @@ test('switching reply target clears draft and creating a comment syncs the heade
         ->click('#create-comment-submit-button')
         ->assertSee('Reply meant for Bob')
         ->assertSeeIn('[title="留言數"]', '3')
+        ->assertNoJavaScriptErrors();
+});
+
+test('newly created reply stays at the top after loading more replies', function () {
+    $author = loginAsUser();
+    $post = Post::factory()->create(['user_id' => $author->id]);
+
+    $parent = Comment::factory()->create([
+        'post_id' => $post->id,
+        'body'    => 'Parent comment for reply ordering',
+    ]);
+
+    foreach (range(1, 12) as $i) {
+        Comment::factory()->create([
+            'post_id'   => $post->id,
+            'parent_id' => $parent->id,
+            'body'      => "Older reply #{$i}",
+        ]);
+    }
+
+    $firstReplySelector = '[data-test-id="comments.children-list"] > [data-test-id="comments.card"]:first-child';
+
+    $page = visit($post->link_with_slug);
+
+    $page->assertSee('12 則回覆')
+        ->click('回覆')
+        ->fill('#create-comment-body', 'Newest reply')
+        ->click('#create-comment-submit-button')
+        ->assertSeeIn($firstReplySelector, 'Newest reply')
+        ->click('12 則回覆')
+        ->assertSee('Older reply #1')
+        ->assertSee('顯示更多回覆')
+        ->assertSeeIn($firstReplySelector, 'Newest reply')
+        ->click('[data-test-id="comments.children.load-more"]')
+        ->assertSee('Older reply #12')
+        ->assertMissing('[data-test-id="comments.children.load-more"]')
+        ->assertSeeIn($firstReplySelector, 'Newest reply')
+        ->assertNoJavaScriptErrors();
+
+    expect($page->script('document.querySelectorAll(\'[data-test-id="comments.children-list"] > [data-test-id="comments.card"]\').length'))
+        ->toBe(13);
+});
+
+test('returning to the post discards the single thread draft and expanded replies', function () {
+    loginAsUser();
+    $post = Post::factory()->create();
+    $parent = Comment::factory()->create(['post_id' => $post->id]);
+    Comment::factory()->create([
+        'post_id' => $post->id,
+        'parent_id' => $parent->id,
+        'body' => 'Reply in the expanded thread',
+    ]);
+
+    visit(route('comments.show', $parent->id))
+        ->assertNoSmoke()
+        ->assertMissing('[data-test-id="comments.order.toggle"]')
+        ->click('1 則回覆')
+        ->assertSee('Reply in the expanded thread')
+        ->click('[data-test-id="comments.card.reply"]')
+        ->fill('#create-comment-body', 'Draft on the single thread page')
+        ->click('button[aria-label="關閉"]')
+        ->click('返回文章')
+        ->assertSee('排序依據')
+        ->assertDontSee('Reply in the expanded thread')
+        ->click('[data-test-id="comments.card.reply"]')
+        ->assertValue('#create-comment-body', '')
+        ->assertNoJavaScriptErrors();
+});
+
+test('editing and deleting a reply only changes its thread and the post count', function () {
+    $author = loginAsUser();
+    $post = Post::factory()->create();
+    $parent = Comment::factory()->create(['post_id' => $post->id, 'body' => 'Keep this parent']);
+    $reply = Comment::factory()->create([
+        'post_id' => $post->id,
+        'parent_id' => $parent->id,
+        'user_id' => $author->id,
+        'body' => 'Original reply',
+    ]);
+
+    $page = visit($post->link_with_slug);
+    $page
+        ->click('1 則回覆')
+        ->click('[data-test-id="comments.children-list"] [data-test-id="comments.card.edit"]')
+        ->assertValue('#edit-comment-body', 'Original reply')
+        ->fill('#edit-comment-body', 'Updated reply')
+        ->click('更新')
+        ->assertSeeIn('[data-test-id="comments.children-list"]', 'Updated reply')
+        ->assertSeeIn('[title="留言數"]', '2');
+
+    $page->script('window.confirm = () => true');
+    $page
+        ->click('[data-test-id="comments.children-list"] [data-test-id="comments.card.delete"]')
+        ->assertMissing('[data-test-id="comments.children-list"]')
+        ->assertSee('Keep this parent')
+        ->assertSeeIn('[title="留言數"]', '1')
+        ->assertNoJavaScriptErrors();
+
+    $this->assertDatabaseMissing('comments', ['id' => $reply->id]);
+});
+
+test('a failed sort keeps the previous order and allows retrying the same option', function () {
+    $post = Post::factory()->create();
+    Comment::factory()->create(['post_id' => $post->id, 'body' => 'First comment']);
+    Comment::factory()->create(['post_id' => $post->id, 'body' => 'Second comment']);
+    $firstCard = '[data-test-id="comments.root-list"] > [data-test-id="comments.card"]:first-child';
+    $page = visit($post->link_with_slug);
+    $page->assertSeeIn($firstCard, 'Second comment');
+
+    $post->delete();
+    $page
+        ->click('排序依據')
+        ->click('由舊到新')
+        ->assertSee('載入留言失敗，請稍後再試')
+        ->assertSeeIn($firstCard, 'Second comment');
+
+    $post->restore();
+    $page->click('排序依據')->click('由舊到新')->assertSeeIn($firstCard, 'First comment')->assertNoJavaScriptErrors();
+});
+
+test('escape during submission keeps the draft and displays the validation error', function () {
+    loginAsUser();
+    $post = Post::factory()->create();
+    $page = visit($post->link_with_slug);
+
+    $page->click('新增留言')->fill('#create-comment-body', 'oops')->assertEnabled('#create-comment-submit-button');
+
+    $page->script(<<<'JS'
+            (() => {
+                document.querySelector('#create-comment-body').form.requestSubmit();
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            })()
+        JS);
+
+    $page
+        ->assertSee('留言內容至少 5 個字元')
+        ->assertValue('#create-comment-body', 'oops')
+        ->fill('#create-comment-body', 'Corrected draft')
+        ->click('#create-comment-submit-button')
+        ->assertSeeIn('[data-test-id="comments.root-list"]', 'Corrected draft')
         ->assertNoJavaScriptErrors();
 });

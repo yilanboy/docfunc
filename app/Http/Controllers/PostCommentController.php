@@ -98,8 +98,11 @@ class PostCommentController extends Controller
 
     private function parentDeletedResponse(): JsonResponse
     {
+        $message = '無法回覆！留言已被刪除！';
+
         return response()->json([
-            'toast' => ['status' => 'danger', 'message' => '無法回覆！留言已被刪除！'],
+            'errors' => ['parent_id' => [$message]],
+            'toast'  => ['status' => 'danger', 'message' => $message],
         ], 422);
     }
 }

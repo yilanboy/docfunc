@@ -165,6 +165,7 @@ it('will show alert, when user want to reply to deleted comment', function () {
         'captchaToken' => 'fake-captcha-response',
     ])
         ->assertUnprocessable()
+        ->assertJsonPath('errors.parent_id.0', '無法回覆！留言已被刪除！')
         ->assertJsonPath('toast.status', 'danger')
         ->assertJsonPath('toast.message', '無法回覆！留言已被刪除！');
 });

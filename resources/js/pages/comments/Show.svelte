@@ -1,14 +1,9 @@
 <script lang="ts">
-    import { Link, router, usePage } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import { FileText } from '@lucide/svelte';
-    import { onDestroy } from 'svelte';
-    import CommentComposerModal from '@/components/comments/CommentComposerModal.svelte';
-    import CommentThread from '@/components/comments/CommentThread.svelte';
-    import {
-        CommentsController,
-        setCommentsContext,
-    } from '@/components/comments/commentStore.svelte';
-    import type { AppPageProps, CommentItem } from '@/types';
+    import Comments from '@/components/comments/Comments.svelte';
+    import { root } from '@/routes';
+    import type { CommentItem } from '@/types';
 
     interface Props {
         comment: CommentItem;
@@ -20,37 +15,7 @@
         };
     }
 
-    let { comment: initialComment, post }: Props = $props();
-
-    // eslint-disable-next-line svelte/no-unused-svelte-ignore
-    // svelte-ignore state_referenced_locally
-    const comments = new CommentsController({
-        postId: post.id,
-        postUserId: post.user_id,
-        initialCount: 1 + initialComment.children_count,
-        initialComments: {
-            comments: [initialComment],
-            hasMore: false,
-            nextCursor: null,
-        },
-        onRootDeleted: (redirect) => {
-            router.visit(redirect ?? '/');
-        },
-    });
-
-    setCommentsContext(comments);
-
-    $effect(() => {
-        comments.syncSingle(post.id, post.user_id, initialComment);
-    });
-
-    onDestroy(() => {
-        comments.destroy();
-    });
-
-    const page = usePage<AppPageProps>();
-    const currentUser = $derived(page.props.auth?.user ?? null);
-    const activeThread = $derived(comments.threads[0]);
+    let { comment, post }: Props = $props();
 </script>
 
 <div class="container mx-auto grow">
@@ -72,15 +37,20 @@
                 </Link>
             </div>
 
-            {#if activeThread}
-                <div class="w-full">
-                    <CommentThread thread={activeThread} cardClass="w-full" />
-                </div>
-            {/if}
+            {#key comment.id}
+                <Comments
+                    postId={post.id}
+                    postUserId={post.user_id}
+                    initialComments={{
+                        comments: [comment],
+                        hasMore: false,
+                        nextCursor: null,
+                    }}
+                    onRootDeleted={(redirect) =>
+                        router.visit(redirect ?? root.url())
+                    }
+                />
+            {/key}
         </div>
-
-        {#if activeThread?.isRoot || currentUser !== null}
-            <CommentComposerModal canCreate={activeThread?.isRoot ?? false} />
-        {/if}
     </div>
 </div>

@@ -1,40 +1,39 @@
 <script lang="ts">
-    import { Link, usePage } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import { CircleQuestionMark, Pencil, Reply, Trash } from '@lucide/svelte';
     import UserController from '@/actions/App/Http/Controllers/UserController';
-    import { getCommentsContext } from '@/components/comments/commentStore.svelte';
+
     import Card from '@/components/ui/Card.svelte';
-    import { cn, createHighlightCodeAttachment } from '@/lib/utils';
-    import type { AppPageProps, CommentItem } from '@/types';
+    import { createHighlightCodeAttachment } from '@/lib/utils';
+    import type { AuthUser, CommentItem } from '@/types';
 
     interface Props {
         comment: CommentItem;
-        class?: string;
+        postUserId: number;
+        onReply?: () => void;
+        onEdit: (comment: CommentItem) => void;
+        onDelete: (comment: CommentItem) => void;
     }
 
-    let { comment, class: className = '' }: Props = $props();
+    let { comment, postUserId, onReply, onEdit, onDelete }: Props = $props();
 
-    const comments = getCommentsContext();
-
-    const page = usePage<AppPageProps>();
-    const currentUser = $derived(page.props.auth?.user ?? null);
+    const currentUser: AuthUser | null = $derived(
+        page.props.auth?.user ?? null,
+    );
     const authorName = $derived(comment.user_name ?? '訪客');
-    const replyable = $derived(comment.parent_id === null);
     const canEdit = $derived(
         currentUser !== null && currentUser.id === comment.user_id,
     );
     const canDelete = $derived(
-        currentUser !== null &&
-            (canEdit || currentUser.id === comments.postUserId),
+        currentUser !== null && (canEdit || currentUser.id === postUserId),
     );
-    const deleting = $derived(comments.isDeleting(comment.id));
 
     const highlightCode = createHighlightCodeAttachment(
         () => comment.rendered_body,
     );
 </script>
 
-<Card class={cn('mt-4 p-5', className)} data-test-id="comments.card">
+<Card class="mt-4 p-5" data-test-id="comments.card">
     <div class="flex flex-col">
         <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">
@@ -91,7 +90,7 @@
             {@html comment.rendered_body}
         </div>
 
-        {#if canEdit || canDelete || replyable}
+        {#if canEdit || canDelete || onReply}
             <div
                 class="mt-3 flex items-center justify-end gap-5 text-sm font-medium text-zinc-500 dark:text-zinc-400"
             >
@@ -100,7 +99,7 @@
                         class="dark:hover:text-lividus-400 flex cursor-pointer items-center gap-1.5 transition-colors hover:text-emerald-600"
                         data-test-id="comments.card.edit"
                         type="button"
-                        onclick={() => comments.openEdit(comment)}
+                        onclick={() => onEdit(comment)}
                     >
                         <Pencil class="size-4" aria-hidden="true" />
                         <span>編輯</span>
@@ -112,20 +111,19 @@
                         class="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-red-400"
                         data-test-id="comments.card.delete"
                         type="button"
-                        disabled={deleting}
-                        onclick={() => void comments.deleteComment(comment)}
+                        onclick={() => onDelete(comment)}
                     >
                         <Trash class="size-4" aria-hidden="true" />
                         <span>刪除</span>
                     </button>
                 {/if}
 
-                {#if replyable}
+                {#if onReply}
                     <button
                         class="dark:hover:text-lividus-400 flex cursor-pointer items-center gap-1.5 transition-colors hover:text-emerald-600"
                         data-test-id="comments.card.reply"
                         type="button"
-                        onclick={() => comments.openCreate(comment)}
+                        onclick={onReply}
                     >
                         <Reply class="size-4" aria-hidden="true" />
                         <span>回覆</span>
