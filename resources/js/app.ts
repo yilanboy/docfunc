@@ -28,7 +28,4 @@ void createInertiaApp({
             layout: name.startsWith('auth/') ? AuthLayout : AppLayout,
         };
     },
-    progress: {
-        color: '#10b981',
-    },
 });
